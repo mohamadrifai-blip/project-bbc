@@ -1,0 +1,2 @@
+-- Local development seed. Synthetic data only: never put production data here (PRD §9.3).
+-- Reference data (roles, currencies, units, document types) arrives through migrations in Milestone 1.

@@ -1,0 +1,357 @@
+# Implementation Plan
+
+| | |
+|---|---|
+| Status | Draft for approval. **No implementation starts until the review findings are approved.** |
+| Structure | PRD §10 milestones, kept in order, with tasks adjusted for the review findings. M0 and M1 are detailed (PRD §14). M2–M8 are outlined and will be refined at each milestone gate. |
+| Rule | Each milestone ends usable and tested. Its decisions (`OPEN_DECISIONS.md`) are answered **before** its migrations are written. |
+
+## Milestone gates
+
+Every milestone follows the same gate:
+
+1. **Decisions:** the milestone's open decisions are answered, or defaults are explicitly accepted.
+2. **Schema review:** that milestone's slice of `DATABASE_SCHEMA.md` is confirmed.
+3. **Build:** migrations, functions, RLS and pgTAP tests first; then UI.
+4. **Verify:** all tests green. Role walkthrough on staging.
+5. **Report:** changed files, migrations, tests, remaining issues (PRD §14 item 14).
+
+```mermaid
+flowchart LR
+  M0[M0 Discovery & setup] --> M1[M1 Foundation & access]
+  M1 --> M2[M2 Master data, projects, requirements]
+  M2 --> M3[M3 Sourcing, quotations, technical review]
+  M3 --> M4[M4 Purchase request & approval]
+  M4 --> M5[M5 PO, invoice, payment]
+  M5 --> M6[M6 Shipping, receiving, inventory, assets]
+  M5 --> M7[M7 Licenses, dashboards, reports]
+  M6 --> M7
+  M7 --> M8[M8 Import, UAT, rollout]
+```
+
+**Optional reorder [Recommendation]:** if license-expiry tracking is the most urgent business pain, a *standalone* license register can be built right after M2:
+
+- License records with manual entry and import
+- Expiry views and notifications
+
+Then link renewals to POs in M7. This costs little, because licenses only optionally reference PO lines.
+
+---
+
+## Milestone 0 — Discovery and project setup
+
+**Goal:** business rules confirmed, accounts and repository ready, so that M1 can start without guesswork.
+
+### Tasks
+
+| # | Task | Owner | Output |
+|---|---|---|---|
+| 0.1 | Review meeting on `REQUIREMENT_REVIEW.md` and `OPEN_DECISIONS.md` §9 | BO, PL, dev lead | Decisions recorded in `OPEN_DECISIONS.md` (status column added) |
+| 0.2 | Pre-M1 decisions D-12, D-26, D-06, D-28, D-34, D-43 | BO | **Done** (15 Dec 2026). Open follow-ups: Q-1 (offline approval meaning), Q-2 (MFA), Q-3 (prototype hosting). |
+| 0.3 | Confirm the spend measures (D-47) and the import scope (D-31) early | MG, PL | Confirmed |
+| 0.4 | Collect anonymized real examples: quotation, PO, vendor invoice, down-payment invoice, delivery note, AWB, license certificate | PL | `docs/samples/` (anonymized) |
+| 0.5 | Validate field lists against the samples. Update `DATABASE_SCHEMA.md`. | Dev | Revised schema |
+| 0.6 | Approve `IMPROVED_IA.md`. Low-fidelity wireframes for Home, Requirement detail, PR approval, PO detail, Receiving (arrival and inspection). | PL, dev | Wireframes (any tool) |
+| 0.7 | `git init`. Create the company GitHub repository. Branch protection on `main`. PR template with a "migrations / RLS / tests" checklist. | Dev | Repository |
+| 0.8 | Create one Supabase **Free** project in `ap-southeast-1` for the prototype (D-43). Staging, production and the paid plan are deferred to the M8 gate. | BO | Prototype project |
+| 0.9 | Configure Supabase Auth: disable sign-up, set the redirect URLs, email + password, custom SMTP (or dashboard-created test users). MFA only if Q-2 adopts it. | Dev | Auth configured |
+| 0.10 | Scaffold Next.js (App Router, TypeScript strict, Tailwind, shadcn/ui, ESLint, Prettier). Supabase CLI init. `.env.example`. Vitest and Playwright configs. | Dev | Running skeleton |
+| 0.11 | CI pipeline: lint, typecheck, unit, local Supabase + pgTAP, build | Dev | Green CI on an empty app |
+
+### Status (15 Dec 2026)
+
+| Task | Status |
+|---|---|
+| 0.1–0.3 Decisions | Done. Open follow-ups Q-2, Q-3, Q-5 to Q-9 (`OPEN_DECISIONS.md` §0.4) |
+| 0.4 Sample documents | **Waiting for the business owner** |
+| 0.5 Validate fields against samples | Waiting for 0.4 |
+| 0.6 Wireframes | Not started |
+| 0.7 Git | Done locally: `main`, remote `origin` = `github.com/mohamadrifai-blip/project-bbc`. Repository-only identity (Mohamad Rifai, mohamad.rifai@asliri.id). First push by the owner. |
+| 0.8 Supabase project | Created by the owner (Free plan), project ref `lysnvrwmixjdbhhuwsll`. Linking needs the owner's `supabase login` (see README). Local stack works. |
+| 0.9 Hosted Auth settings | Waiting for 0.8. Local config already invite-only (`enable_signup: false`). |
+| 0.10 Scaffold | Done: Next.js 16, TypeScript strict, Tailwind 4, shadcn/ui (Radix), ESLint, Prettier, Supabase CLI, Vitest, Playwright, `.env.example` |
+| 0.11 CI | Done: `.github/workflows/ci.yml`. Runs when the repository is pushed to GitHub. |
+
+### Deliverables
+
+- Approved review documents
+- Decision log
+- Samples
+- Wireframes
+- Repository with a skeleton app and CI
+- Supabase staging and production projects
+- Vercel project
+
+### Acceptance criteria (PRD M0, plus review additions)
+
+- The business owner and procurement lead agree on the core workflow, approval rules (D-01 to D-04) and pre-M1 decisions.
+- PO, invoice, receiving and license examples are available and mapped to the schema.
+- `npm run dev` and `supabase start` work locally from a fresh clone, following the README.
+- CI runs on pull requests.
+
+### Testing requirements
+
+- CI executes an empty pgTAP suite and one Vitest and one Playwright smoke test, proving the pipeline works.
+
+---
+
+## Milestone 1 — Foundation and access control (proposed first implementation milestone)
+
+**Goal:** a secure, empty application shell on which every later module is built. Authentication, roles, RLS conventions, audit, documents and numbering are proven with tests before any business module exists.
+
+### Dependencies
+
+- M0 complete
+- D-12, D-26, D-06, D-28, D-34 and D-43 answered (done). Q-1 answered before M4. Q-2 answered before production.
+
+### Tasks
+
+**Database (migrations + pgTAP in the same pull request)**
+
+| # | Task |
+|---|---|
+| 1.1 | Extensions: `pgcrypto` (UUID), `pg_trgm`, `pg_cron` (enable; jobs arrive later). Schema `app` for helpers. |
+| 1.2 | Tables: `profiles`, `departments`, `roles` (seeded), `user_roles`, `currencies` (seeded: IDR, USD, SGD, EUR, … confirm), `units`, `categories`, `document_types` (seeded), `documents`, `notifications`, `audit_logs`, `document_sequences` |
+| 1.3 | Trigger: create `profiles` on `auth.users` insert. Triggers: `set_updated_at`, `updated_by`. |
+| 1.4 | Helpers: `app.is_active_user`, `app.has_role`, `app.has_any_role`, `app.can_read_commercial`, `app.require_role`, `app.can_read_document` (parent checks are added as modules arrive) |
+| 1.5 | Generic audit trigger function `app.audit_row_change()`, attached to all M1 business tables. `audit_logs` grants: select only by policy (Admin, Approver). No DML for `authenticated`. |
+| 1.6 | `next_document_number(type)` with a row lock |
+| 1.7 | RLS policies for every M1 table. Revoke all from `anon`. CI check: every `public` table has RLS enabled. |
+| 1.8 | Storage: private bucket `documents` (size and MIME limits). `storage.objects` policies (select via `documents`; insert only for a matching `pending_upload` row). |
+| 1.9 | `seed.sql`: one synthetic user per role (local only), master lists |
+
+**Application**
+
+| # | Task |
+|---|---|
+| 1.10 | Supabase clients: `server.ts`, `browser.ts`, `admin.ts` (server-only). Lint rule against importing `admin.ts` elsewhere. |
+| 1.11 | Middleware session refresh. Login page (email + password). `/auth/confirm` route for invites. Sign-out. MFA screens only if Q-2 adopts MFA. |
+| 1.12 | `getCurrentUser()` (verified user + profile + roles, cached per request). `requireUser`, `requireRole`. Inactive → sign out. |
+| 1.13 | App shell: sidebar (role-filtered from the permission map), top bar, page header, breadcrumbs, empty, error and loading states, `error.tsx` and `not-found.tsx` |
+| 1.14 | Shared components: data table (server pagination, filters in URL), status badge, money and date display, confirmation dialog, file uploader (signed upload flow), audit history panel |
+| 1.15 | `ActionResult` type and DB-error mapping (`lib/errors`) |
+| 1.16 | Settings: Users & roles (invite through the admin client, deactivate + ban, assign roles), Departments, Categories & units, Currencies, Audit log viewer |
+| 1.17 | Notifications bell (read, mark read). Generation comes later. |
+| 1.18 | Home page skeleton with role panels as placeholders. Management overview route guarded. |
+| 1.19 | Apply migrations to the Free prototype project. Document the release procedure (migrations → app). |
+
+### Deliverables
+
+- Signed-in app shell on staging
+- User administration
+- Role-based navigation
+- RLS baseline
+- Audit log
+- Document upload and download infrastructure
+- Numbering
+- Full test harness
+- `README.md` (local setup)
+- `docs/RELEASE.md` (deploy steps)
+
+### Acceptance criteria (PRD M1, made testable)
+
+1. Users can sign in and out. Public sign-up is impossible. An invited user can set credentials.
+2. A user with no roles sees only Home and their own notifications.
+3. Unauthorized access fails through every path:
+   - by URL (page returns not found or forbidden)
+   - by direct PostgREST call with the user's JWT
+   - by RPC
+   - with the `anon` key
+4. Role assignments change the allowed operations without a re-login (roles are read per request).
+5. A deactivated user loses access immediately for data. Their session cannot refresh.
+6. Inserting, updating or deleting a row in any audited table creates an `audit_logs` row with the correct actor. No user, including Admin, can modify or delete audit rows.
+7. A document uploaded with access class `commercial` cannot be downloaded by a non-commercial role (signed URL creation fails).
+8. Two concurrent `next_document_number('PO')` calls never return the same number.
+9. CI is green: lint, typecheck, unit, pgTAP, integration, build.
+
+### Testing requirements
+
+| Level | Tests |
+|---|---|
+| pgTAP | RLS for every M1 table × every role (allowed and denied). Helper functions with an inactive user. Audit trigger actor capture and immutability. Storage policy per access class. Sequence concurrency. |
+| Integration | Per-role JWT calls to the PostgREST endpoints of M1 tables. Admin invite flow with the service role is mocked or run locally. |
+| Unit | Permission map against the matrix fixture. Error mapping. Zod schemas for user and master forms. |
+| E2E | Sign in as each seeded role → correct sidebar. Admin invites and deactivates a user. Admin can read but not edit a PO and an invoice. |
+
+---
+
+## Milestone 2 — Master data, projects, requirements
+
+**Decisions:** D-32, D-36, D-37, D-44 answered. Open: Q-5 (bank details).
+
+| Area | Tasks |
+|---|---|
+| Database | `vendors`, `vendor_contacts`, `vendor_categories`, `vendor_bank_accounts`, `products`, `inventory_locations`, `projects`, `project_members`, `requirements`, `requirement_items`. Requirement functions (submit, accept, reject, cancel, complete). Trigram index. RLS. Audit. |
+| UI | Vendor list, detail and create (with duplicate suggestions). Products. Locations. Project list and detail (Overview, Requirements, Team, Documents). Requirement list and detail (Overview, Items, Documents, History). Home panel "Requirements awaiting acceptance". |
+
+**Acceptance criteria:**
+
+- Duplicate vendor codes and tax IDs are rejected. Similar names are suggested.
+- Requirements are linked to a project or explicitly internal (the check constraint holds).
+- Only Procurement can create projects (D-36).
+- Any active user can create a requirement. Procurement accepts or rejects it with a comment, and sets the mandatory technical review (D-05).
+- Search and filter on all master lists.
+
+**Tests:**
+
+- pgTAP for RLS, the internal/project check, transition rules and the cancel rule.
+- E2E: a Project user creates a requirement with two items, and Procurement accepts it.
+
+## Milestone 3 — Sourcing, quotations, technical review
+
+**Decisions:** D-05, D-06, D-07, D-35 (no fast path), D-38, D-39 answered.
+
+| Area | Tasks |
+|---|---|
+| Database | `rfqs`, `quotations`, `quotation_items`, `technical_reviews`, `activities`, `activity_participants`, `action_items`. `create_quotation_revision`, review functions. `quotation_totals` view. `quotation_technical_lines` tracking view. Same-requirement triggers. |
+| UI | Requirement tabs: Sourcing, Quotations (entry starts from requirement items), Comparison matrix, Technical review. Reviewer Home queue. Activities and action items (list, detail, inline creation). Document types `quotation`, `technical_proposal`, `datasheet`. |
+
+**Acceptance criteria (PRD M3, plus review additions):**
+
+- Multiple vendors and quotations per requirement, with multi-line quotations.
+- The original currency and terms are preserved.
+- Revisions keep history, and only one revision is active.
+- The comparison shows matched and unmatched lines and does not auto-select.
+- Reviewers never receive price fields (verified at the API).
+- Technical review history is visible.
+
+**Tests:**
+
+- pgTAP: revision chain uniqueness, the composite foreign key between RFQ and quotation, the tracking view column list, the review department/role check, and decided-review immutability.
+- E2E: three quotations plus an R&D review.
+
+## Milestone 4 — Purchase request and approval
+
+**Decisions:** answered. Every PR needs one approval from the fixed approver; the vice approver covers absence; no self-approval.
+
+| Area | Tasks |
+|---|---|
+| Database | `purchase_requests`, `purchase_request_items`, `approvals`. Submit, recall, decide and revise functions. Snapshot. Draft-only lock triggers. `purchase_request_totals`. |
+| UI | Create a PR from the comparison or the quotation (choose lines and quantities). PR detail with the approval panel and revision history. Approval inbox. Home panels. Approval notification in-app. |
+
+**Acceptance criteria (PRD M4):**
+
+- A PR cannot become a PO before approval (proved fully in M5).
+- Rejection requires a comment.
+- Approved data cannot change. Any change requires revise and re-approval, with the snapshot per revision kept.
+- No self-approval.
+- The technical-review gate is enforced.
+- Approval actions are audited.
+
+**Tests:**
+
+- pgTAP: every transition, every refusal, and concurrency (approve vs recall).
+- E2E: approve, then reject → revise → approve.
+
+## Milestone 5 — PO, invoice, payment
+
+**Decisions:** all answered (D-08, D-09, D-10, D-11, D-13, D-14, D-15, D-41, D-45, D-47).
+
+| Area | Tasks |
+|---|---|
+| Database | `purchase_orders`, `purchase_order_items`, `invoices`, `payments`. PO functions (create from PR, issue, cancel, close). `record_invoice`, `cancel_invoice`, `record_payment`, `void_payment`. Views: `purchase_order_totals`, `po_financial_summary`, `invoice_balances`, `po_tracking`. |
+| UI | PO detail (Lines, Invoices & payments, Documents, History). External PO number and scanned-PO upload before issue (no print view). Invoice list, detail and record. Payment drawer with proof upload. Void. Payment-due Home panel. Tracking view for non-commercial roles. |
+
+**Acceptance criteria (PRD M5):**
+
+- The PO is linked to an approved PR. Its lines equal the PR lines.
+- Multiple invoices per PO and multiple payments per invoice.
+- Down payment and withholding are handled per D-10 and D-11.
+- Outstanding balances reconcile.
+- Over-invoicing, overpayment and duplicate invoices are blocked.
+- Amounts are never summed across currencies.
+
+**Tests:**
+
+- pgTAP: concurrency on payments, the composite currency foreign keys, the cancel rules, the `po_tracking` columns.
+- Integration: a non-commercial role cannot read invoices or payments.
+- E2E: PO → invoice → two partial payments → paid.
+
+## Milestone 6 — Shipping, receiving, inventory, assets
+
+**Decisions:** answered. Open: Q-7 (who inspects), Q-9 (forwarder invoices).
+
+| Area | Tasks |
+|---|---|
+| Database | `shipments` (multi-PO), `shipment_items`, `goods_receipts`, `goods_receipt_items`, `stock_movements`, `stock_balances` (trigger), `stock_reservations`, `assets`. `record_goods_arrival`, `complete_inspection`, `void_goods_receipt`, `reserve_stock`, `release_reservation`, `issue_stock` (with PIC), `return_stock`, `transfer_stock`, `adjust_stock`. Forwarder invoices on shipments. Views: `po_line_progress`, `stock_on_hand`. |
+| UI | Shipments (list, detail, items, documents). Record arrival and Complete inspection pages (vendor or generated serials). Reservations. Receiving list. Stock on hand. Movements ledger. Issue, return, transfer and adjust actions. Asset list and detail. Home panels for Shipping and Warehouse. |
+
+**Acceptance criteria (PRD M6):**
+
+- One PO can have multiple shipments, with shipped quantities.
+- Partial receiving works, and rejected quantity stays open.
+- A receipt creates its stock movements and assets atomically, or nothing.
+- Stock on hand = Σ movements.
+- Stock never goes negative, even concurrently.
+- Adjustments require a reason.
+- Serial assets are registered individually with unique serials.
+- Service acceptances create no stock. Stock enters only after inspection.
+- Reservations reduce available stock; another project cannot issue reserved stock.
+- One shipment can carry lines from several POs. Forwarder invoices are recorded against the shipment.
+
+**Tests:**
+
+- pgTAP: over-receipt, serial count, negative stock under concurrency, the transfer pair, void rules, reconciliation.
+- E2E: two switches received with serials → assets → issue one to the project.
+
+## Milestone 7 — Licenses, dashboards, reports
+
+**Decisions:** answered. Open: Q-6 (consolidated currency), Q-8 (who may reveal credentials).
+
+| Area | Tasks |
+|---|---|
+| Database | `licenses`, `license_renewals`, `license_credentials` (Supabase Vault), `renew_license`, `reveal_license_credential`. Views: `license_overview`, `spend_committed`, `spend_invoiced`, `spend_paid`, and the report views. `generate_due_notifications()` scheduled daily in `pg_cron` (Asia/Jakarta). |
+| UI | License list, detail and renewals ("Start renewal" creates a requirement). Management overview. Completed Home panels. The 10 reports, with filters, print view and CSV export (filters and timestamp in the header). Recharts. |
+
+**Acceptance criteria (PRD M7):**
+
+- Perpetual licenses have no expiry date.
+- Licenses appear in the correct 90/60/30-day windows.
+- Reminders are created exactly once per threshold.
+- Every report total reconciles with its drill-down list.
+- Exports respect permissions and active filters.
+- Management can view everything without edit rights.
+
+**Tests:**
+
+- pgTAP: the renewal atomicity and the notification idempotency.
+- Reconciliation: report totals = Σ detail rows per currency.
+- Integration: CSV exports per role.
+
+## Milestone 8 — Import, UAT, production rollout
+
+**Decisions:** D-31, D-33.
+
+| Area | Tasks |
+|---|---|
+| Data | CSV templates. Import scripts (idempotent, with a dry-run mode and a validation report) for vendors, products, locations, opening stock, licenses, assets and legacy open POs. Data cleansing with Procurement and Warehouse. |
+| Quality | Full E2E of the PRD §11.4 scenario on staging. Role and permission test pass. Security review (Supabase advisors, RLS coverage check, the service-role key audit). Backup and **restore drill**, including a Storage copy. |
+| Rollout | User guide (per role, short). Training session. Production migration and import. Go-live checklist. A 2-week hypercare window. |
+
+**Acceptance criteria (PRD M8):**
+
+- Core workflows pass UAT.
+- No open critical authorization or data-integrity defects.
+- The backup and restore procedure is documented and tested.
+- Procurement completes a real transaction end-to-end in production.
+
+---
+
+## Business rules that need automated tests (summary)
+
+1. PO only from an approved PR (current revision). No self-approval. Rejection needs a comment.
+2. Any change after submit requires a revision and re-approval. The snapshot is immutable.
+3. Technical review gate per the requirement policy.
+4. Same-parent integrity (vendor, requirement, PO, currency) through composite foreign keys.
+5. Invoice outstanding = payable − Σ posted payments. No overpayment. No over-invoicing. No duplicate invoice.
+6. Payment and stock movement immutability (void and reversal only).
+7. Partial receipt: accepted ≤ open quantity. Rejected quantity stays open. Serial count matches.
+8. Stock non-negative under concurrency. Balances = Σ movements.
+9. Non-stock lines (services, licenses) create no stock. Stock enters only after inspection. Reservations are respected on issue.
+10. License expiry state derivation. Perpetual licenses. Renewal atomicity. Reminder idempotency.
+11. No cross-currency sums in any aggregate.
+12. Every role's allowed and denied reads and writes, including tracking views, storage and exports.
+
+## Out of scope for this plan
+
+Everything in PRD §2.2 (non-goals), plus the deferrals in `REQUIREMENT_REVIEW.md` §8.
