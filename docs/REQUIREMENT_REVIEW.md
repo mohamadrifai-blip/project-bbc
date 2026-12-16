@@ -967,7 +967,7 @@ Decisions needed **before their milestone** (with recommended defaults):
 | Settings → "Roles & Permissions" editor | Replace with role **assignment** only | Same |
 | Settings → "Approval Settings" | Remove until thresholds are confirmed (D-01) | Nothing to configure with one approval step |
 | Separate "Sourcing" module | Merge into requirement detail (RFQs, activities) | It has no entity of its own |
-| Separate "Approvals" and "Purchase Requests" lists | Keep a PR list, plus an **approval inbox** for approvers only | Avoids a duplicate list |
+| Separate "Approvals" and "Purchase Requests" lists | Keep a PR list only; approval is recorded on the PR (Q-13) | Avoids a duplicate list |
 | `shipment_documents` table | Merge into `documents` | One document mechanism |
 | XLSX and PDF export | CSV plus print styles first | No dependencies |
 | Email notifications | In-app first | No email provider or templates needed |
@@ -984,7 +984,7 @@ Decisions needed **before their milestone** (with recommended defaults):
 | Risk | Mitigation |
 |---|---|
 | Data-entry burden (requirement → quotation lines → PR lines → PO lines) drives users back to spreadsheets | Copy lines forward automatically. Quotation entry starts from requirement items. PO is generated, not typed. |
-| A single approver is a bottleneck | ≥2 approvers (D-02). The approval inbox shows request age. |
+| A single approver is a bottleneck | Vice approver (D-04). The "Awaiting signed PO" list shows request age. |
 | Admin can grant themselves any role | Role changes are audited. A Management-visible "role changes" report. |
 | Security-definer functions bypass RLS if written carelessly | Fixed `search_path`, explicit role checks, pgTAP tests per function |
 | A cross-currency sum slips into a report | Reports are SQL views grouped by currency. Reconciliation tests. |
@@ -1007,5 +1007,7 @@ The business owner answered every D-xx decision. `OPEN_DECISIONS.md` §0 records
 | BR-49 | Stock reservation for projects is in scope |
 | BR-56 | License credentials are stored (Supabase Vault, audited reveal) |
 | BR-73 | Vendor tax ID and bank details are stored, both optional |
+| BR-17, BR-19 | Management approves on paper; Procurement records the decision with the signed PO scan (Q-13). No approval inbox. |
+| BR-38 | Shipments hold the draft AWB data sent to the forwarder; transit legs via Singapore are linked shipments (Q-11, Q-12) |
 
 Open follow-ups Q-2 to Q-9 are listed in `OPEN_DECISIONS.md` §0.4.

@@ -192,7 +192,7 @@ sequenceDiagram
 - Server code trusts only `getUser()` or `getClaims()`, which verify the token. It never trusts `getSession()` alone.
 - Roles are read from `user_roles` per request (React `cache()`), **not** from JWT custom claims. This allows immediate revocation and keeps one source of truth. The cost is one indexed query per request, which is negligible at this scale.
 - **Sign-in (D-34 confirmed):** invite-only; email and password [Assumption: no SSO requested].
-- **MFA (open, Q-2):** not enforced in the prototype. If adopted for production: Admins and Approvers must have AAL2, the `(app)` layout redirects them to enrolment, and `decide_purchase_request` plus role-management functions check `auth.jwt()->>'aal' = 'aal2'`.
+- **MFA (open, Q-2):** not enforced in the prototype. If adopted for production: Admins (and Procurement, who record approvals) must have AAL2, the `(app)` layout redirects them to enrolment, and `record_signed_po` plus role-management functions check `auth.jwt()->>'aal' = 'aal2'`.
 - **Invite emails on the Free plan:** the built-in sender is rate-limited. Configure custom SMTP, or create prototype users from the Supabase dashboard.
 - Sign-out clears cookies.
 - **Deactivation:**

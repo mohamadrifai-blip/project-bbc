@@ -105,6 +105,17 @@ With the default `MATCH SIMPLE`, a null `rfq_id` skips the check. This pattern r
 
 **`user_roles`** — `user_id` FK → profiles, `role_code` FK → roles, `granted_by`, `granted_at`. PK `(user_id, role_code)`. Audited.
 
+**`companies`** — the group companies that buy, pay and import (Q-10 confirmed). Maintained by Admin. Audited.
+
+| Column | Type | Notes |
+|---|---|---|
+| **code** | text | Unique short code shown in lists and filters |
+| **legal_name** | text | As printed on POs, e.g. "PT …" or "… Pte. Ltd." |
+| **country_code** | char(2) | ISO 3166-1, e.g. `ID`, `SG`, `GB` |
+| tax_id | text | NPWP or foreign equivalent |
+| address | text | |
+| **is_active** | boolean | Default true. Inactive companies cannot be chosen on new records. |
+
 ### 3.2 Master data
 
 **`currencies`** — **`code`** char(3) PK, **`name`**, **`minor_unit`** smallint, **`is_active`**.
@@ -190,6 +201,8 @@ With the default `MATCH SIMPLE`, a null `rfq_id` skips the check. This pattern r
 | **status** | text | `planned`, `active`, `on_hold`, `completed`, `cancelled` [Recommendation] |
 | start_date, target_end_date | date | |
 | project_manager_id | uuid | FK → profiles |
+| client_contract_number | text | The client contract the project fulfils; printed on AWB instructions (sample review S-9) |
+| client_contract_date | date | |
 
 **`project_members`** — PK `(project_id, user_id)`, `project_role` text.
 
@@ -256,6 +269,9 @@ With the default `MATCH SIMPLE`, a null `rfq_id` skips the check. This pattern r
 | **discount_amount, tax_amount, shipping_amount, other_costs** | numeric(18,2) | Header-level, ≥ 0, default 0 |
 | stated_total_amount | numeric(18,2) | The vendor's printed total. The UI warns on mismatch with the computed total. |
 | payment_terms, delivery_lead_time, warranty_terms, commercial_notes | text | |
+| incoterm | text | `EXW`, `FCA`, `FOB`, `CFR`, `CIF`, `CPT`, `CIP`, `DAP`, `DPU`, `DDP`. Decides who pays freight (sample review S-3). |
+| incoterm_place | text | E.g. "Taiwan" for EXW |
+| vendor_sales_reference | text | The vendor's own reference: proforma number, S/C number, customer number |
 | lead_time_days | int | Sortable lead time (BR-09) |
 | **revision_number** | int | Default 1 |
 | supersedes_quotation_id | uuid | UNIQUE (no branching). Self FK `(supersedes_quotation_id, requirement_id, vendor_id)`. |
@@ -291,15 +307,17 @@ With the default `MATCH SIMPLE`, a null `rfq_id` skips the check. This pattern r
 
 ### 3.6 Purchase request and approval
 
-**`purchase_requests`** (std) — UNIQUE `(id, vendor_id, currency_code)`.
+**`purchase_requests`** (std) — UNIQUE `(id, vendor_id, currency_code, company_id)`.
 
 | Column | Type | Notes |
 |---|---|---|
 | pr_number | text | Unique. Assigned on first submit. |
 | **requirement_id, vendor_id, quotation_id** | uuid | FK `(quotation_id, requirement_id, vendor_id)` → quotations |
 | **currency_code** | char(3) | Must equal the quotation currency (checked on submit) |
+| **company_id** | uuid | FK → companies. The buying company (Q-10). Chosen in draft; part of the approval snapshot. |
 | **discount_amount, tax_amount, shipping_amount, other_costs** | numeric(18,2) | Copied from the quotation. Editable in draft (e.g. prorated for a partial award). |
 | justification, selection_rationale | text | Both required on submit |
+| payment_terms, incoterm, incoterm_place | text | Copied from the quotation; part of the approval snapshot |
 | **expired_quote_acknowledged** | boolean | D-38 |
 | **status** | text | `draft`, `submitted`, `approved`, `rejected`, `cancelled`. "Ordered" is derived from the PO's existence. |
 | **revision** | int | Default 1. Incremented by `revise_purchase_request()`. |
@@ -333,18 +351,22 @@ With the default `MATCH SIMPLE`, a null `rfq_id` skips the check. This pattern r
 | **currency_code** | char(3) | |
 | **submitted_by** | uuid | |
 | **submitted_at** | timestamptz | |
-| decided_by | uuid | CHECK `decided_by <> submitted_by` (BR-18). The function also checks against the PR's `created_by`. |
+| decided_by | uuid | The management approver (holds the `approver` role). CHECK `decided_by <> submitted_by` (BR-18); the function also checks the PR's `created_by`. |
+| decided_on | date | Date of the signature on the paper document (Q-13) |
+| recorded_by | uuid | The Procurement user who recorded the decision |
+| evidence_document_id | uuid | FK → documents. The scanned signed PO. Required when `approved` (Q-13). |
 | decided_at | timestamptz | |
 | comment | text | CHECK: required, and not blank, when `rejected` |
 
 ### 3.7 Purchase orders
 
-**`purchase_orders`** (std) — UNIQUE `(id, vendor_id, currency_code)`.
+**`purchase_orders`** (std) — UNIQUE `(id, vendor_id, currency_code, company_id)`.
 
 | Column | Type | Notes |
 |---|---|---|
 | po_number | text | The number on the externally prepared PO (D-32, D-45). Entered by Procurement. Unique. Required before `issued`. |
-| purchase_request_id | uuid | UNIQUE (1:1, D-09). FK `(purchase_request_id, vendor_id, currency_code)` → purchase_requests. CHECK `purchase_request_id IS NOT NULL OR is_legacy`. |
+| purchase_request_id | uuid | UNIQUE (1:1, D-09). FK `(purchase_request_id, vendor_id, currency_code, company_id)` → purchase_requests. CHECK `purchase_request_id IS NOT NULL OR is_legacy`. |
+| **company_id** | uuid | FK → companies. The issuing company, equal to the PR's (enforced by the composite FK). Required for legacy POs too. |
 | **vendor_id** | uuid | |
 | **currency_code** | char(3) | |
 | **po_date** | date | |
@@ -352,7 +374,9 @@ With the default `MATCH SIMPLE`, a null `rfq_id` skips the check. This pattern r
 | **discount_amount, tax_amount, shipping_amount, other_costs** | numeric(18,2) | Copied from the PR. Immutable. |
 | exchange_rate_to_base | numeric(18,6) | Commitment rate (D-14) |
 | exchange_rate_date | date | CHECK: both rate columns set, or both null |
-| vendor_reference, delivery_address | text | |
+| vendor_reference | text | The vendor's order or sales-contract number. Vendors quote it in payment remittance text (sample review S-7). |
+| payment_terms, incoterm, incoterm_place | text | Copied from the PR |
+| ship_via, ship_to, notes | text | As printed on the external PO |
 | **status** | text | `draft`, `issued`, `closed`, `cancelled` (BR-24). Fulfilment and payment state are derived. `issue_purchase_order` requires `po_number` and an active `po_signed` document (the scanned PO). |
 | issued_at | timestamptz | |
 | issued_by | uuid | |
@@ -380,7 +404,8 @@ With the default `MATCH SIMPLE`, a null `rfq_id` skips the check. This pattern r
 
 | Column | Type | Notes |
 |---|---|---|
-| purchase_order_id | uuid | Vendor invoices. FK `(purchase_order_id, vendor_id, currency_code)` → purchase_orders. |
+| purchase_order_id | uuid | Vendor invoices. FK `(purchase_order_id, vendor_id, currency_code, company_id)` → purchase_orders. |
+| **company_id** | uuid | FK → companies. The billed company. For vendor invoices it equals the PO's company; for forwarder invoices it is chosen. |
 | shipment_id | uuid | Forwarder invoices (D-40). The vendor must be the shipment's `forwarder_vendor_id`. CHECK: exactly one of `purchase_order_id` and `shipment_id`. |
 | **vendor_id** | uuid | |
 | **currency_code** | char(3) | |
@@ -406,7 +431,10 @@ Over-invoicing rule (D-13): for each PO, the sum of `(total_amount − down_paym
 | **payment_date** | date | |
 | **amount** | numeric(18,2) | > 0. ≤ outstanding (checked with a lock). |
 | **payment_method** | text | `bank_transfer`, `cash`, `card`, `other` |
-| payment_reference, notes | text | |
+| **payer_company_id** | uuid | FK → companies. The company whose account paid. Defaults to the invoice's company; may differ when another group company pays (sample review S-1, S-8). |
+| payment_reference | text | Bank or SWIFT reference (e.g. MT103 field 20) |
+| remittance_info, notes | text | Remittance text sent with the transfer (often the vendor order number) |
+| charge_bearer | text | Optional: `OUR`, `SHA`, `BEN` (who pays bank charges, MT103 field 71A) |
 | exchange_rate_to_base | numeric(18,6) | Actual rate (D-14) |
 | exchange_rate_date | date | CHECK: both rate columns set, or both null |
 | **status** | text | `posted` or `voided` |
@@ -420,7 +448,19 @@ Over-invoicing rule (D-13): for each PO, the sum of `(total_amount − down_paym
 |---|---|---|
 | **shipment_number** | text | Unique |
 | forwarder_vendor_id | uuid | FK → vendors (`vendor_type = logistics`). Needed for forwarder invoices (D-40). |
-| courier_or_forwarder, tracking_number, origin, destination | text | `courier_or_forwarder` is free text when the carrier is not a vendor record |
+| courier_or_forwarder, tracking_number, origin, destination | text | `courier_or_forwarder` is free text when the carrier is not a vendor record. `tracking_number` holds the AWB or B/L number. |
+| transport_mode | text | `air`, `sea`, `courier`, `land` |
+| carrier, flight_or_vessel | text | Airline or shipping line; flight or voyage |
+| port_of_loading, port_of_discharge | text | E.g. Singapore, CGK |
+| freight_terms | text | `prepaid` or `collect` |
+| pieces | int | |
+| gross_weight_kg, chargeable_weight_kg | numeric(12,2) | |
+| dimensions | text | |
+| hs_code | text | Customs tariff code |
+| goods_description | text | Description as declared on the AWB |
+| shipper_name, consignee_name, notify_party | text | Parties as printed on the AWB. Consignee may be another company than ours (Q-11). |
+| target_ship_date | date | Requested shipping date given to vendor or forwarder |
+| previous_shipment_id | uuid | FK → shipments. Links a leg to the leg before it (vendor → Singapore → Jakarta, Q-12). |
 | etd, eta | date | |
 | delivered_at | timestamptz | |
 | **status** | text | `planned`, `in_transit`, `delivered`, `cancelled` |
@@ -680,9 +720,10 @@ Each operation is a single PostgreSQL function, called through `supabase.rpc()`.
 | `request_technical_review`, `decide_technical_review` | Insert a pending review / set the decision, reviewer and time | The reviewer's role matches the department. A decided review is immutable. |
 | `submit_purchase_request(pr_id)` | Assign the number, set `submitted`, insert an `approvals` row with the snapshot | Has lines. Currency = the quotation's. Quotation `active`. Technical review gate (D-05). Vendor not blocked. Justification present. Expired quote acknowledged (D-38). |
 | `recall_purchase_request(pr_id)` | `approvals.pending` → `withdrawn`. PR → `draft`. | The caller is Procurement |
-| `decide_purchase_request(pr_id, decision, comment)` | Update the pending approval. PR → `approved` or `rejected`. | Approver role. Not the creator or submitter (BR-18). A comment when rejecting. PR is `submitted`. |
+| `record_signed_po(pr_id, approver_id, decided_on, po_number, po_date, document_id)` | Approval → `approved` with evidence; PR → `approved`; create the PO from the PR lines with the external number, status `issued` | Caller is Procurement. Approver holds the `approver` role and is not the PR's creator or submitter. Document is an active `po_signed`. PR is `submitted`. (Q-13) |
+| `record_rejection(pr_id, approver_id, decided_on, comment)` | Approval → `rejected`; PR → `rejected` | Caller is Procurement. Comment required. |
 | `revise_purchase_request(pr_id)` | PR → `draft`, `revision + 1` | No PO exists |
-| `create_purchase_order(pr_id, po_date, …)` | Insert the PO and generate all lines from the PR lines | PR `approved`. The approval for the current revision is `approved`. The snapshot matches the current PR (defense in depth). No existing PO. |
+| `create_purchase_order(pr_id, po_date, …)` (internal, called by `record_signed_po`) | Insert the PO and generate all lines from the PR lines | PR `approved`. The approval for the current revision is `approved`. The snapshot matches the current PR (defense in depth). No existing PO. |
 | `issue_purchase_order`, `cancel_purchase_order`, `close_purchase_order` | Status + reason | Issue: external `po_number` and a scanned PO document (D-45). Cancel: no receipts and no recorded invoices (D-41). |
 | `record_invoice(...)`, `cancel_invoice(...)` | Insert or cancel | The PO is issued or closed. Cumulative net invoiced ≤ PO total (D-13, PO row locked). No duplicate number. Cancel only with no posted payments. |
 | `record_payment(...)` | Insert the payment | Invoice `recorded`. Amount ≤ outstanding (invoice row locked) (D-13) |
@@ -720,9 +761,9 @@ Additional indexes:
 | `requirements` | `(status, required_by_date)` | Queues |
 | `requirements` | `(project_id)` | Project tab |
 | `technical_reviews` | `(department, status)` where status in (`pending`, `in_review`) | Reviewer queue |
-| `purchase_requests` | `(status)` where status = `submitted` | Approval inbox |
+| `purchase_requests` | `(status)` where status = `submitted` | Awaiting signed PO |
 | `approvals` | unique `(purchase_request_id)` where decision = `pending` | One pending decision |
-| `purchase_orders` | `(status, po_date)`, `(vendor_id, po_date)` | Lists, spend reports |
+| `purchase_orders` | `(status, po_date)`, `(vendor_id, po_date)`, `(company_id, po_date)` | Lists, spend reports, company filter |
 | `invoices` | unique `(vendor_id, lower(vendor_invoice_number))` | Duplicate invoices |
 | `invoices` | `(due_date)` where status = `recorded` | Payment due |
 | `payments` | `(invoice_id)` where status = `posted` | Balances |
@@ -754,6 +795,9 @@ erDiagram
   profiles ||--o{ user_roles : has
   roles ||--o{ user_roles : grants
   departments ||--o{ profiles : contains
+  companies ||--o{ purchase_requests : buys
+  companies ||--o{ purchase_orders : issues
+  companies ||--o{ payments : pays
   projects ||--o{ project_members : has
   profiles ||--o{ project_members : joins
   profiles ||--o{ projects : manages
@@ -868,3 +912,4 @@ These form the pgTAP suite; see `TECHNICAL_ARCHITECTURE.md` §12.
 14. A reservation above available stock fails. An issue cannot consume another project's reservation.
 15. Credential secrets are never readable through tables, views, exports or audit rows. Each reveal writes an audit row.
 16. A PO cannot be issued without its external number and a scanned PO document.
+17. A PO's company equals its PR's company, and a vendor invoice's company equals its PO's company. An inactive company cannot be chosen on a new PR.

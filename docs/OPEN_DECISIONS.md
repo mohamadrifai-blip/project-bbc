@@ -89,6 +89,26 @@ The `approver` role would then only need read access. Approval would no longer b
 | D-24 | Yes | **[Confirmed]** Paid renewals go through requirement → PR → approval → PO. |
 | D-25, D-27, D-30, D-31, D-33, D-46, D-47 | Recommendation | **[Confirmed]** as recommended. |
 
+### 0.4a Third round of answers (15 Dec 2026)
+
+| ID | Answer | Resulting rule |
+|---|---|---|
+| Q-11 | The consignee follows the draft AWB data | **[Confirmed]** Procurement/Shipping enters the draft AWB data (shipper, consignee, notify party, HS code, description, contract, target date, forwarder) on the shipment. The forwarder issues the real AWB; its number and scan are added later. Consignee stays free text. |
+| Q-12 | Goods transit in Singapore | **[Confirmed]** Singapore is transit only, no stock there. Each leg is its own shipment, linked by `previous_shipment_id`. Receiving happens only in the Indonesian warehouse. |
+| Q-13 | The paper signature from management is the real approval | **[Confirmed]** Approval is **recorded**, not performed, in the system. Procurement records the management decision (who approved, date, signed document). See §0.4b. |
+| Q-10 | Track which company buys and pays | **[Confirmed]** New `companies` table, maintained by Admin. PR (required) → PO and vendor invoices inherit it; payments record the paying company, which may differ. Lists and reports filter by company. The companies themselves are entered by Admin in Settings. |
+| — | The forwarder generates the AWB; the team provides draft AWB data | **[Confirmed]** The shipment page offers a printable "Draft AWB" sheet to send to the forwarder. |
+
+### 0.4b Effect of Q-13 on approval (replaces the in-system approval click)
+
+- The PR workflow stays: draft → submitted (snapshot frozen) → approved or rejected.
+- The real decision is management's signature on the paper PO, prepared by the other team.
+- **Procurement records it** with `record_signed_po`: the approver (a user holding the `approver` role: the fixed approver or the vice approver, D-02, D-04), the signing date, the external PO number and the scanned signed PO. In one transaction this records the approval and creates the issued PO from the PR lines.
+- A rejection is recorded with `record_rejection`: approver, date and a mandatory comment.
+- Rules kept: no PO without a recorded approval with its signed document; the approver cannot be the PR's creator or submitter (D-03); approved values cannot change without revision.
+- Users with the `approver` role only read: there is no approval inbox and no approve button.
+- Q-2 (MFA) no longer protects an approval click; it remains a general security choice for Admin.
+
 ### 0.4 Follow-up questions still open
 
 | ID | Question | Working default until answered | Needed before |

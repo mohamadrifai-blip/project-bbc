@@ -12,7 +12,7 @@
 | A single "Dashboard" for all roles | Seven roles share one page. The Approver's key action (approve) is buried among tiles. | Split into a role-aware **Home** ("My work") and a **Management overview** |
 | "Procurement" group with 10 children (Requirements … Payments) | Too broad. It mixes sourcing, purchasing and finance. "Sourcing" and "Quotation Comparison" are views of a requirement, not modules. | Split into **Sourcing**, **Purchasing** and **Finance**. Comparison becomes a tab of the requirement. |
 | "Procurement detail" tabbed page (PRD §5.2) | Good idea, but it never says which record it is. A requirement can have several PRs and POs (split award). | The **Requirement** is the procurement case hub. PR and PO have their own detail pages, linked by a trace bar. |
-| "Approvals" and "Purchase Requests" as sibling lists | Duplicates the same records | PR list for everyone with access. An **Approval inbox** for approvers only. |
+| "Approvals" and "Purchase Requests" as sibling lists | Duplicates the same records | PR list only. Approval is recorded by Procurement on the PR (Q-13), so there is no approver inbox. |
 | "Coordination: Activities / Meetings / Action Items" | Activities and meetings are one concept (BR-59) | **Activities & Tasks**: Activities (incl. meetings), Action items |
 | "Logistics: Shipping Documents" | Documents belong to shipments | Becomes a shipment tab. Cross-shipment document search is a filter on the shipments list. |
 | "Warehouse: Stock Adjustments" | It is a movement type, not a module | An action on Stock, plus a filter on Stock movements |
@@ -30,7 +30,6 @@ Procurement Management System
 │
 ├── Home                         (all roles: role-aware "My work")
 ├── Management overview          (Approver, Procurement, Admin)
-├── Approval inbox  [badge]      (Approver)
 │
 ├── Projects
 │   └── Project detail: Overview · Requirements · Purchase orders · Deliveries & stock · Assets & licenses · Activities & tasks · Documents · Team
@@ -72,6 +71,7 @@ Procurement Management System
 │
 └── Settings                     (Admin)
     ├── Users & roles
+    ├── Companies
     ├── Departments
     ├── Categories & units
     ├── Currencies
@@ -148,11 +148,13 @@ For Approver and Procurement. Period filter (default: current quarter), project,
 
 Every figure is a link to the filtered list that produces it. That is how report-to-detail reconciliation (PRD §5.2) becomes visible.
 
-### 4.3 Approval inbox
+### 4.3 Recording management approval (Q-13)
 
-- The list of submitted PRs: age, requester, project, vendor, total and currency, flags (expired quote, technical review "with changes", single quotation).
-- Clicking opens the **PR detail** with an approval panel. Approve, or reject with a mandatory comment.
-- The panel shows the frozen approval snapshot, not the live record.
+- Management approves on paper, by signing the PO prepared by the other team.
+- The PR list has a quick filter **Awaiting signed PO** (submitted PRs), showing age, vendor, total and currency, and flags (expired quote, technical review "with changes", single quotation).
+- On the PR detail, Procurement uses **Record signed PO**: choose the approver (fixed or vice), the signing date, the external PO number and PO date, and upload the scan. On confirm, the approval is recorded and the PO is created as issued.
+- **Record rejection**: approver, date and a mandatory comment.
+- The approval panel shows the frozen snapshot that was sent for signature.
 
 ### 4.4 Projects
 
@@ -233,7 +235,8 @@ Every figure is a link to the filtered list that produces it. That is how report
 ### 4.9 Logistics
 
 - **Shipments list:** shipment number, POs (one shipment can carry several, D-16), vendor, forwarder, tracking number, ETD, ETA, status. ETA overdue is highlighted.
-- **Shipment detail tabs:** Overview, Items (quantity per PO line, across POs), Documents (packing list, commercial invoice, AWB/BL, customs), Forwarder invoices (D-40; Procurement, Approver, Admin), Receipts, History.
+- **Shipment detail tabs:** Overview (draft AWB data, then the forwarder's AWB number), Items (quantity per PO line, across POs), Legs (previous and next shipment, Q-12), Documents (draft AWB, AWB/BL, packing list, commercial invoice, customs), Forwarder invoices (D-40; Procurement, Approver, Admin), Receipts, History.
+- **Draft AWB sheet:** a print-styled page with shipper, consignee, notify party, HS code, goods description, client contract number and date, target ship date and forwarder, to send to the forwarder. The forwarder issues the real AWB; its number and scan are added to the same shipment.
 - **Receiving list:** receipt number, PO, type (warehouse, service acceptance), date, receiver, status (awaiting inspection, posted, voided).
 - **Receiving has two steps** (D-18):
   1. **Record arrival** (full page): choose the shipment or PO. Lines are pre-filled with the open quantity; enter the received quantity. Status: awaiting inspection. A multi-PO shipment creates one receipt per PO.
@@ -311,7 +314,9 @@ Each report page has:
 ### 4.15 Settings (Admin)
 
 - **Users & roles:** invite, deactivate, assign roles, department.
+- **Companies (Q-10):** the group companies that buy, pay and import: code, legal name, country, tax ID, address.
 - **Departments, categories, units, currencies:** simple master lists. Deactivate; do not delete when in use.
+- **Company on records:** a PR chooses its buying company (required); the PO and vendor invoices inherit it; a payment records the paying company (defaults to the invoice's). PR, PO, invoice and payment lists and the spend reports filter by company.
 - **Audit log:** filter by table, record, user and date. Before and after diff view.
 
 ## 5. Primary user flows
@@ -349,7 +354,7 @@ The reviewer then records a status, notes, specification gaps and required chang
 
 ### 5.3 Approver
 
-Approval inbox → PR detail (snapshot, comparison summary, technical review results, flags, documents) → Approve, or Reject with a comment → back to the inbox. MFA for this role is open (Q-2).
+Management signs the paper PO. In the system, the approver role only reads: the Management overview, PR and PO details, and reports. Procurement records the signature (§4.3).
 
 ### 5.4 Invoice and payment
 

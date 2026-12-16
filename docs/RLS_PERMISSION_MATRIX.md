@@ -64,6 +64,7 @@ Legend:
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | Users, `user_roles`, departments | R C U (deactivate) | R | R | R | R | R | R | R |
 | 2 | Currencies, units, categories, document types | R C U | R | R | R | R | R | R | R |
+| 2b | Companies (Q-10) | R C U (deactivate) | R | R | R | R | R | R | R |
 | 3 | Vendors, contacts, vendor categories | R | R C U (deactivate) | R | R | R | R | R | R |
 | 3b | Vendor bank accounts (D-37) | R | R C U | — | — | — | — | — | R |
 | 4 | Products | R | R C U | R | R | R | R | R C U | R |
@@ -73,8 +74,8 @@ Legend:
 | 8 | RFQs | R | R C U, D(draft) | — | — | — | — | — | R |
 | 9 | Quotations, quotation items | R | R C U, revise (fn) | r (`quotation_technical_lines`) | r (same) | — | — | — | R |
 | 10 | Technical reviews | R | R, request (fn) | R, decide (fn, dept = rnd) | R, decide (fn, dept = developer) | R | — | — | R |
-| 11 | Purchase requests, items | R | R C U(draft), D(draft), submit / recall / revise (fn) | — | — | r (code and status only, via progress) | — | — | R, **A** (fn) |
-| 12 | Approvals | R | R | — | — | — | — | — | R, **A** (fn) |
+| 11 | Purchase requests, items | R | R C U(draft), D(draft), submit / recall / revise, record signed PO or rejection (fn) | — | — | r (code and status only, via progress) | — | — | R |
+| 12 | Approvals | R | R, record (fn) | — | — | — | — | — | R |
 | 13 | Purchase orders, items | R | R, create / issue / cancel / close (fn) | — | — | r (`po_tracking`) | r (`po_tracking`) | r (`po_tracking`) | R |
 | 14 | Invoices | R | R, record / cancel (fn) | — | — | — | — | — | R |
 | 15 | Payments | R | R, record / void (fn) | — | — | — | — | — | R |
@@ -139,7 +140,7 @@ The alternative, splitting commercial columns into separate tables, was rejected
 | Invoices and payment proofs | `financial` class. Only Procurement records invoices and payments and uploads quotation, signed PO, invoice and payment proof (D-12). Payment approval is outside the system. Payments are immutable, with void and reason only. |
 | License credentials | **Stored** (D-23 confirmed) as Supabase Vault secrets referenced by `license_credentials`. No direct grants. `reveal_license_credential(id)` is a definer function for Procurement and Admin [Assumption; Q-8]. Each reveal is written to `audit_logs`. Secrets never appear in exports or audit data. |
 | Warehouse stock adjustments | Only through `adjust_stock()` (Warehouse role), with a mandatory reason and category. Movements are immutable. An adjustment report is available to Management. |
-| Purchase approval | Only through `decide_purchase_request()`. Approver role (the fixed approver and the vice approver, D-02, D-04), not the creator or submitter, a comment on rejection, and an immutable snapshot. MFA for approvers is recommended but not yet decided (Q-2 in `OPEN_DECISIONS.md` §0). |
+| Purchase approval | Decided on paper by management (Q-13) and **recorded** by Procurement only through `record_signed_po()` or `record_rejection()`. The named approver must hold the `approver` role (fixed or vice, D-02, D-04) and not be the PR's creator or submitter. Approval needs the scanned signed PO; rejection needs a comment. The snapshot is immutable. |
 | Audit logs | Written only by the audit trigger (`SECURITY DEFINER`). No insert, update or delete grant for `authenticated`. Read by Admin and Approver. The audit log contains commercial before and after values; this is acceptable because Admin may read commercial data (D-28). |
 | Role assignments | Admin only. Audited. The Management overview shows recent role changes, so an Admin granting themselves `procurement` is visible. |
 | Personal data | Profiles (name, email) are readable by all active users (needed for pickers). Vendor contact details are readable by all active users. No other personal data is stored. |

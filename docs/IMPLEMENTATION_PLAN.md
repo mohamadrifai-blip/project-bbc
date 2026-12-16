@@ -63,8 +63,8 @@ Then link renewals to POs in M7. This costs little, because licenses only option
 | Task | Status |
 |---|---|
 | 0.1–0.3 Decisions | Done. Open follow-ups Q-2, Q-3, Q-5 to Q-9 (`OPEN_DECISIONS.md` §0.4) |
-| 0.4 Sample documents | **Waiting for the business owner** |
-| 0.5 Validate fields against samples | Waiting for 0.4 |
+| 0.4 Sample documents | Partly done: PO, proforma, MT103, draft AWB, AWB. Still wanted: quotation, standard invoice, delivery note, license certificate. |
+| 0.5 Validate fields against samples | Done for the samples received (`SAMPLE_DOCUMENT_REVIEW.md`). New questions Q-10 to Q-13. |
 | 0.6 Wireframes | Not started |
 | 0.7 Git | Done locally: `main`, remote `origin` = `github.com/mohamadrifai-blip/project-bbc`. Repository-only identity (Mohamad Rifai, mohamad.rifai@asliri.id). First push by the owner. |
 | 0.8 Supabase project | Created by the owner (Free plan), project ref `lysnvrwmixjdbhhuwsll`. Linking needs the owner's `supabase login` (see README). Local stack works. |
@@ -177,12 +177,12 @@ Then link renewals to POs in M7. This costs little, because licenses only option
 
 ## Milestone 2 — Master data, projects, requirements
 
-**Decisions:** D-32, D-36, D-37, D-44 answered. Open: Q-5 (bank details).
+**Decisions:** D-32, D-36, D-37, D-44, Q-10 answered. Open: Q-5 (bank details).
 
 | Area | Tasks |
 |---|---|
-| Database | `vendors`, `vendor_contacts`, `vendor_categories`, `vendor_bank_accounts`, `products`, `inventory_locations`, `projects`, `project_members`, `requirements`, `requirement_items`. Requirement functions (submit, accept, reject, cancel, complete). Trigram index. RLS. Audit. |
-| UI | Vendor list, detail and create (with duplicate suggestions). Products. Locations. Project list and detail (Overview, Requirements, Team, Documents). Requirement list and detail (Overview, Items, Documents, History). Home panel "Requirements awaiting acceptance". |
+| Database | `companies` (Q-10), `vendors`, `vendor_contacts`, `vendor_categories`, `vendor_bank_accounts`, `products`, `inventory_locations`, `projects`, `project_members`, `requirements`, `requirement_items`. Requirement functions (submit, accept, reject, cancel, complete). Trigram index. RLS. Audit. |
+| UI | Settings → Companies. Vendor list, detail and create (with duplicate suggestions). Products. Locations. Project list and detail (Overview, Requirements, Team, Documents). Requirement list and detail (Overview, Items, Documents, History). Home panel "Requirements awaiting acceptance". |
 
 **Acceptance criteria:**
 
@@ -191,6 +191,7 @@ Then link renewals to POs in M7. This costs little, because licenses only option
 - Only Procurement can create projects (D-36).
 - Any active user can create a requirement. Procurement accepts or rejects it with a comment, and sets the mandatory technical review (D-05).
 - Search and filter on all master lists.
+- Admin maintains companies; an inactive company cannot be chosen on new records (Q-10).
 
 **Tests:**
 
@@ -222,12 +223,12 @@ Then link renewals to POs in M7. This costs little, because licenses only option
 
 ## Milestone 4 — Purchase request and approval
 
-**Decisions:** answered. Every PR needs one approval from the fixed approver; the vice approver covers absence; no self-approval.
+**Decisions:** answered. Every PR needs one approval from the fixed approver; the vice approver covers absence; no self-approval. Approval is signed on paper and recorded by Procurement (Q-13).
 
 | Area | Tasks |
 |---|---|
 | Database | `purchase_requests`, `purchase_request_items`, `approvals`. Submit, recall, decide and revise functions. Snapshot. Draft-only lock triggers. `purchase_request_totals`. |
-| UI | Create a PR from the comparison or the quotation (choose lines and quantities). PR detail with the approval panel and revision history. Approval inbox. Home panels. Approval notification in-app. |
+| UI | Create a PR from the comparison or the quotation (choose lines and quantities). PR detail with the approval snapshot and revision history. **Record signed PO** (approval + PO in one step) and **Record rejection** (Q-13). "Awaiting signed PO" filter. Home panels. |
 
 **Acceptance criteria (PRD M4):**
 
