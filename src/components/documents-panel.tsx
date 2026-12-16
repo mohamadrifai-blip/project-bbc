@@ -19,6 +19,9 @@ const COLUMN: Record<ParentType, `${ParentType}_id`> = {
   purchase_order: "purchase_order_id",
   invoice: "invoice_id",
   payment: "payment_id",
+  shipment: "shipment_id",
+  goods_receipt: "goods_receipt_id",
+  asset: "asset_id",
 };
 
 function size(bytes: number) {

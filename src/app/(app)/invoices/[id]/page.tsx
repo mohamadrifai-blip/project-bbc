@@ -25,7 +25,7 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
   const supabase = await createClient();
   const { data: inv } = await supabase
     .from("invoices")
-    .select("*, vendors(name), companies(id, code, legal_name), purchase_orders(id, po_number), creator:profiles!invoices_created_by_fkey(full_name)")
+    .select("*, vendors(name), companies(id, code, legal_name), purchase_orders(id, po_number), shipments(id, shipment_number), creator:profiles!invoices_created_by_fkey(full_name)")
     .eq("id", id)
     .maybeSingle();
   if (!inv) notFound();
@@ -55,9 +55,12 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
       {inv.purchase_orders && (
         <Link href={`/purchase-orders/${inv.purchase_orders.id}`} className="text-sm text-muted-foreground hover:underline">← PO {inv.purchase_orders.po_number}</Link>
       )}
+      {inv.shipments && (
+        <Link href={`/shipments/${inv.shipments.id}`} className="text-sm text-muted-foreground hover:underline">← Shipment {inv.shipments.shipment_number}</Link>
+      )}
       <PageHeader
         title={`Invoice ${inv.vendor_invoice_number} · ${inv.vendors?.name}`}
-        description={`${inv.invoice_type === "down_payment" ? "Down-payment invoice" : "Invoice"} dated ${formatDate(inv.invoice_date)}${inv.due_date ? `, due ${formatDate(inv.due_date)}` : ""} · billed to ${inv.companies?.code} · recorded by ${inv.creator?.full_name ?? "—"}`}
+        description={`${inv.invoice_type === "down_payment" ? "Down-payment invoice" : inv.shipments ? "Forwarder invoice" : "Invoice"} dated ${formatDate(inv.invoice_date)}${inv.due_date ? `, due ${formatDate(inv.due_date)}` : ""} · billed to ${inv.companies?.code} · recorded by ${inv.creator?.full_name ?? "—"}`}
         actions={
           <div className="flex items-center gap-2">
             {balance?.is_overdue && <StatusBadge tone="danger">Overdue</StatusBadge>}

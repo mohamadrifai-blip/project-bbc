@@ -3,9 +3,9 @@ import { PageHeader } from "@/components/page-header";
 import { ACTION_ITEM_SELECT, ActionItemsTable } from "@/components/action-items";
 import { Code } from "@/components/code";
 import { REQUIREMENT_ROW_SELECT, RequirementsTable } from "@/components/requirements-table";
-import { addDays, formatDate, formatDateTime, formatMoney, todayJakarta } from "@/lib/format";
+import { addDays, formatDate, formatDateTime, formatMoney, formatQuantity, todayJakarta } from "@/lib/format";
 import { Status } from "@/components/status";
-import { DEPARTMENTS, labelOf, PR_STATUS } from "@/lib/status";
+import { DEPARTMENTS, labelOf, PR_STATUS, RECEIPT_STATUS, SHIPMENT_STATUS } from "@/lib/status";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/current-user";
@@ -18,9 +18,9 @@ const PANELS: Record<Role, { title: string; body: string }> = {
   procurement: { title: "Procurement work", body: "Record quotations, request technical reviews, raise purchase requests, and record invoices and payments on each PO." },
   rnd: { title: "Technical reviews", body: "Reviews waiting for you are listed above. You see quoted lines and technical documents, never prices." },
   developer: { title: "Technical reviews", body: "Reviews waiting for you are listed above. You see quoted lines and technical documents, never prices." },
-  project: { title: "Projects", body: "Your projects, their requirements and purchase orders are under Projects. Shipping and receiving progress arrives in Milestone 6." },
-  shipping: { title: "Shipments", body: "Draft AWB data, shipments in transit and arrivals. Arrives in Milestone 6." },
-  warehouse: { title: "Warehouse", body: "Arrivals to inspect, stock and issues. Arrives in Milestone 6." },
+  project: { title: "Projects", body: "Your projects, their requirements and purchase orders are under Projects. Each PO shows what has shipped and been received." },
+  shipping: { title: "Shipments", body: "Create shipments, add PO lines, send the draft AWB sheet and record the forwarder's AWB number. Incoming shipments are listed above." },
+  warehouse: { title: "Warehouse", body: "Record arrivals, complete inspections, and issue stock to projects. Your queues are listed above." },
   approver: { title: "Management overview", body: "Submitted purchase requests are listed above, read-only: sign the paper PO and Procurement records it. Spend and reports arrive in Milestone 7." },
 };
 
@@ -180,6 +180,8 @@ export default async function HomePage() {
           {awaiting.length ? <RequirementsTable rows={awaiting} /> : <p className="text-sm text-muted-foreground">Nothing waiting. New submissions appear here.</p>}
         </section>
       )}
+      {user.roles.includes("shipping") && <IncomingShipments today={today} />}
+      {user.roles.includes("warehouse") && <WarehouseQueues />}
       {mine && mine.length > 0 && (
         <section className="mb-8 grid gap-3">
           <div className="flex items-baseline justify-between">
@@ -209,5 +211,96 @@ export default async function HomePage() {
         </div>
       )}
     </>
+  );
+}
+
+/** IMPROVED_IA §4.1, Shipping: open shipments arriving within 14 days, or already past their ETA. */
+async function IncomingShipments({ today }: { today: string }) {
+  const supabase = await createClient();
+  const { data: rows } = await supabase
+    .from("shipments")
+    .select("id, shipment_number, tracking_number, eta, status, forwarder:vendors(name), courier_or_forwarder")
+    .in("status", ["planned", "in_transit"])
+    .lte("eta", addDays(today, 14))
+    .order("eta")
+    .limit(30);
+  return (
+    <HomeSection title="Incoming shipments (ETA within 14 days)" href="/shipments" empty="No shipment is due in the next 14 days.">
+      {rows?.map((s) => (
+        <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+          <span>
+            <Link href={`/shipments/${s.id}`} className="font-medium text-primary hover:underline">{s.shipment_number}</Link>{" "}
+            <span className="text-muted-foreground">{[s.forwarder?.name ?? s.courier_or_forwarder, s.tracking_number].filter(Boolean).join(" · ")}</span>
+          </span>
+          <span className="flex items-center gap-2">
+            <span className={`tabular text-xs ${s.eta && s.eta < today ? "text-tone-danger-fg" : "text-muted-foreground"}`}>ETA {formatDate(s.eta)}</span>
+            <Status map={SHIPMENT_STATUS} value={s.status} />
+          </span>
+        </li>
+      ))}
+    </HomeSection>
+  );
+}
+
+/** IMPROVED_IA §4.1, Warehouse: receipts to inspect, PO lines still to receive, and low stock. */
+async function WarehouseQueues() {
+  const supabase = await createClient();
+  const [{ data: pending }, { data: lines }, { data: low }] = await Promise.all([
+    supabase.from("goods_receipts").select("id, receipt_number, purchase_order_id, received_at, status").eq("status", "pending_inspection").order("received_at"),
+    supabase
+      .from("po_line_progress")
+      .select("purchase_order_id, purchase_order_item_id, po_number, vendor_name, line_no, description, unit_code, quantity_receivable, tracking_type")
+      .eq("po_status", "issued")
+      .gt("quantity_receivable", 0)
+      .in("tracking_type", ["bulk", "serial"])
+      .order("po_number")
+      .limit(30),
+    supabase.from("stock_on_hand").select("product_id, product_name, location_code, on_hand, minimum_stock, unit_code").eq("low_stock", true).order("product_name").limit(30),
+  ]);
+  return (
+    <div className="mb-8 grid gap-8 xl:grid-cols-2">
+      <HomeSection title="Receipts awaiting inspection" href="/receiving?status=pending_inspection" empty="Nothing to inspect.">
+        {pending?.map((g) => (
+          <li key={g.id} className="flex items-center justify-between gap-2 px-3 py-2">
+            <Link href={`/receiving/${g.id}`} className="font-medium text-primary hover:underline">{g.receipt_number}</Link>
+            <span className="flex items-center gap-2">
+              <span className="tabular text-xs text-muted-foreground">{formatDateTime(g.received_at)}</span>
+              <Status map={RECEIPT_STATUS} value={g.status} />
+            </span>
+          </li>
+        ))}
+      </HomeSection>
+      <HomeSection title="PO lines awaiting receipt" href="/receiving/new" empty="No stocked PO line is waiting.">
+        {lines?.map((l) => (
+          <li key={l.purchase_order_item_id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+            <span>
+              <Link href={`/purchase-orders/${l.purchase_order_id}`} className="font-medium text-primary hover:underline">{l.po_number}</Link>{" "}
+              <span className="text-muted-foreground">{l.line_no}. {l.description} · {l.vendor_name}</span>
+            </span>
+            <span className="tabular text-xs text-muted-foreground">{formatQuantity(l.quantity_receivable)} {l.unit_code} to receive</span>
+          </li>
+        ))}
+      </HomeSection>
+      <HomeSection title="Low stock" href="/inventory?low=low" empty="Nothing is below its minimum.">
+        {low?.map((r) => (
+          <li key={`${r.product_id}-${r.location_code}`} className="flex items-center justify-between gap-2 px-3 py-2">
+            <span>{r.product_name} <span className="text-muted-foreground">at {r.location_code}</span></span>
+            <span className="tabular text-xs text-muted-foreground">{formatQuantity(r.on_hand)} {r.unit_code} · minimum {formatQuantity(r.minimum_stock)}</span>
+          </li>
+        ))}
+      </HomeSection>
+    </div>
+  );
+}
+
+function HomeSection({ title, href, empty, children }: { title: string; href: string; empty: string; children: React.ReactNode[] | undefined }) {
+  return (
+    <section className="mb-8 grid content-start gap-3">
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-base font-semibold">{title}</h2>
+        <Link href={href} className="text-sm text-primary hover:underline">View all</Link>
+      </div>
+      {children?.length ? <ul className="divide-y rounded-md border text-sm">{children}</ul> : <p className="text-sm text-muted-foreground">{empty}</p>}
+    </section>
   );
 }

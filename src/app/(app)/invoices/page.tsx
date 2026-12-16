@@ -28,7 +28,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/invoice
   const supabase = await createClient();
   let query = supabase
     .from("invoices")
-    .select("id, vendor_invoice_number, invoice_type, invoice_date, due_date, currency_code, total_amount, status, vendors(name), purchase_orders(id, po_number)")
+    .select("id, vendor_invoice_number, invoice_type, invoice_date, due_date, currency_code, total_amount, status, vendors(name), purchase_orders(id, po_number), shipments(id, shipment_number)")
     .order("due_date", { ascending: true, nullsFirst: false })
     .limit(300);
   if (q) query = query.ilike("vendor_invoice_number", ilike(q));
@@ -48,7 +48,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/invoice
 
   return (
     <>
-      <PageHeader title="Invoices" description="Recorded on each purchase order. Amounts are shown in each invoice's own currency." />
+      <PageHeader title="Invoices" description="Recorded on each purchase order, or on a shipment for forwarder invoices. Amounts are shown in each invoice's own currency." />
       <ListToolbar
         q={q}
         placeholder="Vendor invoice number"
@@ -63,7 +63,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/invoice
             <TableRow>
               <TableHead>Invoice</TableHead>
               <TableHead>Vendor</TableHead>
-              <TableHead>PO</TableHead>
+              <TableHead>PO or shipment</TableHead>
               <TableHead>Date</TableHead>
               <TableHead>Due</TableHead>
               <TableHead className="text-right">Total</TableHead>
@@ -83,7 +83,10 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/invoice
                     {i.invoice_type === "down_payment" && <span className="block text-xs text-muted-foreground">Down payment</span>}
                   </TableCell>
                   <TableCell>{i.vendors?.name}</TableCell>
-                  <TableCell>{i.purchase_orders && <Link href={`/purchase-orders/${i.purchase_orders.id}`} className="hover:underline">{i.purchase_orders.po_number}</Link>}</TableCell>
+                  <TableCell>
+                    {i.purchase_orders && <Link href={`/purchase-orders/${i.purchase_orders.id}`} className="hover:underline">{i.purchase_orders.po_number}</Link>}
+                    {i.shipments && <Link href={`/shipments/${i.shipments.id}`} className="hover:underline">{i.shipments.shipment_number}</Link>}
+                  </TableCell>
                   <TableCell className="tabular">{formatDate(i.invoice_date)}</TableCell>
                   <TableCell className="tabular">
                     {formatDate(i.due_date)} {b?.is_overdue && <StatusBadge tone="danger">Overdue</StatusBadge>}

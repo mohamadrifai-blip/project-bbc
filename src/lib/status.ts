@@ -148,3 +148,84 @@ export const CHARGE_BEARERS = [
   { value: "SHA", label: "SHA (shared)" },
   { value: "BEN", label: "BEN (vendor pays)" },
 ];
+
+export const SHIPMENT_STATUS: StatusMap = {
+  planned: { label: "Planned", tone: "neutral" },
+  in_transit: { label: "In transit", tone: "info" },
+  delivered: { label: "Delivered", tone: "success" },
+  cancelled: { label: "Cancelled", tone: "danger" },
+};
+
+export const TRANSPORT_MODES = [
+  { value: "air", label: "Air" },
+  { value: "sea", label: "Sea" },
+  { value: "courier", label: "Courier" },
+  { value: "land", label: "Land" },
+];
+
+export const FREIGHT_TERMS = [
+  { value: "prepaid", label: "Prepaid" },
+  { value: "collect", label: "Collect" },
+];
+
+export const RECEIPT_STATUS: StatusMap = {
+  pending_inspection: { label: "Awaiting inspection", tone: "warning" },
+  posted: { label: "Posted", tone: "success" },
+  voided: { label: "Voided", tone: "neutral" },
+};
+
+export const RECEIPT_TYPES = [
+  { value: "warehouse", label: "Warehouse receipt" },
+  { value: "service_acceptance", label: "Service acceptance" },
+];
+
+export const RECEIVED_STATE: StatusMap = {
+  not_received: { label: "Not received", tone: "neutral" },
+  partially_received: { label: "Partially received", tone: "info" },
+  received: { label: "Received", tone: "success" },
+};
+
+export const CONDITIONS = [
+  { value: "good", label: "Good" },
+  { value: "damaged", label: "Damaged" },
+  { value: "incorrect", label: "Incorrect item" },
+  { value: "other", label: "Other" },
+];
+
+export const ASSET_STATUS: StatusMap = {
+  in_stock: { label: "In stock", tone: "success" },
+  allocated: { label: "Allocated", tone: "info" },
+  deployed: { label: "Deployed", tone: "neutral" },
+  in_repair: { label: "In repair", tone: "warning" },
+  retired: { label: "Retired", tone: "neutral" },
+};
+
+export const OWNERSHIP = [
+  { value: "company", label: "Company" },
+  { value: "client_project", label: "Client project" },
+];
+
+export const MOVEMENT_TYPES = [
+  { value: "receipt", label: "Receipt" },
+  { value: "receipt_void", label: "Receipt voided" },
+  { value: "issue", label: "Issue to project" },
+  { value: "issue_return", label: "Return from project" },
+  { value: "transfer_out", label: "Transfer out" },
+  { value: "transfer_in", label: "Transfer in" },
+  { value: "adjustment_in", label: "Adjustment in" },
+  { value: "adjustment_out", label: "Adjustment out" },
+  { value: "opening_balance", label: "Opening balance" },
+];
+
+export const REASON_CATEGORIES = [
+  { value: "count_correction", label: "Count correction" },
+  { value: "damage", label: "Damage" },
+  { value: "loss", label: "Loss" },
+  { value: "other", label: "Other" },
+];
+
+export const RESERVATION_STATUS: StatusMap = {
+  active: { label: "Active", tone: "info" },
+  fulfilled: { label: "Fulfilled", tone: "success" },
+  released: { label: "Released", tone: "neutral" },
+};

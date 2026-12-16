@@ -6,6 +6,7 @@ import { Code } from "@/components/code";
 import { DocumentsPanel } from "@/components/documents-panel";
 import { Field, SelectField, TextAreaField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
+import { ReceivingProgress } from "@/components/receiving-progress";
 import { Status } from "@/components/status";
 import { StatusBadge } from "@/components/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -108,9 +109,11 @@ async function CommercialView({ id, isProcurement }: { id: string; isProcurement
                   </TableBody>
                 </Table>
               </div>
-              <p className="mt-2 text-xs text-muted-foreground">Lines and amounts come from the approved purchase request and cannot change (D-09). Shipping and receiving arrive in Milestone 6.</p>
+              <p className="mt-2 text-xs text-muted-foreground">Lines and amounts come from the approved purchase request and cannot change (D-09).</p>
             </CardContent>
           </Card>
+
+          <ReceivingProgress poId={id} />
 
           <Card>
             <CardHeader><CardTitle>Invoices &amp; payments</CardTitle></CardHeader>
@@ -241,7 +244,7 @@ async function CommercialView({ id, isProcurement }: { id: string; isProcurement
                 <details className="border-t pt-4">
                   <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Cancel this purchase order</summary>
                   <ActionForm action={cancelPurchaseOrder.bind(null, id)} submitLabel="Cancel PO" submitVariant="destructive" className="mt-3 grid gap-2">
-                    <p className="text-muted-foreground">Only with no invoices recorded.</p>
+                    <p className="text-muted-foreground">Only with no invoices recorded and no goods received.</p>
                     <Input name="reason" placeholder="Reason" aria-label="Reason for cancelling" required />
                   </ActionForm>
                 </details>
@@ -269,34 +272,9 @@ async function TrackingView({ id }: { id: string }) {
         extra={head.project_code ? `Project ${head.project_code} ${head.project_name}` : "Internal"}
       />
       <div className="grid gap-6 xl:grid-cols-[1fr_24rem]">
-        <Card className="min-w-0">
-          <CardHeader><CardTitle>Lines</CardTitle></CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-10">#</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead className="text-right">Ordered</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(lines ?? []).map((l) => (
-                    <TableRow key={l.purchase_order_item_id}>
-                      <TableCell className="tabular text-muted-foreground">{l.line_no}</TableCell>
-                      <TableCell className="whitespace-normal font-medium">{l.description}</TableCell>
-                      <TableCell>{labelOf(TRACKING_TYPES, l.tracking_type)}</TableCell>
-                      <TableCell className="tabular text-right">{formatQuantity(l.quantity_ordered)} {l.unit_code}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">Shipped and received quantities arrive with shipping and receiving in Milestone 6.</p>
-          </CardContent>
-        </Card>
+        <div className="grid min-w-0 gap-6">
+          <ReceivingProgress poId={id} />
+        </div>
         <Activities poId={id} />
       </div>
     </>

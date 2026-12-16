@@ -4,10 +4,14 @@ import { canReadCommercial, navFor } from "@/lib/auth/permissions";
 const labels = (roles: Parameters<typeof navFor>[0]) => navFor(roles).flatMap((g) => g.items.map((i) => i.label));
 
 describe("navigation by role", () => {
-  const common = ["Home", "Notifications", "Requirements", "Projects", "Activities", "Action items", "Vendors", "Products", "Locations"];
-  const commercial = ["Home", "Notifications", "Requirements", "Purchase requests", "Purchase orders", "Projects", "Activities", "Action items",
-    "Invoices", "Payments", "Vendors", "Products", "Locations"];
-  const tracking = ["Home", "Notifications", "Requirements", "Purchase orders", ...common.slice(3)];
+  const work = ["Projects", "Activities", "Action items"];
+  const inventory = ["Stock on hand", "Stock movements", "Assets"];
+  const logistics = ["Shipments", "Receiving"];
+  const master = ["Vendors", "Products", "Locations"];
+  const common = ["Home", "Notifications", "Requirements", ...work, ...inventory, ...master];
+  const commercial = ["Home", "Notifications", "Requirements", "Purchase requests", "Purchase orders", ...work, ...logistics, ...inventory,
+    "Invoices", "Payments", ...master];
+  const tracking = ["Home", "Notifications", "Requirements", "Purchase orders", ...work, ...logistics, ...inventory, ...master];
   it("shows a user with no role only Home and Notifications", () => {
     expect(labels([])).toEqual(["Home", "Notifications"]);
   });
@@ -17,8 +21,9 @@ describe("navigation by role", () => {
   it("shows the approver the audit log only", () => {
     expect(labels(["approver"])).toEqual([...commercial, "Audit log"]);
   });
-  it("hides purchase requests from non-commercial roles", () => {
+  it("hides purchase requests from non-commercial roles, and logistics from R&D and Developer", () => {
     expect(labels(["project"])).toEqual(tracking);
+    expect(labels(["warehouse"])).toEqual(tracking);
     expect(labels(["rnd"])).toEqual(common);
   });
   it("combines roles", () => {

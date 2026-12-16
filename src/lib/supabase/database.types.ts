@@ -69,6 +69,12 @@ isOneToOne: false
       foreignKeyName: "action_items_purchase_order_id_fkey"
       columns: ["purchase_order_id"]
 isOneToOne: false
+      referencedRelation: "po_line_progress"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "action_items_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
       referencedRelation: "po_tracking"
       referencedColumns: ["purchase_order_id"]
     },{
@@ -126,6 +132,12 @@ isOneToOne: false
       columns: ["purchase_order_id"]
 isOneToOne: false
       referencedRelation: "po_financial_summary"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "activities_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "po_line_progress"
       referencedColumns: ["purchase_order_id"]
     },{
       foreignKeyName: "activities_purchase_order_id_fkey"
@@ -247,6 +259,74 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"assets": {
+                  Row: {
+                    "asset_tag": string | null,"assigned_to": string | null,"condition": string | null,"created_at": string,"created_by": string | null,"goods_receipt_item_id": string | null,"id": string,"location_id": string | null,"notes": string | null,"ownership": string,"product_id": string,"project_id": string | null,"purchase_order_item_id": string | null,"received_at": string | null,"serial_number": string,"serial_source": string,"status": string,"updated_at": string | null,"updated_by": string | null,"vendor_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_tag"?: string | null,"assigned_to"?: string | null,"condition"?: string | null,"created_at"?: string,"created_by"?: string | null,"goods_receipt_item_id"?: string | null,"id"?: string,"location_id"?: string | null,"notes"?: string | null,"ownership"?: string,"product_id": string,"project_id"?: string | null,"purchase_order_item_id"?: string | null,"received_at"?: string | null,"serial_number": string,"serial_source": string,"status"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string | null
+                  }
+                  Update: {
+                    "asset_tag"?: string | null,"assigned_to"?: string | null,"condition"?: string | null,"created_at"?: string,"created_by"?: string | null,"goods_receipt_item_id"?: string | null,"id"?: string,"location_id"?: string | null,"notes"?: string | null,"ownership"?: string,"product_id"?: string,"project_id"?: string | null,"purchase_order_item_id"?: string | null,"received_at"?: string | null,"serial_number"?: string,"serial_source"?: string,"status"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "assets_assigned_to_fkey"
+      columns: ["assigned_to"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "assets_goods_receipt_item_id_fkey"
+      columns: ["goods_receipt_item_id"]
+isOneToOne: false
+      referencedRelation: "goods_receipt_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "assets_location_id_fkey"
+      columns: ["location_id"]
+isOneToOne: false
+      referencedRelation: "inventory_locations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "assets_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "assets_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "assets_purchase_order_item_id_fkey"
+      columns: ["purchase_order_item_id"]
+isOneToOne: false
+      referencedRelation: "po_line_progress"
+      referencedColumns: ["purchase_order_item_id"]
+    },{
+      foreignKeyName: "assets_purchase_order_item_id_fkey"
+      columns: ["purchase_order_item_id"]
+isOneToOne: false
+      referencedRelation: "po_tracking"
+      referencedColumns: ["purchase_order_item_id"]
+    },{
+      foreignKeyName: "assets_purchase_order_item_id_fkey"
+      columns: ["purchase_order_item_id"]
+isOneToOne: false
+      referencedRelation: "purchase_order_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "assets_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"audit_logs": {
                   Row: {
                     "action": string,"actor_user_id": string | null,"after_data": Json | null,"before_data": Json | null,"changed_columns": (string)[] | null,"id": number,"occurred_at": string,"record_id": string | null,"table_name": string
@@ -353,14 +433,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "access_class": string,"activity_id": string | null,"created_at": string,"created_by": string | null,"document_date": string | null,"document_number": string | null,"document_type": string,"file_name": string,"file_size": number,"id": string,"invoice_id": string | null,"mime_type": string,"payment_id": string | null,"project_id": string | null,"purchase_order_id": string | null,"purchase_request_id": string | null,"quotation_id": string | null,"requirement_id": string | null,"status": string,"storage_path": string,"supersedes_document_id": string | null,"vendor_id": string | null,"version": number,"withdraw_reason": string | null,"withdrawn_at": string | null,"withdrawn_by": string | null
+                    "access_class": string,"activity_id": string | null,"asset_id": string | null,"created_at": string,"created_by": string | null,"document_date": string | null,"document_number": string | null,"document_type": string,"file_name": string,"file_size": number,"goods_receipt_id": string | null,"id": string,"invoice_id": string | null,"mime_type": string,"payment_id": string | null,"project_id": string | null,"purchase_order_id": string | null,"purchase_request_id": string | null,"quotation_id": string | null,"requirement_id": string | null,"shipment_id": string | null,"status": string,"storage_path": string,"supersedes_document_id": string | null,"vendor_id": string | null,"version": number,"withdraw_reason": string | null,"withdrawn_at": string | null,"withdrawn_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_class": string,"activity_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type": string,"file_name": string,"file_size": number,"id"?: string,"invoice_id"?: string | null,"mime_type": string,"payment_id"?: string | null,"project_id"?: string | null,"purchase_order_id"?: string | null,"purchase_request_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"status"?: string,"storage_path": string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
+                    "access_class": string,"activity_id"?: string | null,"asset_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type": string,"file_name": string,"file_size": number,"goods_receipt_id"?: string | null,"id"?: string,"invoice_id"?: string | null,"mime_type": string,"payment_id"?: string | null,"project_id"?: string | null,"purchase_order_id"?: string | null,"purchase_request_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"shipment_id"?: string | null,"status"?: string,"storage_path": string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
                   }
                   Update: {
-                    "access_class"?: string,"activity_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type"?: string,"file_name"?: string,"file_size"?: number,"id"?: string,"invoice_id"?: string | null,"mime_type"?: string,"payment_id"?: string | null,"project_id"?: string | null,"purchase_order_id"?: string | null,"purchase_request_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"status"?: string,"storage_path"?: string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
+                    "access_class"?: string,"activity_id"?: string | null,"asset_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type"?: string,"file_name"?: string,"file_size"?: number,"goods_receipt_id"?: string | null,"id"?: string,"invoice_id"?: string | null,"mime_type"?: string,"payment_id"?: string | null,"project_id"?: string | null,"purchase_order_id"?: string | null,"purchase_request_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"shipment_id"?: string | null,"status"?: string,"storage_path"?: string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -368,6 +448,12 @@ isOneToOne: false
       columns: ["activity_id"]
 isOneToOne: false
       referencedRelation: "activities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_asset_id_fkey"
+      columns: ["asset_id"]
+isOneToOne: false
+      referencedRelation: "assets"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "documents_created_by_fkey"
@@ -381,6 +467,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "document_types"
       referencedColumns: ["code"]
+    },{
+      foreignKeyName: "documents_goods_receipt_id_fkey"
+      columns: ["goods_receipt_id"]
+isOneToOne: false
+      referencedRelation: "goods_receipts"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "documents_invoice_id_fkey"
       columns: ["invoice_id"]
@@ -410,6 +502,12 @@ isOneToOne: false
       columns: ["purchase_order_id"]
 isOneToOne: false
       referencedRelation: "po_financial_summary"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "documents_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "po_line_progress"
       referencedColumns: ["purchase_order_id"]
     },{
       foreignKeyName: "documents_purchase_order_id_fkey"
@@ -466,6 +564,12 @@ isOneToOne: false
       referencedRelation: "requirements"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "documents_shipment_id_fkey"
+      columns: ["shipment_id"]
+isOneToOne: false
+      referencedRelation: "shipments"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "documents_supersedes_document_id_fkey"
       columns: ["supersedes_document_id"]
 isOneToOne: true
@@ -476,6 +580,112 @@ isOneToOne: true
       columns: ["vendor_id"]
 isOneToOne: false
       referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"goods_receipt_items": {
+                  Row: {
+                    "condition": string,"created_at": string,"created_by": string | null,"goods_receipt_id": string,"id": string,"location_id": string | null,"notes": string | null,"purchase_order_id": string,"purchase_order_item_id": string,"quantity_accepted": number | null,"quantity_received": number,"quantity_rejected": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "condition"?: string,"created_at"?: string,"created_by"?: string | null,"goods_receipt_id": string,"id"?: string,"location_id"?: string | null,"notes"?: string | null,"purchase_order_id": string,"purchase_order_item_id": string,"quantity_accepted"?: number | null,"quantity_received": number,"quantity_rejected"?: number | null
+                  }
+                  Update: {
+                    "condition"?: string,"created_at"?: string,"created_by"?: string | null,"goods_receipt_id"?: string,"id"?: string,"location_id"?: string | null,"notes"?: string | null,"purchase_order_id"?: string,"purchase_order_item_id"?: string,"quantity_accepted"?: number | null,"quantity_received"?: number,"quantity_rejected"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "goods_receipt_items_goods_receipt_id_purchase_order_id_fkey"
+      columns: ["goods_receipt_id","purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "goods_receipts"
+      referencedColumns: ["id","purchase_order_id"]
+    },{
+      foreignKeyName: "goods_receipt_items_location_id_fkey"
+      columns: ["location_id"]
+isOneToOne: false
+      referencedRelation: "inventory_locations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "goods_receipt_items_purchase_order_item_id_purchase_order__fkey"
+      columns: ["purchase_order_item_id","purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "purchase_order_items"
+      referencedColumns: ["id","purchase_order_id"]
+    }
+                  ]
+                },"goods_receipts": {
+                  Row: {
+                    "created_at": string,"created_by": string,"id": string,"inspected_at": string | null,"inspected_by": string | null,"notes": string | null,"purchase_order_id": string,"receipt_number": string,"receipt_type": string,"received_at": string,"received_by": string,"shipment_id": string | null,"status": string,"updated_at": string | null,"updated_by": string | null,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string,"id"?: string,"inspected_at"?: string | null,"inspected_by"?: string | null,"notes"?: string | null,"purchase_order_id": string,"receipt_number": string,"receipt_type": string,"received_at": string,"received_by": string,"shipment_id"?: string | null,"status"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"id"?: string,"inspected_at"?: string | null,"inspected_by"?: string | null,"notes"?: string | null,"purchase_order_id"?: string,"receipt_number"?: string,"receipt_type"?: string,"received_at"?: string,"received_by"?: string,"shipment_id"?: string | null,"status"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "goods_receipts_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "goods_receipts_inspected_by_fkey"
+      columns: ["inspected_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "goods_receipts_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "po_financial_summary"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "goods_receipts_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "po_line_progress"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "goods_receipts_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "po_tracking"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "goods_receipts_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "purchase_order_totals"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "goods_receipts_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "purchase_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "goods_receipts_received_by_fkey"
+      columns: ["received_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "goods_receipts_shipment_id_fkey"
+      columns: ["shipment_id"]
+isOneToOne: false
+      referencedRelation: "shipments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "goods_receipts_voided_by_fkey"
+      columns: ["voided_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -495,14 +705,14 @@ isOneToOne: false
                   ]
                 },"invoices": {
                   Row: {
-                    "company_id": string,"created_at": string,"created_by": string,"currency_code": string,"down_payment_deducted": number,"due_date": string | null,"id": string,"invoice_date": string,"invoice_type": string,"notes": string | null,"other_charges": number,"payable_amount": number | null,"purchase_order_id": string,"status": string,"status_reason": string | null,"subtotal": number,"tax_amount": number,"total_amount": number,"updated_at": string | null,"updated_by": string | null,"vendor_id": string,"vendor_invoice_number": string,"withholding_tax_amount": number
+                    "company_id": string,"created_at": string,"created_by": string,"currency_code": string,"down_payment_deducted": number,"due_date": string | null,"id": string,"invoice_date": string,"invoice_type": string,"notes": string | null,"other_charges": number,"payable_amount": number | null,"purchase_order_id": string | null,"shipment_id": string | null,"status": string,"status_reason": string | null,"subtotal": number,"tax_amount": number,"total_amount": number,"updated_at": string | null,"updated_by": string | null,"vendor_id": string,"vendor_invoice_number": string,"withholding_tax_amount": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id": string,"created_at"?: string,"created_by"?: string,"currency_code": string,"down_payment_deducted"?: number,"due_date"?: string | null,"id"?: string,"invoice_date": string,"invoice_type"?: string,"notes"?: string | null,"other_charges"?: number,"payable_amount"?: never,"purchase_order_id": string,"status"?: string,"status_reason"?: string | null,"subtotal": number,"tax_amount"?: number,"total_amount": number,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id": string,"vendor_invoice_number": string,"withholding_tax_amount"?: number
+                    "company_id": string,"created_at"?: string,"created_by"?: string,"currency_code": string,"down_payment_deducted"?: number,"due_date"?: string | null,"id"?: string,"invoice_date": string,"invoice_type"?: string,"notes"?: string | null,"other_charges"?: number,"payable_amount"?: never,"purchase_order_id"?: string | null,"shipment_id"?: string | null,"status"?: string,"status_reason"?: string | null,"subtotal": number,"tax_amount"?: number,"total_amount": number,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id": string,"vendor_invoice_number": string,"withholding_tax_amount"?: number
                   }
                   Update: {
-                    "company_id"?: string,"created_at"?: string,"created_by"?: string,"currency_code"?: string,"down_payment_deducted"?: number,"due_date"?: string | null,"id"?: string,"invoice_date"?: string,"invoice_type"?: string,"notes"?: string | null,"other_charges"?: number,"payable_amount"?: never,"purchase_order_id"?: string,"status"?: string,"status_reason"?: string | null,"subtotal"?: number,"tax_amount"?: number,"total_amount"?: number,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string,"vendor_invoice_number"?: string,"withholding_tax_amount"?: number
+                    "company_id"?: string,"created_at"?: string,"created_by"?: string,"currency_code"?: string,"down_payment_deducted"?: number,"due_date"?: string | null,"id"?: string,"invoice_date"?: string,"invoice_type"?: string,"notes"?: string | null,"other_charges"?: number,"payable_amount"?: never,"purchase_order_id"?: string | null,"shipment_id"?: string | null,"status"?: string,"status_reason"?: string | null,"subtotal"?: number,"tax_amount"?: number,"total_amount"?: number,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string,"vendor_invoice_number"?: string,"withholding_tax_amount"?: number
                   }
                   Relationships: [
                     {
@@ -529,6 +739,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "purchase_orders"
       referencedColumns: ["id","vendor_id","currency_code","company_id"]
+    },{
+      foreignKeyName: "invoices_shipment_id_fkey"
+      columns: ["shipment_id"]
+isOneToOne: false
+      referencedRelation: "shipments"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "invoices_vendor_id_fkey"
       columns: ["vendor_id"]
@@ -722,6 +938,12 @@ isOneToOne: false
       columns: ["purchase_order_id"]
 isOneToOne: false
       referencedRelation: "po_financial_summary"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "purchase_order_items_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "po_line_progress"
       referencedColumns: ["purchase_order_id"]
     },{
       foreignKeyName: "purchase_order_items_purchase_order_id_fkey"
@@ -1133,6 +1355,196 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"shipment_items": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"notes": string | null,"purchase_order_item_id": string,"quantity_shipped": number,"shipment_id": string,"updated_at": string | null,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"notes"?: string | null,"purchase_order_item_id": string,"quantity_shipped": number,"shipment_id": string,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"notes"?: string | null,"purchase_order_item_id"?: string,"quantity_shipped"?: number,"shipment_id"?: string,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shipment_items_purchase_order_item_id_fkey"
+      columns: ["purchase_order_item_id"]
+isOneToOne: false
+      referencedRelation: "po_line_progress"
+      referencedColumns: ["purchase_order_item_id"]
+    },{
+      foreignKeyName: "shipment_items_purchase_order_item_id_fkey"
+      columns: ["purchase_order_item_id"]
+isOneToOne: false
+      referencedRelation: "po_tracking"
+      referencedColumns: ["purchase_order_item_id"]
+    },{
+      foreignKeyName: "shipment_items_purchase_order_item_id_fkey"
+      columns: ["purchase_order_item_id"]
+isOneToOne: false
+      referencedRelation: "purchase_order_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shipment_items_shipment_id_fkey"
+      columns: ["shipment_id"]
+isOneToOne: false
+      referencedRelation: "shipments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shipments": {
+                  Row: {
+                    "carrier": string | null,"chargeable_weight_kg": number | null,"client_contract_date": string | null,"client_contract_number": string | null,"consignee_name": string | null,"courier_or_forwarder": string | null,"created_at": string,"created_by": string,"delivered_at": string | null,"destination": string | null,"dimensions": string | null,"eta": string | null,"etd": string | null,"flight_or_vessel": string | null,"forwarder_vendor_id": string | null,"freight_terms": string | null,"goods_description": string | null,"gross_weight_kg": number | null,"hs_code": string | null,"id": string,"notes": string | null,"notify_party": string | null,"origin": string | null,"pieces": number | null,"port_of_discharge": string | null,"port_of_loading": string | null,"previous_shipment_id": string | null,"shipment_number": string,"shipper_name": string | null,"status": string,"target_ship_date": string | null,"tracking_number": string | null,"transport_mode": string | null,"updated_at": string | null,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "carrier"?: string | null,"chargeable_weight_kg"?: number | null,"client_contract_date"?: string | null,"client_contract_number"?: string | null,"consignee_name"?: string | null,"courier_or_forwarder"?: string | null,"created_at"?: string,"created_by"?: string,"delivered_at"?: string | null,"destination"?: string | null,"dimensions"?: string | null,"eta"?: string | null,"etd"?: string | null,"flight_or_vessel"?: string | null,"forwarder_vendor_id"?: string | null,"freight_terms"?: string | null,"goods_description"?: string | null,"gross_weight_kg"?: number | null,"hs_code"?: string | null,"id"?: string,"notes"?: string | null,"notify_party"?: string | null,"origin"?: string | null,"pieces"?: number | null,"port_of_discharge"?: string | null,"port_of_loading"?: string | null,"previous_shipment_id"?: string | null,"shipment_number"?: string,"shipper_name"?: string | null,"status"?: string,"target_ship_date"?: string | null,"tracking_number"?: string | null,"transport_mode"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "carrier"?: string | null,"chargeable_weight_kg"?: number | null,"client_contract_date"?: string | null,"client_contract_number"?: string | null,"consignee_name"?: string | null,"courier_or_forwarder"?: string | null,"created_at"?: string,"created_by"?: string,"delivered_at"?: string | null,"destination"?: string | null,"dimensions"?: string | null,"eta"?: string | null,"etd"?: string | null,"flight_or_vessel"?: string | null,"forwarder_vendor_id"?: string | null,"freight_terms"?: string | null,"goods_description"?: string | null,"gross_weight_kg"?: number | null,"hs_code"?: string | null,"id"?: string,"notes"?: string | null,"notify_party"?: string | null,"origin"?: string | null,"pieces"?: number | null,"port_of_discharge"?: string | null,"port_of_loading"?: string | null,"previous_shipment_id"?: string | null,"shipment_number"?: string,"shipper_name"?: string | null,"status"?: string,"target_ship_date"?: string | null,"tracking_number"?: string | null,"transport_mode"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shipments_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shipments_forwarder_vendor_id_fkey"
+      columns: ["forwarder_vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shipments_previous_shipment_id_fkey"
+      columns: ["previous_shipment_id"]
+isOneToOne: false
+      referencedRelation: "shipments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"stock_balances": {
+                  Row: {
+                    "location_id": string,"product_id": string,"quantity": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "location_id": string,"product_id": string,"quantity"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "location_id"?: string,"product_id"?: string,"quantity"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stock_balances_location_id_fkey"
+      columns: ["location_id"]
+isOneToOne: false
+      referencedRelation: "inventory_locations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_balances_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"stock_movements": {
+                  Row: {
+                    "asset_id": string | null,"created_at": string,"created_by": string | null,"currency_code": string | null,"goods_receipt_item_id": string | null,"id": string,"location_id": string,"movement_date": string,"movement_type": string,"notes": string | null,"pic_name": string | null,"product_id": string,"project_id": string | null,"quantity_delta": number,"reason": string | null,"reason_category": string | null,"stock_reservation_id": string | null,"transfer_group_id": string | null,"unit_cost": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string | null,"goods_receipt_item_id"?: string | null,"id"?: string,"location_id": string,"movement_date"?: string,"movement_type": string,"notes"?: string | null,"pic_name"?: string | null,"product_id": string,"project_id"?: string | null,"quantity_delta": number,"reason"?: string | null,"reason_category"?: string | null,"stock_reservation_id"?: string | null,"transfer_group_id"?: string | null,"unit_cost"?: number | null
+                  }
+                  Update: {
+                    "asset_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string | null,"goods_receipt_item_id"?: string | null,"id"?: string,"location_id"?: string,"movement_date"?: string,"movement_type"?: string,"notes"?: string | null,"pic_name"?: string | null,"product_id"?: string,"project_id"?: string | null,"quantity_delta"?: number,"reason"?: string | null,"reason_category"?: string | null,"stock_reservation_id"?: string | null,"transfer_group_id"?: string | null,"unit_cost"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stock_movements_asset_id_fkey"
+      columns: ["asset_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_movements_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_movements_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "stock_movements_goods_receipt_item_id_fkey"
+      columns: ["goods_receipt_item_id"]
+isOneToOne: false
+      referencedRelation: "goods_receipt_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_movements_location_id_fkey"
+      columns: ["location_id"]
+isOneToOne: false
+      referencedRelation: "inventory_locations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_movements_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_movements_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_movements_stock_reservation_id_fkey"
+      columns: ["stock_reservation_id"]
+isOneToOne: false
+      referencedRelation: "stock_reservations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"stock_reservations": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"location_id": string,"notes": string | null,"product_id": string,"project_id": string,"quantity": number,"quantity_issued": number,"status": string,"updated_at": string | null,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"location_id": string,"notes"?: string | null,"product_id": string,"project_id": string,"quantity": number,"quantity_issued"?: number,"status"?: string,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"location_id"?: string,"notes"?: string | null,"product_id"?: string,"project_id"?: string,"quantity"?: number,"quantity_issued"?: number,"status"?: string,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stock_reservations_location_id_fkey"
+      columns: ["location_id"]
+isOneToOne: false
+      referencedRelation: "inventory_locations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_reservations_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_reservations_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"technical_reviews": {
                   Row: {
                     "created_at": string,"created_by": string | null,"decided_at": string | null,"department": string,"id": string,"quotation_id": string | null,"required_changes": string | null,"requirement_id": string,"reviewer_id": string | null,"specification_gaps": string | null,"status": string,"technical_notes": string | null,"updated_at": string | null,"updated_by": string | null
@@ -1308,7 +1720,7 @@ isOneToOne: false
           Views: {
             "invoice_balances": {
                   Row: {
-                    "currency_code": string,"invoice_id": string,"is_overdue": boolean | null,"outstanding_amount": number | null,"paid_amount": number | null,"payable_amount": number | null,"payment_state": string | null,"purchase_order_id": string,"status": string,"vendor_id": string
+                    "currency_code": string,"invoice_id": string,"is_overdue": boolean | null,"outstanding_amount": number | null,"paid_amount": number | null,"payable_amount": number | null,"payment_state": string | null,"purchase_order_id": string | null,"shipment_id": string | null,"status": string,"vendor_id": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1318,6 +1730,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "currencies"
       referencedColumns: ["code"]
+    },{
+      foreignKeyName: "invoices_shipment_id_fkey"
+      columns: ["shipment_id"]
+isOneToOne: false
+      referencedRelation: "shipments"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "invoices_vendor_id_fkey"
       columns: ["vendor_id"]
@@ -1338,6 +1756,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "currencies"
       referencedColumns: ["code"]
+    }
+                  ]
+                },"po_line_progress": {
+                  Row: {
+                    "description": string,"line_no": number,"po_number": string,"po_status": string,"project_id": string | null,"purchase_order_id": string,"purchase_order_item_id": string,"quantity_accepted": number | null,"quantity_open": number | null,"quantity_ordered": number,"quantity_pending_inspection": number | null,"quantity_receivable": number | null,"quantity_rejected": number | null,"quantity_shipped": number | null,"received_state": string | null,"requirement_id": string | null,"tracking_type": string,"unit_code": string,"vendor_name": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "purchase_requests_requirement_id_fkey"
+      columns: ["requirement_id"]
+isOneToOne: false
+      referencedRelation: "requirements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "requirements_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
     }
                   ]
                 },"po_tracking": {
@@ -1422,11 +1860,34 @@ isOneToOne: false
       referencedColumns: ["code"]
     }
                   ]
+                },"stock_on_hand": {
+                  Row: {
+                    "available": number | null,"location_code": string,"location_id": string,"location_name": string,"low_stock": boolean | null,"minimum_stock": number | null,"on_hand": number,"product_id": string,"product_name": string,"reserved": number | null,"sku": string | null,"tracking_type": string,"unit_code": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "stock_balances_location_id_fkey"
+      columns: ["location_id"]
+isOneToOne: false
+      referencedRelation: "inventory_locations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_balances_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Functions: {
             "accept_requirement":
 { Args: { "p_id": string,"p_owner_id"?: string,"p_review_policy": string }; Returns: undefined
+                           },
+"adjust_stock":
+{ Args: { "p_asset_ids": (string)[],"p_direction": string,"p_location_id": string,"p_product_id": string,"p_quantity": number,"p_reason": string,"p_reason_category": string,"p_serials": (string)[] }; Returns: undefined
                            },
 "cancel_invoice":
 { Args: { "p_id": string,"p_reason": string }; Returns: undefined
@@ -1442,6 +1903,9 @@ isOneToOne: false
                            },
 "close_purchase_order":
 { Args: { "p_id": string,"p_reason": string }; Returns: undefined
+                           },
+"complete_inspection":
+{ Args: { "p_lines": Json,"p_receipt_id": string }; Returns: undefined
                            },
 "complete_requirement":
 { Args: { "p_id": string }; Returns: undefined
@@ -1468,8 +1932,17 @@ isOneToOne: false
               "id": string,"name": string,"score": number,"vendor_code": string
             }[]
                            },
+"issue_stock":
+{ Args: { "p_asset_ids": (string)[],"p_location_id": string,"p_notes": string,"p_pic_name": string,"p_product_id": string,"p_project_id": string,"p_quantity": number }; Returns: undefined
+                           },
 "recall_purchase_request":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"record_forwarder_invoice":
+{ Args: { "p_company_id": string,"p_currency_code": string,"p_due_date": string,"p_invoice_date": string,"p_notes": string,"p_other_charges": number,"p_shipment_id": string,"p_subtotal": number,"p_tax_amount": number,"p_total_amount": number,"p_vendor_invoice_number": string,"p_withholding_tax_amount": number }; Returns: string
+                           },
+"record_goods_arrival":
+{ Args: { "p_lines": Json,"p_notes": string,"p_purchase_order_id": string,"p_receipt_type": string,"p_received_at": string,"p_received_by": string,"p_shipment_id": string }; Returns: string
                            },
 "record_invoice":
 { Args: { "p_down_payment_deducted": number,"p_due_date": string,"p_invoice_date": string,"p_invoice_type": string,"p_notes": string,"p_other_charges": number,"p_purchase_order_id": string,"p_subtotal": number,"p_tax_amount": number,"p_total_amount": number,"p_vendor_invoice_number": string,"p_withholding_tax_amount": number }; Returns: string
@@ -1486,8 +1959,17 @@ isOneToOne: false
 "reject_requirement":
 { Args: { "p_comment": string,"p_id": string }; Returns: undefined
                            },
+"release_reservation":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "request_technical_review":
 { Args: { "p_department": string,"p_quotation_id"?: string,"p_requirement_id": string }; Returns: string
+                           },
+"reserve_stock":
+{ Args: { "p_location_id": string,"p_notes": string,"p_product_id": string,"p_project_id": string,"p_quantity": number }; Returns: string
+                           },
+"return_stock":
+{ Args: { "p_asset_ids": (string)[],"p_location_id": string,"p_notes": string,"p_product_id": string,"p_project_id": string,"p_quantity": number }; Returns: undefined
                            },
 "revise_purchase_request":
 { Args: { "p_id": string }; Returns: undefined
@@ -1509,6 +1991,12 @@ isOneToOne: false
                            },
 "submit_requirement":
 { Args: { "p_id": string }; Returns: string
+                           },
+"transfer_stock":
+{ Args: { "p_asset_ids": (string)[],"p_from_location_id": string,"p_notes": string,"p_product_id": string,"p_quantity": number,"p_to_location_id": string }; Returns: undefined
+                           },
+"void_goods_receipt":
+{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
                            },
 "void_payment":
 { Args: { "p_id": string,"p_reason": string }; Returns: undefined

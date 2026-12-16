@@ -398,6 +398,32 @@ How it works, where the plan left it open:
 - pgTAP: over-receipt, serial count, negative stock under concurrency, the transfer pair, void rules, reconciliation.
 - E2E: two switches received with serials → assets → issue one to the project.
 
+### Status (16 Dec 2026)
+
+Built and tested locally: every database and UI task above. Migration `20261216000600_shipping_receiving_inventory.sql`; 72 pgTAP tests in `060_shipping_receiving_inventory.test.sql`; 1 integration test in `tests/integration/inventory.test.ts` (local Supabase only); 1 E2E test in `inventory.spec.ts`. Q-7 and Q-9 follow their recommendations until answered: Warehouse inspects; forwarder invoices have no in-system approval and are not split across POs.
+
+How it works, where the plan left it open:
+
+- **Shipments** are created and edited by Procurement and Shipping; Admin, Project, Warehouse and Approver read them. Items are lines of issued POs, from any number of POs, while the shipment is planned or in transit. The forwarder must be a `logistics` vendor. The shipment holds the draft AWB data; **Draft AWB sheet** is a print-styled page of it. Legs link through "previous leg" (Q-12). A shipment with receipts cannot be cancelled.
+- **Receiving, step 1 — Record arrival** (Warehouse): from the PO, the shipment, or Receiving. Lines are pre-filled with the quantity still to receive (ordered − accepted − awaiting inspection; rejected quantity stays open). Over-receipt is refused. One receipt per PO; a multi-PO shipment gets one receipt per PO.
+- **Step 2 — Complete inspection** (Warehouse): accepted and rejected per line (they must add up to what arrived), location, condition and notes. Serial lines take the vendor serials, one per unit, or none and the system generates `GR-YYYY-NNNN-<line>-<n>`. Stock movements and assets are posted in one transaction, or nothing. Receipt movements record the unit cost (D-21) but nothing values stock.
+- **Service acceptance** (Procurement): non-stock and license lines only; posted at once; no stock.
+- **Void receipt**: with a reason. Posted stock is taken back out, so it must still be on hand; its assets are retired. Cancel PO is now also refused while a receipt is not voided (D-41).
+- **Stock**: `stock_movements` is never edited or deleted; `stock_balances` is kept by a trigger that updates (and locks) the balance row and refuses a negative balance. The integration test sends two issues at once that together would go below zero; exactly one is accepted. pgTAP reconciles balances with the ledger, and serial balances with the assets at each location.
+- **Reservations** (Warehouse and Procurement) are for bulk products. A project's issue uses its own reservation first, then unreserved stock, never another project's reservation. Transfers move only unreserved stock.
+- **Issue, return, transfer, adjust** (Warehouse): bulk quantities on Stock on hand; serial units one by one on the asset page. An issue needs the PIC (D-17); a return cannot exceed what the project was issued; a transfer is always an out/in pair; an adjustment needs a reason category and reason. Units found by count are registered with their serials; units lost are written off (retired) from the asset page.
+- **Assets**: one per serial unit, unique per product and serial (ignoring case). Ownership defaults to client project when the PO came from a project requirement, otherwise company (D-22). Warehouse and Procurement edit tag, ownership, condition, notes, and in stock / allocated to a project / in repair; location and deployment change only through stock actions. An asset allocated to one project cannot be issued to another.
+- A quotation line now takes the catalogue product of its requirement item, so PO lines carry the product's tracking type. Before this, every line became non-stock.
+- PO page: a "Shipping & receiving" panel per line (ordered, shipped, awaiting inspection, accepted, rejected, open, state) with the PO's shipments and receipts, for all PO roles.
+- Nav: Logistics (Shipments, Receiving) for all roles except R&D and Developer; Inventory (Stock on hand, Stock movements, Assets) for every role. Home: incoming shipments with ETA within 14 days (Shipping); receipts awaiting inspection, PO lines awaiting receipt and low stock (Warehouse).
+
+| Not yet | Why |
+|---|---|
+| Shipment documents beyond the shared panel (e.g. a customs checklist) | Not specified |
+| Low-stock and ETA notifications | Need `generate_due_notifications()` and `pg_cron` (M7) |
+| Licenses (§3.11) | M7 |
+| Opening-balance import of stock and assets | M8 |
+
 ## Milestone 7 — Licenses, dashboards, reports
 
 **Decisions:** answered. Open: Q-6 (consolidated currency), Q-8 (who may reveal credentials).

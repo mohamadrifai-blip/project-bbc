@@ -16,6 +16,9 @@ export const COMMERCIAL_READ_ROLES: readonly Role[] = ["procurement", "approver"
 /** Roles that see purchase orders: commercial roles in full, the rest through po_tracking (matrix row 13). */
 export const PO_TRACKING_ROLES: readonly Role[] = [...COMMERCIAL_READ_ROLES, "project", "shipping", "warehouse"];
 
+/** Roles that see shipments and receipts (matrix rows 16–17). Mirrors app.can_read_logistics(). */
+export const LOGISTICS_ROLES: readonly Role[] = PO_TRACKING_ROLES;
+
 export type NavItem = { href: string; label: string; roles: readonly Role[] | "all" };
 export type NavGroup = { label: string | null; items: NavItem[] };
 
@@ -40,6 +43,21 @@ export const NAV: NavGroup[] = [
       { href: "/projects", label: "Projects", roles: ROLES },
       { href: "/activities", label: "Activities", roles: ROLES },
       { href: "/action-items", label: "Action items", roles: ROLES },
+    ],
+  },
+  {
+    label: "Logistics",
+    items: [
+      { href: "/shipments", label: "Shipments", roles: LOGISTICS_ROLES },
+      { href: "/receiving", label: "Receiving", roles: LOGISTICS_ROLES },
+    ],
+  },
+  {
+    label: "Inventory",
+    items: [
+      { href: "/inventory", label: "Stock on hand", roles: ROLES },
+      { href: "/inventory/movements", label: "Stock movements", roles: ROLES },
+      { href: "/assets", label: "Assets", roles: ROLES },
     ],
   },
   {
@@ -84,6 +102,12 @@ export const CAN = {
   manageProducts: ["procurement", "warehouse"],
   manageLocations: ["admin", "warehouse"],
   createProjects: ["procurement"],
+  manageShipments: ["procurement", "shipping"],
+  receiveGoods: ["warehouse"],
+  acceptServices: ["procurement"],
+  moveStock: ["warehouse"],
+  reserveStock: ["warehouse", "procurement"],
+  editAssets: ["warehouse", "procurement"],
 } as const satisfies Record<string, readonly Role[]>;
 
 /** Mirrors app.can_upload_access_class() (RLS_PERMISSION_MATRIX §4). */

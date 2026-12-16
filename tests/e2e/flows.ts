@@ -4,8 +4,9 @@ import { signIn } from "./helpers";
 /**
  * The shortest path to an issued PO through the UI: a one-item requirement, one quotation,
  * an R&D acceptance, a submitted PR and the recorded signed PO. Returns the PO page URL.
+ * With `product`, the item is that catalogue product, so the PO line carries its tracking type.
  */
-export async function createIssuedPo(page: Page, suffix: string, { quantity = "10", unitPrice = "200.00" } = {}) {
+export async function createIssuedPo(page: Page, suffix: string, { quantity = "10", unitPrice = "200.00", product = "" } = {}) {
   const title = `Flow item ${suffix}`;
   const vendor = `Flow Vendor ${suffix}`;
   const vendorCode = `FL${suffix}`;
@@ -23,8 +24,9 @@ export async function createIssuedPo(page: Page, suffix: string, { quantity = "1
   await page.getByLabel("Category", { exact: true }).selectOption({ label: "Hardware" });
   await page.getByLabel("Quantity").fill(quantity);
   await page.getByLabel("Unit", { exact: true }).selectOption({ label: "pcs · Pieces" });
+  if (product) await page.getByLabel("From catalogue (optional)").selectOption({ label: product });
   await page.getByRole("button", { name: "Add item" }).click();
-  await expect(page.getByRole("cell", { name: "Controller", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^Controller/ })).toBeVisible();
   await page.getByRole("button", { name: "Submit to Procurement" }).click();
   await expect(page.getByText("Awaiting acceptance", { exact: true })).toBeVisible();
 
