@@ -1,5 +1,7 @@
 # Release procedure
 
+Going live with real data: see `docs/GO_LIVE.md` (checklist, security review, backup drill) and `docs/IMPORT.md` (data import).
+
 Order: **database first, then the app.** Migrations are written to be applied before the code that uses them.
 
 ## Hosted Supabase project (prototype: `lysnvrwmixjdbhhuwsll`)

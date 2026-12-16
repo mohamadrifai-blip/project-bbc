@@ -1,0 +1,3 @@
+po_number,company,vendor_code,currency,po_date,expected_delivery_date,tax_amount,exchange_rate_to_base,exchange_rate_date,vendor_reference,payment_terms,incoterm,po_notes,line_no,sku,category,description,quantity,unit,unit_price
+IMP-PO-001,EX-ID,IMP-NETCO,USD,2026-11-20,2027-01-15,0,16000,2026-11-20,,30 days,DAP,,1,IMP-SW-24,,24-port switch,4,,1200
+IMP-PO-001,EX-ID,IMP-NETCO,USD,2026-11-20,2027-01-15,0,16000,2026-11-20,,30 days,DAP,,2,,Services,Installation,1,lot,300

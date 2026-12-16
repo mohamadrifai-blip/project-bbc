@@ -13,7 +13,8 @@
     "test:db": "supabase test db",
     "format": "prettier --write .",
     "db:start": "supabase start",
-    "db:reset": "supabase db reset"
+    "db:reset": "supabase db reset",
+    "import": "node scripts/import.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

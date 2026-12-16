@@ -489,6 +489,24 @@ How it works, where the plan left it open:
 - The backup and restore procedure is documented and tested.
 - Procurement completes a real transaction end-to-end in production.
 
+### Status (16 Dec 2026)
+
+Built and tested locally: everything in M8 that does not need staging, production, real data or people. Migration `20261216000800_data_import.sql`; 20 pgTAP tests in `080_data_import.test.sql` and 6 standing security checks in `090_security.test.sql`; integration tests of the import CLI in `tests/integration/import.test.ts`; unit tests in `tests/unit/import.test.ts`.
+
+- **Import (D-31)**: header-only templates in `import/templates/`, the developer-run script `scripts/import.mjs` (`npm run import -- <folder>`), and `public.import_batch()` (service role only). All files of a batch are applied in dependency order in one transaction, or none. Dry run is the default: real constraints, then rollback, with a per-row report CSV. Rows whose key exists are skipped, so re-runs are safe; existing records are never updated. Applying to a hosted project needs `--confirm-host=<host>`. Real import files are ignored by git. How to use it: `docs/IMPORT.md`.
+- **Security review, automated**: every public table has RLS; every view is security invoker except the two tracking views; every definer function pins `search_path`; anonymous users have no grants; never-deleted records have no delete grant. The service-role key audit is recorded in `docs/GO_LIVE.md` §2.
+- **Documents**: `docs/UAT.md` (PRD §11.4 scenario, role pass, imported-data checks, severity rules, sign-off), `docs/USER_GUIDE.md` (per role), `docs/GO_LIVE.md` (prerequisites, security review, backup and restore drill including a Storage copy, cut-over checklist, hypercare).
+
+| Not yet | Why |
+|---|---|
+| Staging and production projects, paid plan, SMTP | Owner's decision and accounts (D-43) |
+| UAT, role pass and E2E on staging | Needs staging and the role holders |
+| Supabase advisors review | Run on staging (`docs/GO_LIVE.md` §2) |
+| Backup and restore drill | Needs a Pro-plan staging project; procedure written, not yet run |
+| Data cleansing, production import, training, hypercare | Needs real data and people |
+| Rule for partly received open POs | To decide with Procurement and Warehouse (`docs/IMPORT.md`) |
+| Self-service password reset | Not built; administrators send resets from the Supabase dashboard |
+
 ---
 
 ## Business rules that need automated tests (summary)

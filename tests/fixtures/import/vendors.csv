@@ -1,0 +1,3 @@
+vendor_code,name,legal_name,vendor_type,country_code,address,website,email,phone,tax_id,payment_terms,default_currency_code,notes,contact_name,contact_job_title,contact_email,contact_phone
+IMP-NETCO,Import NetCo,PT Import NetCo,distributor,ID,"Jl. Contoh 1, Jakarta",,sales@netco.example,,,30 days,IDR,,Budi Example,Account manager,budi@netco.example,
+IMP-FWD,Import Forwarder,,logistics,SG,,,,,,,USD,,,,,

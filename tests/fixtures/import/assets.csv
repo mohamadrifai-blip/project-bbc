@@ -1,0 +1,3 @@
+sku,serial_number,status,location,project,ownership,asset_tag,vendor_code,received_at,condition,notes
+IMP-SW-24,IMPSN0001,in_stock,IMP-WH1,,company,,IMP-NETCO,2026-06-01,,
+IMP-SW-24,IMPSN0002,deployed,,IMP-DEMO,client_project,,IMP-NETCO,2026-06-01,,At client site

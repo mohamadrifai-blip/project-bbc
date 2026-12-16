@@ -1,0 +1,4 @@
+sku,name,category,tracking_type,unit,brand,model,part_number,minimum_stock,description
+IMP-CAB-01,Import patch cable 2m,Consumables,bulk,pcs,,,,20,
+IMP-SW-24,Import 24-port switch,Hardware,serial,unit,ExampleNet,S24,,,
+IMP-AV-1Y,Import antivirus 1 year,Software,license,license,,,,,
