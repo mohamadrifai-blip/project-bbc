@@ -676,9 +676,9 @@ No grants to `authenticated` on Vault. `reveal_license_credential(id)` (SECURITY
 |---|---|---|
 | **id** | bigint identity | PK |
 | **occurred_at** | timestamptz | |
-| actor_user_id | uuid | `auth.uid()`. Null = system job. |
+| actor_user_id | uuid | FK → profiles. `auth.uid()`. Null = system job or Auth trigger. |
 | **table_name** | text | |
-| record_id | uuid | |
+| record_id | text | Key of the changed row (`id`, or `code` / `user_id` for tables keyed otherwise) |
 | **action** | text | `insert`, `update`, `delete` |
 | before_data, after_data | jsonb | Secrets are never in audited tables: credentials live in Supabase Vault (D-23). The trigger accepts a per-table exclusion list for the future. |
 | changed_columns | text[] | |

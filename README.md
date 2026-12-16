@@ -19,6 +19,12 @@ cp .env.example .env.local  # then fill the keys printed by: npx supabase status
 npm run dev                 # http://localhost:3000
 ```
 
+### Local test users
+
+`supabase/seed.sql` creates one synthetic user per role, `<role>@example.test` (`admin`, `procurement`, `rnd`, `developer`, `project`, `shipping`, `warehouse`, `approver`), all with the local-only password `LocalDev-Only-1`. They exist only in the local database.
+
+Invitation and password emails are caught by the local mail viewer at http://127.0.0.1:55324.
+
 This project's local Supabase uses ports **55320–55329** (API 55321, database 55322, Studio 55323, mail 55324), so it can run beside other local Supabase projects that use the default 543xx ports.
 
 ## Hosted Supabase (prototype)
@@ -31,6 +37,8 @@ npx supabase link --project-ref lysnvrwmixjdbhhuwsll
 ```
 
 In the dashboard, under **Authentication → Sign In / Providers**, turn off **Allow new users to sign up** (invite-only). Copy the project URL and anon key into `.env.local` only when you want to run the app against the hosted project.
+
+Applying migrations and settings to the hosted project: [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Checks
 

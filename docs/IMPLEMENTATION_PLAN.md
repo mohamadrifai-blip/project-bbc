@@ -135,6 +135,17 @@ Then link renewals to POs in M7. This costs little, because licenses only option
 | 1.18 | Home page skeleton with role panels as placeholders. Management overview route guarded. |
 | 1.19 | Apply migrations to the Free prototype project. Document the release procedure (migrations → app). |
 
+### Status (16 Dec 2026)
+
+Built and tested locally: 1.1–1.13, 1.15–1.18, plus Settings → Companies (Q-10, pulled forward from M2).
+
+| Not yet | Why |
+|---|---|
+| 1.14 shared data table and file uploader UI | Arrive with the first module that lists or attaches records (M2). The upload functions and storage policies exist and are tested. |
+| 1.19 apply to the hosted project | Needs the owner's go-ahead; steps in `docs/RELEASE.md` |
+| `pg_cron` | No scheduled jobs yet |
+| Editing list names | Lists support add and deactivate; rename later if needed |
+
 ### Deliverables
 
 - Signed-in app shell on staging

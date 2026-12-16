@@ -36,7 +36,12 @@
 - State-management libraries: server state comes from Server Components, plus URL params for filters.
 - Edge Functions: not needed while pg_cron and Server Actions cover the jobs.
 
-### 1.1 Expected dependency list (to be installed in M1, after approval)
+#> **Implementation notes (Milestone 1, 16 Dec 2026)**
+> - Next.js 16 calls middleware **proxy** (`src/proxy.ts`).
+> - `cacheComponents` is **off**: every page is per-user and permission-checked on each request, so prerendering gains nothing and would force every session read behind Suspense.
+> - The service-role client (`src/lib/supabase/admin.ts`) is importable only from user administration; ESLint enforces it.
+
+## 1.1 Expected dependency list (to be installed in M1, after approval)
 
 `next`, `react`, `react-dom`, `typescript`, `tailwindcss`, shadcn/ui (and its Radix peers), `@supabase/supabase-js`, `@supabase/ssr`, `zod`, `react-hook-form`, `@hookform/resolvers`, `@tanstack/react-table`, `date-fns`, `server-only`.
 
@@ -50,7 +55,7 @@ Later: `recharts` (M7). No other dependencies without a recorded reason.
 flowchart LR
   B[Browser] -->|HTTPS, auth cookies| N[Next.js on Vercel]
   subgraph N2[Next.js app]
-    MW[middleware: refresh session, redirect unauthenticated]
+    MW[proxy.ts: refresh session, redirect unauthenticated]
     SC[Server Components: reads]
     SA[Server Actions: mutations]
     RH[Route Handlers: auth callback, CSV export]
@@ -136,7 +141,7 @@ src/
     dates/         # business-timezone formatting
   types/
     database.ts    # generated: supabase gen types typescript
-middleware.ts
+proxy.ts                      (Next 16 name for middleware)
 supabase/
   config.toml
   migrations/      # timestamped SQL, forward-only
@@ -183,7 +188,7 @@ sequenceDiagram
   App->>SA: verifyOtp → session cookies
   U->>App: set password (email + password; MFA only if Q-2 adopts it)
   U->>App: any page
-  App->>App: middleware refreshes session cookies
+  App->>App: proxy refreshes session cookies
   App->>SA: auth.getUser() / getClaims() (verified)
   App->>App: load profile + roles (cached per request), redirect if inactive
 ```
