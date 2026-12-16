@@ -45,41 +45,69 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --color-tone-neutral-bg: var(--tone-neutral-bg);
+  --color-tone-neutral-fg: var(--tone-neutral-fg);
+  --color-tone-info-bg: var(--tone-info-bg);
+  --color-tone-info-fg: var(--tone-info-fg);
+  --color-tone-success-bg: var(--tone-success-bg);
+  --color-tone-success-fg: var(--tone-success-fg);
+  --color-tone-warning-bg: var(--tone-warning-bg);
+  --color-tone-warning-fg: var(--tone-warning-fg);
+  --color-tone-danger-bg: var(--tone-danger-bg);
+  --color-tone-danger-fg: var(--tone-danger-fg);
 }
 
 :root {
-  --radius: 0.625rem;
+  /* "Ledger" direction: docs/DESIGN.md. Cool neutrals, one ink-blue accent. */
+  --radius: 0.5rem;
   --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --foreground: oklch(0.21 0.01 260);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.21 0.01 260);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --popover-foreground: oklch(0.21 0.01 260);
+  --primary: oklch(0.45 0.13 258);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.965 0.004 260);
+  --secondary-foreground: oklch(0.27 0.01 260);
+  --muted: oklch(0.975 0.003 260);
+  --muted-foreground: oklch(0.52 0.012 260);
+  --accent: oklch(0.955 0.006 260);
+  --accent-foreground: oklch(0.21 0.01 260);
+  --destructive: oklch(0.55 0.2 27);
+  --border: oklch(0.915 0.005 260);
+  --input: oklch(0.885 0.006 260);
+  --ring: oklch(0.45 0.13 258 / 55%);
+  --chart-1: oklch(0.45 0.13 258);
+  --chart-2: oklch(0.6 0.11 200);
+  --chart-3: oklch(0.65 0.13 150);
+  --chart-4: oklch(0.75 0.14 80);
+  --chart-5: oklch(0.6 0.17 30);
+  --sidebar: oklch(0.975 0.003 260);
+  --sidebar-foreground: oklch(0.3 0.01 260);
+  --sidebar-primary: oklch(0.45 0.13 258);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.93 0.02 258);
+  --sidebar-accent-foreground: oklch(0.3 0.1 258);
+  --sidebar-border: oklch(0.915 0.005 260);
+  --sidebar-ring: oklch(0.45 0.13 258 / 55%);
+
+  /* Status tones: tinted background + darker text (never colour alone). */
+  --tone-neutral-bg: oklch(0.955 0.004 260);
+  --tone-neutral-fg: oklch(0.42 0.012 260);
+  --tone-info-bg: oklch(0.95 0.03 250);
+  --tone-info-fg: oklch(0.42 0.13 255);
+  --tone-success-bg: oklch(0.95 0.04 155);
+  --tone-success-fg: oklch(0.42 0.1 155);
+  --tone-warning-bg: oklch(0.96 0.06 85);
+  --tone-warning-fg: oklch(0.47 0.11 65);
+  --tone-danger-bg: oklch(0.95 0.03 25);
+  --tone-danger-fg: oklch(0.5 0.17 27);
+
+  /* Motion (docs/DESIGN.md §5) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .dark {
@@ -122,5 +150,50 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@layer base {
+  body {
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+/* Amounts, quantities and dates line up in columns. */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Press feedback for anything pressable (docs/DESIGN.md §5). */
+@utility pressable {
+  transition-property: transform, background-color, color, border-color, box-shadow;
+  transition-duration: 160ms, 150ms, 150ms, 150ms, 150ms;
+  transition-timing-function: var(--ease-out), ease, ease, ease, ease;
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+/* A result message appears with a short fade and rise; reduced motion keeps only the fade. */
+@utility enter-rise {
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pressable:active:not(:disabled) {
+    transform: none;
+  }
+  .enter-rise {
+    transition: opacity 180ms ease;
+    @starting-style {
+      transform: none;
+    }
   }
 }

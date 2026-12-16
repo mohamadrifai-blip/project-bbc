@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/lib/errors";
 
 type Action = (prev: ActionResult | null, formData: FormData) => Promise<ActionResult>;
@@ -21,7 +22,11 @@ export function ActionForm({
   resetOnSuccess?: boolean;
   className?: string;
 }) {
-  const [state, formAction] = useActionState(action, null);
+  // Stamp each result so a repeated message re-enters instead of sitting still.
+  const [state, formAction] = useActionState<(ActionResult & { at: number }) | null, FormData>(
+    async (prev, formData) => ({ ...(await action(prev, formData)), at: Date.now() }),
+    null,
+  );
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -34,7 +39,11 @@ export function ActionForm({
       <div className="flex items-center gap-3">
         <SubmitButton label={submitLabel} />
         {state && (
-          <p role={state.ok ? "status" : "alert"} className={state.ok ? "text-sm text-emerald-700" : "text-sm text-destructive"}>
+          <p
+            key={state.at}
+            role={state.ok ? "status" : "alert"}
+            className={cn("enter-rise text-sm", state.ok ? "text-tone-success-fg" : "text-tone-danger-fg")}
+          >
             {state.ok ? (state.message ?? "Saved.") : state.error}
           </p>
         )}

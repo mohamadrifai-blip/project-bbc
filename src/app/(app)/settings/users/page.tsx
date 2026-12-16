@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { PageHeader } from "@/components/page-header";
+import { ActiveBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -27,7 +28,7 @@ export default async function UsersPage() {
     <>
       <PageHeader title="Users & roles" description="Access is by invitation only. Deactivate users instead of deleting them." />
       <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
-        <div className="rounded-md border">
+        <div className="self-start overflow-hidden rounded-lg border">
           <Table>
             <TableHeader>
               <TableRow>
@@ -53,7 +54,7 @@ export default async function UsersPage() {
                       ))}
                     </div>
                   </TableCell>
-                  <TableCell>{u.is_active ? <Badge variant="outline">Active</Badge> : <Badge variant="destructive">Inactive</Badge>}</TableCell>
+                  <TableCell><ActiveBadge active={u.is_active} /></TableCell>
                 </TableRow>
               ))}
             </TableBody>

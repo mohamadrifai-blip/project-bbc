@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ActionForm } from "@/components/action-form";
 import { PageHeader } from "@/components/page-header";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -24,9 +24,9 @@ function ListCard({ title, kind, items, fields }: { title: string; kind: ListKin
         <ul className="divide-y rounded-md border text-sm">
           {items.map((item) => (
             <li key={item.key} className="flex items-center justify-between gap-2 px-3 py-2">
-              <span className={item.is_active ? "" : "text-muted-foreground line-through"}>{item.label}</span>
+              <span className={item.is_active ? "" : "text-muted-foreground"}>{item.label}</span>
               <form action={setListItemActive.bind(null, kind, item.key, !item.is_active)}>
-                {!item.is_active && <Badge variant="secondary" className="mr-2">Inactive</Badge>}
+                {!item.is_active && <StatusBadge tone="neutral" className="mr-2">Inactive</StatusBadge>}
                 <Button type="submit" variant="ghost" size="sm">{item.is_active ? "Deactivate" : "Activate"}</Button>
               </form>
             </li>

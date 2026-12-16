@@ -16,8 +16,8 @@ export default async function SetPasswordPage() {
   if (!user) redirect("/login?notice=invite");
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-muted/40 p-6">
-      <Card className="w-full max-w-sm">
+    <main className="flex flex-1 items-center justify-center bg-muted p-6">
+      <Card className="w-full max-w-sm shadow-sm">
         <CardHeader>
           <CardTitle>Set your password</CardTitle>
           <CardDescription>{user.email}</CardDescription>

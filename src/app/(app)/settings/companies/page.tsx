@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { PageHeader } from "@/components/page-header";
-import { Badge } from "@/components/ui/badge";
+import { Code } from "@/components/code";
+import { ActiveBadge } from "@/components/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,7 +23,7 @@ export default async function CompaniesPage() {
     <>
       <PageHeader title="Companies" description="The group companies that buy, pay and import. Purchase requests, POs, invoices and payments record one of these." />
       <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
-        <div className="rounded-md border">
+        <div className="self-start overflow-hidden rounded-lg border">
           <Table>
             <TableHeader>
               <TableRow>
@@ -41,11 +42,11 @@ export default async function CompaniesPage() {
               )}
               {(companies ?? []).map((c) => (
                 <TableRow key={c.id}>
-                  <TableCell><Link href={`/settings/companies/${c.id}`} className="font-medium hover:underline">{c.code}</Link></TableCell>
+                  <TableCell><Link href={`/settings/companies/${c.id}`} className="font-medium text-primary hover:underline"><Code>{c.code}</Code></Link></TableCell>
                   <TableCell>{c.legal_name}</TableCell>
                   <TableCell>{c.country_code}</TableCell>
-                  <TableCell>{c.tax_id ?? "—"}</TableCell>
-                  <TableCell>{c.is_active ? <Badge variant="outline">Active</Badge> : <Badge variant="secondary">Inactive</Badge>}</TableCell>
+                  <TableCell>{c.tax_id ? <Code>{c.tax_id}</Code> : "—"}</TableCell>
+                  <TableCell><ActiveBadge active={c.is_active} /></TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -59,7 +60,7 @@ export default async function CompaniesPage() {
             <ActionForm action={createCompany} submitLabel="Add company" resetOnSuccess>
               <div className="grid gap-2">
                 <Label htmlFor="code">Code</Label>
-                <Input id="code" name="code" required maxLength={12} placeholder="e.g. SSS" className="uppercase" />
+                <Input id="code" name="code" required maxLength={12} placeholder="SSS" className="uppercase" />
               </div>
               <CompanyFields />
             </ActionForm>

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { describeChange } from "@/components/audit-history";
+import { Code } from "@/components/code";
 import { PageHeader } from "@/components/page-header";
+import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/current-user";
@@ -42,7 +44,7 @@ export default async function AuditLogPage({ searchParams }: PageProps<"/setting
         </label>
         <Button type="submit" variant="outline">Filter</Button>
       </form>
-      <div className="rounded-md border">
+      <div className="overflow-hidden rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>
@@ -56,10 +58,10 @@ export default async function AuditLogPage({ searchParams }: PageProps<"/setting
           <TableBody>
             {(rows ?? []).map((r) => (
               <TableRow key={r.id} className="align-top">
-                <TableCell className="whitespace-nowrap">{formatDateTime(r.occurred_at)}</TableCell>
+                <TableCell className="tabular whitespace-nowrap text-muted-foreground">{formatDateTime(r.occurred_at)}</TableCell>
                 <TableCell>{r.actor?.full_name ?? "System"}</TableCell>
-                <TableCell>{r.action}</TableCell>
-                <TableCell className="whitespace-nowrap">{r.table_name}<span className="block font-mono text-xs text-muted-foreground">{r.record_id}</span></TableCell>
+                <TableCell><StatusBadge tone={r.action === "insert" ? "info" : r.action === "delete" ? "danger" : "neutral"}>{r.action === "insert" ? "Created" : r.action === "delete" ? "Removed" : "Changed"}</StatusBadge></TableCell>
+                <TableCell className="whitespace-nowrap">{r.table_name}<Code className="block text-xs text-muted-foreground">{r.record_id}</Code></TableCell>
                 <TableCell className="font-mono text-xs">
                   {r.action === "update"
                     ? describeChange(r.before_data, r.after_data, r.changed_columns).map((l) => <div key={l}>{l}</div>)

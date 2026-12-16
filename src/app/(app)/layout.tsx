@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { SidebarNav } from "@/components/sidebar-nav";
+import { BrandMark } from "@/components/brand-mark";
+import { CompactNav, SidebarNav } from "@/components/sidebar-nav";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/current-user";
 import { navFor } from "@/lib/auth/permissions";
@@ -15,28 +16,36 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <div className="flex min-h-full flex-1">
-      <aside className="hidden w-60 shrink-0 border-r bg-muted/30 p-4 md:block">
-        <Link href="/" className="mb-6 block px-3 text-base font-semibold">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 border-r bg-sidebar px-3 py-4 md:block">
+        <Link href="/" className="mb-6 flex items-center gap-2 px-3 text-[15px] font-semibold tracking-tight">
+          <BrandMark className="size-6" />
           Procurement Hub
         </Link>
         <SidebarNav groups={navFor(user.roles)} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between gap-4 border-b px-6">
-          <nav className="md:hidden" aria-label="Main (compact)">
-            <Link href="/" className="font-semibold">Procurement Hub</Link>
-          </nav>
+        <header className="flex h-14 items-center justify-between gap-4 border-b px-4 sm:px-6 lg:px-8">
+          <div className="md:hidden">
+            <Link href="/" className="flex items-center gap-2 font-semibold whitespace-nowrap"><BrandMark className="size-5" />Procurement Hub</Link>
+          </div>
           <div className="ml-auto flex items-center gap-4 text-sm">
-            <Link href="/notifications" className="hover:underline">
-              Notifications{unread ? ` (${unread})` : ""}
+            <Link href="/notifications" className="hidden items-center gap-1.5 text-muted-foreground hover:text-foreground sm:flex">
+              Notifications
+              {unread ? (
+                <span className="tabular rounded-full bg-primary px-1.5 text-[11px] font-medium leading-4 text-primary-foreground">{unread}</span>
+              ) : null}
             </Link>
-            <span className="text-muted-foreground" data-testid="current-user">{user.fullName}</span>
+            <span className="hidden font-medium sm:inline" data-testid="current-user">{user.fullName}</span>
             <form action="/auth/signout" method="post">
               <Button type="submit" variant="outline" size="sm">Sign out</Button>
             </form>
           </div>
         </header>
-        <main className="flex-1 p-6">{children}</main>
+        {/* Below md the sidebar is hidden: the same links as a scrolling strip. */}
+        <div className="overflow-x-auto border-b px-4 py-2 md:hidden">
+          <CompactNav groups={navFor(user.roles)} />
+        </div>
+        <main className="w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">{children}</main>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/action-form";
+import { BrandMark } from "@/components/brand-mark";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,14 +18,15 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const noticeText = typeof notice === "string" ? NOTICES[notice] : undefined;
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-muted/40 p-6">
-      <Card className="w-full max-w-sm">
+    <main className="flex flex-1 items-center justify-center bg-muted p-6">
+      <Card className="w-full max-w-sm shadow-sm">
         <CardHeader>
-          <CardTitle>Procurement Hub</CardTitle>
+          <BrandMark className="mb-2 size-8" />
+          <CardTitle className="text-lg tracking-tight">Procurement Hub</CardTitle>
           <CardDescription>Sign in with the account your administrator created for you.</CardDescription>
         </CardHeader>
         <CardContent>
-          {noticeText && <p className="mb-4 rounded-md bg-muted p-3 text-sm">{noticeText}</p>}
+          {noticeText && <p className="mb-4 rounded-md bg-tone-info-bg p-3 text-sm text-tone-info-fg">{noticeText}</p>}
           <ActionForm action={signIn} submitLabel="Sign in">
             <input type="hidden" name="next" value={typeof next === "string" ? next : "/"} />
             <div className="grid gap-2">
