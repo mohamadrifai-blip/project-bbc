@@ -1,0 +1,106 @@
+import { expect, test } from "@playwright/test";
+import { signIn } from "./helpers";
+
+test.describe.configure({ mode: "serial" });
+
+const suffix = Date.now().toString(36).slice(-5).toUpperCase();
+const projectCode = `E2E${suffix}`;
+const title = `Fingerprint kits ${suffix}`;
+
+test("only Procurement can create a project", async ({ page }) => {
+  await signIn(page, "project");
+  await page.goto("/projects");
+  await expect(page.getByRole("link", { name: "New project" })).toHaveCount(0);
+  await page.goto("/projects/new");
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+
+  await signIn(page, "procurement");
+  await page.goto("/projects/new");
+  await page.getByLabel("Project code").fill(projectCode);
+  await page.getByLabel("Name", { exact: true }).fill(`End-to-end project ${suffix}`);
+  await page.getByRole("button", { name: "Create project" }).click();
+  await expect(page.getByRole("heading", { name: `End-to-end project ${suffix}` })).toBeVisible();
+});
+
+test("a Project user raises a requirement with two items and Procurement accepts it", async ({ page }) => {
+  await signIn(page, "project");
+  await page.goto("/requirements/new");
+  await page.getByLabel("Project").selectOption({ label: `${projectCode} · End-to-end project ${suffix}` });
+  await page.getByLabel("Title").fill(title);
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+
+  for (const [description, quantity] of [["Reagent A", "925"], ["Reagent B", "92"]]) {
+    const form = page.locator("details", { hasText: "Add an item" });
+    if (!(await form.evaluate((d: HTMLDetailsElement) => d.open))) await form.locator("summary").click();
+    await page.locator("#item-description").fill(description);
+    await page.getByLabel("Category", { exact: true }).selectOption({ index: 1 });
+    await page.getByLabel("Quantity").fill(quantity);
+    await page.getByLabel("Unit", { exact: true }).selectOption({ index: 1 });
+    await page.getByRole("button", { name: "Add item" }).click();
+    await expect(page.getByRole("cell", { name: description })).toBeVisible();
+  }
+
+  await page.getByRole("button", { name: "Submit to Procurement" }).click();
+  await expect(page.getByText("Awaiting acceptance", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^REQ-\d{4}-\d{4}$/)).toBeVisible();
+  const url = page.url();
+
+  await signIn(page, "procurement");
+  await expect(page.getByRole("heading", { name: /Requirements awaiting acceptance/ })).toBeVisible();
+  await page.getByRole("row", { name: new RegExp(title) }).getByRole("link").click();
+  await expect(page).toHaveURL(url);
+  await page.getByLabel("Technical review by").selectOption("both");
+  await page.getByRole("button", { name: "Accept" }).click();
+  await expect(page.getByText("In progress", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add item" })).toHaveCount(0);
+});
+
+test("a similar vendor name is flagged before a duplicate is created", async ({ page }) => {
+  await signIn(page, "procurement");
+  const create = async (code: string, name: string, confirmNew = false) => {
+    await page.goto("/vendors/new");
+    await page.getByLabel("Vendor code").fill(code);
+    await page.getByLabel("Name", { exact: true }).fill(name);
+    if (confirmNew) await page.getByLabel(/This is a new vendor/).check();
+    await page.getByRole("button", { name: "Create vendor" }).click();
+  };
+  // Earlier runs leave similar names behind, so the first one is confirmed as new.
+  await create(`V${suffix}`, `Integrated Biometrics ${suffix}`, true);
+  await expect(page.getByRole("heading", { name: `Integrated Biometrics ${suffix}` })).toBeVisible();
+
+  await create(`W${suffix}`, `Integrated Biometric ${suffix}`);
+  await expect(page.getByRole("alert").filter({ hasText: /./ })).toContainText("Similar vendors already exist");
+
+  // The form keeps what was typed, so ticking the box and saving again creates it.
+  await expect(page.getByLabel("Vendor code")).toHaveValue(`W${suffix}`);
+  await page.getByLabel(/This is a new vendor/).check();
+  await page.getByRole("button", { name: "Create vendor" }).click();
+  await expect(page.getByRole("heading", { name: `Integrated Biometric ${suffix}` })).toBeVisible();
+
+  await create(`V${suffix}`, `Totally different ${suffix}`, true);
+  await expect(page.getByRole("alert").filter({ hasText: /./ })).toContainText(/already exists/i);
+});
+
+test("a file attached to a vendor can be downloaded and is hidden from roles outside its class", async ({ page }) => {
+  await signIn(page, "procurement");
+  await page.goto("/vendors");
+  await page.getByRole("link", { name: `V${suffix}` }).click();
+  const vendorUrl = page.url();
+
+  await page.getByLabel("Document type").selectOption({ label: "Quotation" });
+  await page.getByLabel("File").setInputFiles({ name: `quote-${suffix}.pdf`, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") });
+  await page.getByRole("button", { name: "Upload" }).click();
+  await expect(page.getByRole("status")).toContainText("uploaded");
+  const link = page.getByRole("link", { name: `quote-${suffix}.pdf` });
+  await expect(link).toBeVisible();
+
+  const response = await page.request.get((await link.getAttribute("href"))!, { maxRedirects: 0 });
+  expect(response.status()).toBe(307);
+  expect(response.headers().location).toContain("/storage/v1/object/sign/documents/");
+
+  // A commercial quotation is not visible to the warehouse.
+  await signIn(page, "warehouse");
+  await page.goto(vendorUrl);
+  await expect(page.getByRole("link", { name: `quote-${suffix}.pdf` })).toHaveCount(0);
+});

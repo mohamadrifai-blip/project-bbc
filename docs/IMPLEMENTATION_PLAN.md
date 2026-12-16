@@ -141,7 +141,7 @@ Built and tested locally: 1.1–1.13, 1.15–1.18, plus Settings → Companies (
 
 | Not yet | Why |
 |---|---|
-| 1.14 shared data table and file uploader UI | Arrive with the first module that lists or attaches records (M2). The upload functions and storage policies exist and are tested. |
+| 1.14 shared data table and file uploader UI | Done in M2 (list toolbar, requirements table, documents panel) |
 | 1.19 apply to the hosted project | Needs the owner's go-ahead; steps in `docs/RELEASE.md` |
 | `pg_cron` | No scheduled jobs yet |
 | Editing list names | Lists support add and deactivate; rename later if needed |
@@ -208,6 +208,25 @@ Built and tested locally: 1.1–1.13, 1.15–1.18, plus Settings → Companies (
 
 - pgTAP for RLS, the internal/project check, transition rules and the cancel rule.
 - E2E: a Project user creates a requirement with two items, and Procurement accepts it.
+
+### Status (16 Dec 2026)
+
+Built and tested locally: every database and UI task above. Migration `20261216000200_master_data_projects_requirements.sql`; 28 pgTAP tests in `020_master_data_requirements.test.sql`; 4 E2E tests in `requirements.spec.ts` (project creation is Procurement-only, requirement with two items accepted, similar vendor flagged, file upload, download and class hiding).
+
+How it works, where the plan left it open:
+
+- A requirement is saved as a draft first, then items are added one at a time, then it is submitted. Items can change while it is a draft or awaiting acceptance; after acceptance they are frozen (database trigger).
+- Similar vendor names are checked when saving a new vendor. The user can tick "This is a new vendor" to save anyway.
+- Attachments: vendors, projects and requirements. Each role sees only the access classes it may read; the upload list offers only the types the user may upload. Files go up to 25 MB.
+- Change history on a record is shown to Admin and Approver only, as the audit log is (matrix row 2). Contact, bank account, team and item changes appear on their parent record.
+- Forms keep what was typed when saving fails (applies to all forms, M1 included).
+
+| Not yet | Why |
+|---|---|
+| "Inactive company cannot be chosen" | Companies are first chosen on PRs and POs (M4–M5); the rule lands there |
+| Cancel blocked by an open PR/PO (BR-70) | Needs PRs and POs (M4) |
+| Document number and date on uploads | Added with the documents that need them (quotations, M3) |
+| Search on Locations | The list is short; added if it grows |
 
 ## Milestone 3 — Sourcing, quotations, technical review
 

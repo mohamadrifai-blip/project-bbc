@@ -4,14 +4,15 @@ import { canReadCommercial, navFor } from "@/lib/auth/permissions";
 const labels = (roles: Parameters<typeof navFor>[0]) => navFor(roles).flatMap((g) => g.items.map((i) => i.label));
 
 describe("navigation by role", () => {
+  const common = ["Home", "Notifications", "Requirements", "Projects", "Vendors", "Products", "Locations"];
   it("shows a user with no role only Home and Notifications", () => {
     expect(labels([])).toEqual(["Home", "Notifications"]);
   });
   it("shows the admin every settings page", () => {
-    expect(labels(["admin"])).toEqual(["Home", "Notifications", "Users & roles", "Companies", "Lists", "Audit log"]);
+    expect(labels(["admin"])).toEqual([...common, "Users & roles", "Companies", "Lists", "Audit log"]);
   });
   it("shows the approver the audit log only", () => {
-    expect(labels(["approver"])).toEqual(["Home", "Notifications", "Audit log"]);
+    expect(labels(["approver"])).toEqual([...common, "Audit log"]);
   });
   it("combines roles", () => {
     expect(labels(["warehouse", "approver"])).toContain("Audit log");

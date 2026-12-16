@@ -1,0 +1,97 @@
+import Link from "next/link";
+import { ActionForm } from "@/components/action-form";
+import { Code } from "@/components/code";
+import { ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { PageHeader } from "@/components/page-header";
+import { StatusBadge } from "@/components/status-badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { requireRole } from "@/lib/auth/current-user";
+import { CAN, hasAnyRole, ROLES } from "@/lib/auth/permissions";
+import { formatQuantity } from "@/lib/format";
+import { labelOf, TRACKING_TYPES } from "@/lib/status";
+import { createClient } from "@/lib/supabase/server";
+import { createProduct } from "./actions";
+import { ProductFields } from "./product-fields";
+
+export const metadata = { title: "Products · Procurement Hub" };
+
+export default async function ProductsPage({ searchParams }: PageProps<"/products">) {
+  const user = await requireRole(ROLES);
+  const canEdit = hasAnyRole(user.roles, CAN.manageProducts);
+  const sp = await searchParams;
+  const q = param(sp.q);
+  const category = param(sp.category);
+  const tracking = param(sp.tracking);
+
+  const supabase = await createClient();
+  let query = supabase
+    .from("products")
+    .select("id, sku, name, brand, model, tracking_type, minimum_stock, is_active, categories(name), units(code)")
+    .order("name")
+    .limit(200);
+  if (q) query = query.or(`name.ilike.${ilike(q)},sku.ilike.${ilike(q)},brand.ilike.${ilike(q)},part_number.ilike.${ilike(q)}`);
+  if (category) query = query.eq("category_id", category);
+  if (tracking) query = query.eq("tracking_type", tracking);
+  const [{ data: products }, { data: categories }, { data: units }] = await Promise.all([
+    query,
+    supabase.from("categories").select("id, name").eq("is_active", true).order("name"),
+    supabase.from("units").select("id, code, name").eq("is_active", true).order("code"),
+  ]);
+  const categoryOptions = (categories ?? []).map((c) => ({ value: c.id, label: c.name }));
+
+  return (
+    <>
+      <PageHeader title="Products" description="The catalogue of items bought repeatedly. One-off items can be described directly on a requirement." />
+      <ListToolbar
+        q={q}
+        placeholder="Name, SKU, brand or part no."
+        filters={[
+          { name: "category", value: category, options: categoryOptions, all: "All categories" },
+          { name: "tracking", value: tracking, options: TRACKING_TYPES, all: "All tracking" },
+        ]}
+      />
+      <div className={canEdit ? "grid gap-6 xl:grid-cols-[1fr_24rem]" : ""}>
+        <div className="self-start overflow-hidden rounded-lg border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>SKU</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead>Tracking</TableHead>
+                <TableHead className="text-right">Min. stock</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {!products?.length && <TableRow><TableCell colSpan={5} className="text-muted-foreground">No products match.</TableCell></TableRow>}
+              {(products ?? []).map((p) => (
+                <TableRow key={p.id}>
+                  <TableCell>
+                    {canEdit ? <Link href={`/products/${p.id}`} className="font-medium text-primary hover:underline">{p.name}</Link> : <span className="font-medium">{p.name}</span>}
+                    {!p.is_active && <StatusBadge tone="neutral" className="ml-2">Inactive</StatusBadge>}
+                    <span className="block text-xs text-muted-foreground">{[p.brand, p.model].filter(Boolean).join(" ")}</span>
+                  </TableCell>
+                  <TableCell>{p.sku ? <Code>{p.sku}</Code> : "—"}</TableCell>
+                  <TableCell>{p.categories?.name}</TableCell>
+                  <TableCell>{labelOf(TRACKING_TYPES, p.tracking_type)}</TableCell>
+                  <TableCell className="tabular text-right">{p.minimum_stock === null ? "—" : `${formatQuantity(p.minimum_stock)} ${p.units?.code}`}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+        {canEdit && (
+          <Card className="self-start">
+            <CardHeader><CardTitle>Add a product</CardTitle></CardHeader>
+            <CardContent>
+              <ActionForm action={createProduct} submitLabel="Add product" resetOnSuccess>
+                <ProductFields categories={categoryOptions} units={(units ?? []).map((u) => ({ value: u.id, label: `${u.code} · ${u.name}` }))} />
+              </ActionForm>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </>
+  );
+}

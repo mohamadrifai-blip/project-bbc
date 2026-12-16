@@ -29,6 +29,21 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    label: "Work",
+    items: [
+      { href: "/requirements", label: "Requirements", roles: ROLES },
+      { href: "/projects", label: "Projects", roles: ROLES },
+    ],
+  },
+  {
+    label: "Master data",
+    items: [
+      { href: "/vendors", label: "Vendors", roles: ROLES },
+      { href: "/products", label: "Products", roles: ROLES },
+      { href: "/locations", label: "Locations", roles: ROLES },
+    ],
+  },
+  {
     label: "Settings",
     items: [
       { href: "/settings/users", label: "Users & roles", roles: ["admin"] },
@@ -48,6 +63,23 @@ export function navFor(userRoles: readonly Role[]): NavGroup[] {
     (g) => g.items.length > 0,
   );
 }
+
+/** Who maintains which records (mirrors the RLS policies; the database is the real guard). */
+export const CAN = {
+  manageVendors: ["procurement"],
+  manageProducts: ["procurement", "warehouse"],
+  manageLocations: ["admin", "warehouse"],
+  createProjects: ["procurement"],
+} as const satisfies Record<string, readonly Role[]>;
+
+/** Mirrors app.can_upload_access_class() (RLS_PERMISSION_MATRIX §4). */
+export const UPLOAD_CLASS_ROLES: Record<string, readonly Role[]> = {
+  general: ROLES,
+  technical: ["procurement", "rnd", "developer"],
+  commercial: ["procurement"],
+  financial: ["procurement"],
+  logistics: ["procurement", "shipping", "warehouse"],
+};
 
 export function canReadCommercial(userRoles: readonly Role[]) {
   return hasAnyRole(userRoles, COMMERCIAL_READ_ROLES);

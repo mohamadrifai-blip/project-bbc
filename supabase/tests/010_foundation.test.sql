@@ -25,10 +25,12 @@ insert into public.notifications (user_id, type, title) values
   ('00000000-0000-0000-0000-0000000000a3', 'test', 'For warehouse'),
   ('00000000-0000-0000-0000-0000000000a4', 'test', 'For approver');
 
-insert into public.documents (id, document_type, access_class, file_name, storage_path, mime_type, file_size, status) values
-  ('00000000-0000-0000-0000-0000000000d1', 'po_signed',    'commercial', 'po.pdf',  'd1/po.pdf',  'application/pdf', 10, 'active'),
-  ('00000000-0000-0000-0000-0000000000d2', 'packing_list', 'logistics',  'pl.pdf',  'd2/pl.pdf',  'application/pdf', 10, 'active'),
-  ('00000000-0000-0000-0000-0000000000d3', 'datasheet',    'technical',  'ds.pdf',  'd3/ds.pdf',  'application/pdf', 10, 'active');
+insert into public.vendors (id, vendor_code, name, vendor_type) values
+  ('00000000-0000-0000-0000-0000000000f1', 'T-VENDOR', 'Test Vendor', 'principal');
+insert into public.documents (id, document_type, access_class, file_name, storage_path, mime_type, file_size, status, vendor_id) values
+  ('00000000-0000-0000-0000-0000000000d1', 'po_signed',    'commercial', 'po.pdf',  'd1/po.pdf',  'application/pdf', 10, 'active', '00000000-0000-0000-0000-0000000000f1'),
+  ('00000000-0000-0000-0000-0000000000d2', 'packing_list', 'logistics',  'pl.pdf',  'd2/pl.pdf',  'application/pdf', 10, 'active', '00000000-0000-0000-0000-0000000000f1'),
+  ('00000000-0000-0000-0000-0000000000d3', 'datasheet',    'technical',  'ds.pdf',  'd3/ds.pdf',  'application/pdf', 10, 'active', '00000000-0000-0000-0000-0000000000f1');
 
 create function pg_temp.login(p_id text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated')::text, true);
@@ -62,7 +64,7 @@ select is((select count(*) from public.documents where access_class = 'commercia
   'warehouse cannot see a commercial document');
 select is((select count(*) from public.documents where access_class = 'logistics'), 1::bigint,
   'warehouse sees a logistics document');
-select throws_ok($$select * from public.create_document_upload('quotation', 'q.pdf', 'application/pdf', 100)$$,
+select throws_ok($$select * from public.create_document_upload('vendor', '00000000-0000-0000-0000-0000000000f1', 'quotation', 'q.pdf', 'application/pdf', 100)$$,
   '42501', null, 'warehouse cannot upload a commercial document');
 select throws_ok($$select app.next_document_number('PO')$$, '42501', null,
   'users cannot call the numbering function directly');
@@ -100,7 +102,7 @@ reset role;
 select pg_temp.login('00000000-0000-0000-0000-0000000000a2');
 set local role authenticated;
 create temp table up on commit drop as
-  select * from public.create_document_upload('quotation', 'Vendor Quote (v2).pdf', 'application/pdf', 1000);
+  select * from public.create_document_upload('vendor', '00000000-0000-0000-0000-0000000000f1', 'quotation', 'Vendor Quote (v2).pdf', 'application/pdf', 1000);
 select ok((select storage_path from up) ~ '^[0-9a-f-]{36}/Vendor_Quote_v2_.pdf$', 'the storage path is sanitized');
 select is((select app.can_upload_object((select storage_path from up))), true,
   'the uploader may put the file at the reserved path');

@@ -1,0 +1,95 @@
+import { ActionForm } from "@/components/action-form";
+import { NativeSelect } from "@/components/form-fields";
+import { StatusBadge } from "@/components/status-badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { uploadDocument, withdrawDocument, type ParentType } from "@/app/(app)/documents/actions";
+import { requireUser } from "@/lib/auth/current-user";
+import { hasAnyRole, UPLOAD_CLASS_ROLES } from "@/lib/auth/permissions";
+import { formatDateTime } from "@/lib/format";
+import { createClient } from "@/lib/supabase/server";
+
+const COLUMN: Record<ParentType, "vendor_id" | "project_id" | "requirement_id"> = {
+  vendor: "vendor_id",
+  project: "project_id",
+  requirement: "requirement_id",
+};
+
+function size(bytes: number) {
+  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/** Files attached to one record. Each role sees only the access classes it may read (RLS). */
+export async function DocumentsPanel({
+  parentType,
+  parentId,
+  pagePath,
+  canAttach,
+}: {
+  parentType: ParentType;
+  parentId: string;
+  pagePath: string;
+  canAttach: boolean;
+}) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const [{ data: docs }, { data: types }] = await Promise.all([
+    supabase
+      .from("documents")
+      .select("id, file_name, file_size, access_class, created_at, created_by, document_types(name), uploader:profiles!documents_created_by_fkey(full_name)")
+      .eq(COLUMN[parentType], parentId)
+      .eq("status", "active")
+      .order("created_at", { ascending: false }),
+    supabase.from("document_types").select("code, name, default_access_class").order("name"),
+  ]);
+  const uploadable = (types ?? []).filter((t) => hasAnyRole(user.roles, UPLOAD_CLASS_ROLES[t.default_access_class] ?? []));
+  const isProcurement = user.roles.includes("procurement");
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Documents</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        {!docs?.length ? (
+          <p className="text-sm text-muted-foreground">No documents you can see yet.</p>
+        ) : (
+          <ul className="divide-y rounded-md border text-sm">
+            {docs.map((d) => {
+              const canWithdraw = isProcurement || (d.created_by === user.id && ["general", "technical", "logistics"].includes(d.access_class));
+              return (
+                <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
+                  <div className="min-w-0">
+                    <a href={`/documents/${d.id}`} className="font-medium text-primary hover:underline">{d.file_name}</a>
+                    <p className="text-xs text-muted-foreground">
+                      {d.document_types?.name} · {size(d.file_size)} · {d.uploader?.full_name ?? "—"} · {formatDateTime(d.created_at)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {d.access_class !== "general" && <StatusBadge tone="neutral">{d.access_class}</StatusBadge>}
+                    {canWithdraw && (
+                      <details className="text-xs">
+                        <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Withdraw</summary>
+                        <ActionForm action={withdrawDocument.bind(null, d.id, pagePath)} submitLabel="Withdraw" className="mt-2 grid gap-2">
+                          <Input name="reason" placeholder="Reason" required aria-label="Reason for withdrawing" />
+                        </ActionForm>
+                      </details>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {canAttach && uploadable.length > 0 && (
+          <ActionForm action={uploadDocument.bind(null, parentType, parentId, pagePath)} submitLabel="Upload" resetOnSuccess className="grid gap-3">
+            <div className="grid gap-3 sm:grid-cols-[14rem_1fr]">
+              <NativeSelect name="document_type" options={uploadable.map((t) => ({ value: t.code, label: t.name }))} placeholder="Document type" aria-label="Document type" required />
+              <Input type="file" name="file" required aria-label="File" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.docx,.doc,.csv,.zip" />
+            </div>
+          </ActionForm>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
