@@ -6,12 +6,13 @@ const labels = (roles: Parameters<typeof navFor>[0]) => navFor(roles).flatMap((g
 describe("navigation by role", () => {
   const work = ["Projects", "Activities", "Action items"];
   const inventory = ["Stock on hand", "Stock movements", "Assets"];
+  const withLicenses = [...inventory, "Licenses"];
   const logistics = ["Shipments", "Receiving"];
   const master = ["Vendors", "Products", "Locations"];
-  const common = ["Home", "Notifications", "Requirements", ...work, ...inventory, ...master];
-  const commercial = ["Home", "Notifications", "Requirements", "Purchase requests", "Purchase orders", ...work, ...logistics, ...inventory,
-    "Invoices", "Payments", ...master];
-  const tracking = ["Home", "Notifications", "Requirements", "Purchase orders", ...work, ...logistics, ...inventory, ...master];
+  const common = ["Home", "Notifications", "Requirements", ...work, ...withLicenses, "Reports", ...master];
+  const commercial = ["Home", "Management overview", "Notifications", "Requirements", "Purchase requests", "Purchase orders", ...work, ...logistics,
+    ...withLicenses, "Invoices", "Payments", "Reports", ...master];
+  const tracking = ["Home", "Notifications", "Requirements", "Purchase orders", ...work, ...logistics, ...inventory, "Reports", ...master];
   it("shows a user with no role only Home and Notifications", () => {
     expect(labels([])).toEqual(["Home", "Notifications"]);
   });
@@ -21,8 +22,8 @@ describe("navigation by role", () => {
   it("shows the approver the audit log only", () => {
     expect(labels(["approver"])).toEqual([...commercial, "Audit log"]);
   });
-  it("hides purchase requests from non-commercial roles, and logistics from R&D and Developer", () => {
-    expect(labels(["project"])).toEqual(tracking);
+  it("hides purchase requests from non-commercial roles, logistics from R&D and Developer, and licenses from Warehouse", () => {
+    expect(labels(["project"])).toEqual(tracking.toSpliced(tracking.indexOf("Assets") + 1, 0, "Licenses"));
     expect(labels(["warehouse"])).toEqual(tracking);
     expect(labels(["rnd"])).toEqual(common);
   });

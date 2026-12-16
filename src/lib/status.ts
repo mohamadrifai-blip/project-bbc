@@ -229,3 +229,26 @@ export const RESERVATION_STATUS: StatusMap = {
   fulfilled: { label: "Fulfilled", tone: "success" },
   released: { label: "Released", tone: "neutral" },
 };
+
+export const LICENSE_TYPES = [
+  { value: "subscription", label: "Subscription" },
+  { value: "maintenance", label: "Maintenance" },
+  { value: "perpetual", label: "Perpetual" },
+];
+
+export const LICENSE_STATUS: StatusMap = {
+  pending_activation: { label: "Pending activation", tone: "info" },
+  active: { label: "Active", tone: "success" },
+  cancelled: { label: "Cancelled", tone: "neutral" },
+};
+
+/** license_overview.expiry_state (BR-54, D-25). */
+export const EXPIRY_STATE: StatusMap = {
+  active: { label: "Current", tone: "success" },
+  expiring_90: { label: "Expires ≤ 90 days", tone: "info" },
+  expiring_60: { label: "Expires ≤ 60 days", tone: "warning" },
+  expiring_30: { label: "Expires ≤ 30 days", tone: "danger" },
+  expired: { label: "Expired", tone: "danger" },
+  perpetual: { label: "Perpetual", tone: "neutral" },
+  cancelled: { label: "Cancelled", tone: "neutral" },
+};

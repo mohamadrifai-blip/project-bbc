@@ -22,6 +22,7 @@ const COLUMN: Record<ParentType, `${ParentType}_id`> = {
   shipment: "shipment_id",
   goods_receipt: "goods_receipt_id",
   asset: "asset_id",
+  license: "license_id",
 };
 
 function size(bytes: number) {

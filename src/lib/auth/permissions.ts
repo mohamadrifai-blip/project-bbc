@@ -19,6 +19,12 @@ export const PO_TRACKING_ROLES: readonly Role[] = [...COMMERCIAL_READ_ROLES, "pr
 /** Roles that see shipments and receipts (matrix rows 16–17). Mirrors app.can_read_logistics(). */
 export const LOGISTICS_ROLES: readonly Role[] = PO_TRACKING_ROLES;
 
+/** Roles that see licenses (matrix row 20). Mirrors app.can_read_licenses(). */
+export const LICENSE_ROLES: readonly Role[] = ["admin", "procurement", "rnd", "developer", "project", "approver"];
+
+/** Roles with the Management overview (matrix row 26). */
+export const OVERVIEW_ROLES: readonly Role[] = COMMERCIAL_READ_ROLES;
+
 export type NavItem = { href: string; label: string; roles: readonly Role[] | "all" };
 export type NavGroup = { label: string | null; items: NavItem[] };
 
@@ -31,6 +37,7 @@ export const NAV: NavGroup[] = [
     label: null,
     items: [
       { href: "/", label: "Home", roles: "all" },
+      { href: "/overview", label: "Management overview", roles: OVERVIEW_ROLES },
       { href: "/notifications", label: "Notifications", roles: "all" },
     ],
   },
@@ -58,6 +65,7 @@ export const NAV: NavGroup[] = [
       { href: "/inventory", label: "Stock on hand", roles: ROLES },
       { href: "/inventory/movements", label: "Stock movements", roles: ROLES },
       { href: "/assets", label: "Assets", roles: ROLES },
+      { href: "/licenses", label: "Licenses", roles: LICENSE_ROLES },
     ],
   },
   {
@@ -66,6 +74,10 @@ export const NAV: NavGroup[] = [
       { href: "/invoices", label: "Invoices", roles: COMMERCIAL_READ_ROLES },
       { href: "/payments", label: "Payments", roles: COMMERCIAL_READ_ROLES },
     ],
+  },
+  {
+    label: "Reports",
+    items: [{ href: "/reports", label: "Reports", roles: ROLES }],
   },
   {
     label: "Master data",
@@ -108,6 +120,8 @@ export const CAN = {
   moveStock: ["warehouse"],
   reserveStock: ["warehouse", "procurement"],
   editAssets: ["warehouse", "procurement"],
+  manageLicenses: ["procurement"],
+  revealCredentials: ["procurement", "admin"],
 } as const satisfies Record<string, readonly Role[]>;
 
 /** Mirrors app.can_upload_access_class() (RLS_PERMISSION_MATRIX §4). */

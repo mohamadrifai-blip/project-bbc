@@ -5,11 +5,11 @@ import { Code } from "@/components/code";
 import { REQUIREMENT_ROW_SELECT, RequirementsTable } from "@/components/requirements-table";
 import { addDays, formatDate, formatDateTime, formatMoney, formatQuantity, todayJakarta } from "@/lib/format";
 import { Status } from "@/components/status";
-import { DEPARTMENTS, labelOf, PR_STATUS, RECEIPT_STATUS, SHIPMENT_STATUS } from "@/lib/status";
+import { DEPARTMENTS, EXPIRY_STATE, labelOf, PR_STATUS, RECEIPT_STATUS, SHIPMENT_STATUS } from "@/lib/status";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/current-user";
-import { COMMERCIAL_READ_ROLES, hasAnyRole, type Role } from "@/lib/auth/permissions";
+import { COMMERCIAL_READ_ROLES, hasAnyRole, LICENSE_ROLES, type Role } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 
 // Placeholders until each module ships (IMPROVED_IA §3): what each role will see here.
@@ -21,7 +21,7 @@ const PANELS: Record<Role, { title: string; body: string }> = {
   project: { title: "Projects", body: "Your projects, their requirements and purchase orders are under Projects. Each PO shows what has shipped and been received." },
   shipping: { title: "Shipments", body: "Create shipments, add PO lines, send the draft AWB sheet and record the forwarder's AWB number. Incoming shipments are listed above." },
   warehouse: { title: "Warehouse", body: "Record arrivals, complete inspections, and issue stock to projects. Your queues are listed above." },
-  approver: { title: "Management overview", body: "Submitted purchase requests are listed above, read-only: sign the paper PO and Procurement records it. Spend and reports arrive in Milestone 7." },
+  approver: { title: "Management overview", body: "Submitted purchase requests are listed above, read-only: sign the paper PO and Procurement records it. Spend, obligations and supply are on the Management overview; all reports are under Reports." },
 };
 
 export default async function HomePage() {
@@ -180,8 +180,10 @@ export default async function HomePage() {
           {awaiting.length ? <RequirementsTable rows={awaiting} /> : <p className="text-sm text-muted-foreground">Nothing waiting. New submissions appear here.</p>}
         </section>
       )}
-      {user.roles.includes("shipping") && <IncomingShipments today={today} />}
+      {hasAnyRole(user.roles, ["shipping", "warehouse"]) && <IncomingShipments today={today} />}
       {user.roles.includes("warehouse") && <WarehouseQueues />}
+      {isProcurement && !user.roles.includes("warehouse") && <LowStock />}
+      {hasAnyRole(user.roles, LICENSE_ROLES) && <ExpiringLicenses userId={user.id} all={isProcurement} />}
       {mine && mine.length > 0 && (
         <section className="mb-8 grid gap-3">
           <div className="flex items-baseline justify-between">
@@ -245,7 +247,7 @@ async function IncomingShipments({ today }: { today: string }) {
 /** IMPROVED_IA §4.1, Warehouse: receipts to inspect, PO lines still to receive, and low stock. */
 async function WarehouseQueues() {
   const supabase = await createClient();
-  const [{ data: pending }, { data: lines }, { data: low }] = await Promise.all([
+  const [{ data: pending }, { data: lines }] = await Promise.all([
     supabase.from("goods_receipts").select("id, receipt_number, purchase_order_id, received_at, status").eq("status", "pending_inspection").order("received_at"),
     supabase
       .from("po_line_progress")
@@ -255,7 +257,6 @@ async function WarehouseQueues() {
       .in("tracking_type", ["bulk", "serial"])
       .order("po_number")
       .limit(30),
-    supabase.from("stock_on_hand").select("product_id, product_name, location_code, on_hand, minimum_stock, unit_code").eq("low_stock", true).order("product_name").limit(30),
   ]);
   return (
     <div className="mb-8 grid gap-8 xl:grid-cols-2">
@@ -281,15 +282,66 @@ async function WarehouseQueues() {
           </li>
         ))}
       </HomeSection>
-      <HomeSection title="Low stock" href="/inventory?low=low" empty="Nothing is below its minimum.">
-        {low?.map((r) => (
-          <li key={`${r.product_id}-${r.location_code}`} className="flex items-center justify-between gap-2 px-3 py-2">
-            <span>{r.product_name} <span className="text-muted-foreground">at {r.location_code}</span></span>
-            <span className="tabular text-xs text-muted-foreground">{formatQuantity(r.on_hand)} {r.unit_code} · minimum {formatQuantity(r.minimum_stock)}</span>
-          </li>
-        ))}
-      </HomeSection>
+      <LowStock />
     </div>
+  );
+}
+
+/** IMPROVED_IA §4.1, Warehouse and Procurement: products below their minimum. */
+async function LowStock() {
+  const supabase = await createClient();
+  const { data: low } = await supabase
+    .from("stock_on_hand")
+    .select("product_id, product_name, location_code, on_hand, minimum_stock, unit_code")
+    .eq("low_stock", true)
+    .order("product_name")
+    .limit(30);
+  return (
+    <HomeSection title="Low stock" href="/inventory?low=low" empty="Nothing is below its minimum.">
+      {low?.map((r) => (
+        <li key={`${r.product_id}-${r.location_code}`} className="flex items-center justify-between gap-2 px-3 py-2">
+          <span>{r.product_name} <span className="text-muted-foreground">at {r.location_code}</span></span>
+          <span className="tabular text-xs text-muted-foreground">{formatQuantity(r.on_hand)} {r.unit_code} · minimum {formatQuantity(r.minimum_stock)}</span>
+        </li>
+      ))}
+    </HomeSection>
+  );
+}
+
+/** IMPROVED_IA §4.1: licenses expiring within 90 days (or expired), for Procurement and for each license's owner (D-25). */
+async function ExpiringLicenses({ userId, all }: { userId: string; all: boolean }) {
+  const supabase = await createClient();
+  let query = supabase
+    .from("licenses")
+    .select("id, license_reference, expiry_date, products(name)")
+    .neq("status", "cancelled")
+    .lte("expiry_date", addDays(todayJakarta(), 90))
+    .order("expiry_date")
+    .limit(30);
+  if (!all) query = query.eq("owner_id", userId);
+  const { data: rows } = await query;
+  if (!all && !rows?.length) return null;
+  const { data: states } = rows?.length
+    ? await supabase.from("license_overview").select("license_id, expiry_state, days_to_expiry").in("license_id", rows.map((l) => l.id))
+    : { data: [] };
+  const stateOf = new Map((states ?? []).map((s) => [s.license_id, s]));
+  return (
+    <HomeSection title={all ? "Licenses expiring within 90 days" : "My licenses expiring within 90 days"} href="/licenses?state=expiring" empty="No license expires in the next 90 days.">
+      {rows?.map((l) => {
+        const s = stateOf.get(l.id);
+        return (
+          <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+            <Link href={`/licenses/${l.id}`} className="text-primary hover:underline">
+              {l.products?.name}{l.license_reference && <span className="text-muted-foreground"> · {l.license_reference}</span>}
+            </Link>
+            <span className="flex items-center gap-2">
+              <span className="tabular text-xs text-muted-foreground">{formatDate(l.expiry_date)}</span>
+              {s?.expiry_state && <Status map={EXPIRY_STATE} value={s.expiry_state} />}
+            </span>
+          </li>
+        );
+      })}
+    </HomeSection>
   );
 }
 

@@ -18,6 +18,8 @@ const PART: Record<string, string> = {
   vendor_categories: "a category",
   project_members: "a team member",
   requirement_items: "an item",
+  license_renewals: "a renewal",
+  license_credentials: "a credential",
 };
 
 /** Change history of one record. RLS shows it only to Admin and Approver. */
@@ -47,7 +49,7 @@ export async function AuditHistory({ tables, recordId }: { tables: string[]; rec
               <li key={r.id} className="border-l-2 pl-3">
                 <p>
                   <span className="font-medium">{r.actor?.full_name ?? "System"}</span>{" "}
-                  {r.action === "insert" ? "created" : r.action === "delete" ? "removed" : "changed"}{" "}
+                  {r.action === "insert" ? "created" : r.action === "delete" ? "removed" : r.action === "reveal" ? "revealed" : "changed"}{" "}
                   {r.table_name === "user_roles" ? `role ${((r.after_data ?? r.before_data) as { role_code?: string })?.role_code}` : (PART[r.table_name] ?? "the record")}
                   <span className="text-muted-foreground"> · {formatDateTime(r.occurred_at)}</span>
                 </p>

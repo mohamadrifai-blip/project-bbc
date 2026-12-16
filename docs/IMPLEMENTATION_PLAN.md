@@ -448,6 +448,30 @@ How it works, where the plan left it open:
 - Reconciliation: report totals = Σ detail rows per currency.
 - Integration: CSV exports per role.
 
+### Status (16 Dec 2026)
+
+Built and tested locally. Migration `20261216000700_licenses_reports.sql`; 41 pgTAP tests in `070_licenses_reports.test.sql`; integration tests in `tests/integration/reports.test.ts` (local Supabase only); unit tests in `tests/unit/reports.test.ts`. Q-6 and Q-8 follow their recommendations until answered: amounts per currency with an IDR figure from recorded rates; Procurement and Admin may reveal credentials.
+
+How it works, where the plan left it open:
+
+- **Licenses** (Procurement writes; Admin, R&D, Developer, Project and Approver read; Shipping and Warehouse do not see them). The product must be tracked as a license. A perpetual license has no expiry and every other type must have one (database check). After creation the type and expiry are fixed; the expiry changes only through **Record renewal**, which inserts the renewal and moves the expiry in one transaction. Renewals cannot be edited and carry the cost, so only commercial roles see them. **Start renewal** creates a draft requirement (same product, seats as quantity, needed by the current expiry) for the PR → approval → PO path (D-24).
+- **Expiry state** comes from the `license_overview` view on the Jakarta calendar: current, ≤ 90, ≤ 60, ≤ 30 days, expired, perpetual. The license list filters by it.
+- **Credentials** (D-23): the secret is stored with `vault.create_secret`; `license_credentials` keeps only the label, username and Vault id, and the Vault id is not granted to users. Procurement stores and replaces secrets; Procurement and Admin reveal them. Each reveal writes an audit row with action `reveal` and no secret.
+- **Reminders**: `app.generate_due_notifications()` runs daily at 07:00 Jakarta time (`pg_cron`, 00:00 UTC). It sends license reminders at the current threshold (90, 60 or 30 days) to the owner and every active Procurement user, invoice reminders to Procurement 7 days before the due date and when overdue, and overdue action-item reminders to the assignee. Each reminder's `dedupe_key` names the record, the date and the threshold, so running the job again creates nothing; a renewal moves the expiry date, so the next cycle reminds again.
+- **Spend views** (D-47): `spend_committed` (issued and closed POs by PO date), `spend_invoiced` (recorded invoices, net of down payments, by invoice date), `spend_paid` (posted payments by payment date). Each row has its own currency and `amount_base`, the IDR figure: the amount itself for IDR, else the PO's commitment rate (committed, invoiced) or the payment's actual rate (paid), else null, shown as "unconverted". Security invoker, so only commercial roles see rows.
+- **Reports**: the 10 reports of IA §4.14 under Reports, each listed only for the roles in matrix row 27. Each page has filters in the URL, its measure, totals per currency computed from the rows shown, a print view (the app's navigation is hidden in print) and **Export CSV**. The CSV route runs the same query with the user's own client and starts with the report, measure, filters, generation time and user. Cells that start with `=`, `+`, `-` or `@` are prefixed so spreadsheets don't run them. For non-commercial roles the project and license reports have no amount columns. A failed query shows as an error, never as an empty report.
+- **Management overview** (Approver, Procurement, Admin): period (default: the current quarter), project and vendor filters. Spend per measure per currency with the IDR figure and unconverted count; committed by month; top vendors and projects; approvals waiting; outstanding and overdue payables; open PO value not yet invoiced; late POs, shipments in transit, goods awaiting inspection; low stock and adjustments by reason; licenses by window and expired-but-active; recent role changes (Admin, Approver). Every figure links to the report or list behind it.
+- **Home**: licenses expiring within 90 days (Procurement: all; other license roles: the ones they own), low stock for Procurement, incoming shipments now also for Warehouse.
+- Nav: Management overview (commercial roles), Licenses (license roles), Reports (all roles). The sidebar now scrolls when it is taller than the window.
+
+| Not yet | Why |
+|---|---|
+| Category filter on the overview and spend reports | Spend is per PO or invoice, and a PO can span categories; needs a rule for splitting |
+| Requirement funnel by derived stage (IA §4.2 "Pipeline") | `requirement_item_progress` view is not built yet |
+| Low-stock and ETA notifications | Not in `generate_due_notifications()` as specified (DATABASE_SCHEMA §5); needs a decision on recipients |
+| Recharts | The single trend chart is plain HTML bars; no chart library added |
+| Admin audit log page shows a reveal as "Changed" | That page has uncommitted local edits; left untouched |
+
 ## Milestone 8 — Import, UAT, production rollout
 
 **Decisions:** D-31, D-33.
