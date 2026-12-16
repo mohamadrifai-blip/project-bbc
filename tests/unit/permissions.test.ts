@@ -5,14 +5,18 @@ const labels = (roles: Parameters<typeof navFor>[0]) => navFor(roles).flatMap((g
 
 describe("navigation by role", () => {
   const common = ["Home", "Notifications", "Requirements", "Projects", "Activities", "Action items", "Vendors", "Products", "Locations"];
+  const commercial = ["Home", "Notifications", "Requirements", "Purchase requests", ...common.slice(3)];
   it("shows a user with no role only Home and Notifications", () => {
     expect(labels([])).toEqual(["Home", "Notifications"]);
   });
   it("shows the admin every settings page", () => {
-    expect(labels(["admin"])).toEqual([...common, "Users & roles", "Companies", "Lists", "Audit log"]);
+    expect(labels(["admin"])).toEqual([...commercial, "Users & roles", "Companies", "Lists", "Audit log"]);
   });
   it("shows the approver the audit log only", () => {
-    expect(labels(["approver"])).toEqual([...common, "Audit log"]);
+    expect(labels(["approver"])).toEqual([...commercial, "Audit log"]);
+  });
+  it("hides purchase requests from non-commercial roles", () => {
+    expect(labels(["project"])).toEqual(common);
   });
   it("combines roles", () => {
     expect(labels(["warehouse", "approver"])).toContain("Audit log");

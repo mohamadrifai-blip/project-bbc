@@ -66,6 +66,7 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
             {totals?.is_expired && <StatusBadge tone="warning">Expired {formatDate(q.valid_until)}</StatusBadge>}
             {q.vendors?.status === "blocked" && <StatusBadge tone="danger">Vendor blocked</StatusBadge>}
             <Status map={QUOTATION_STATUS} value={q.status} />
+            {canEdit && <Button asChild size="sm"><Link href={`/quotations/${id}/purchase-request`}>Create purchase request</Link></Button>}
           </div>
         }
       />

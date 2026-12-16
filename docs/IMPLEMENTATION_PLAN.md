@@ -269,7 +269,7 @@ How it works, where the plan left it open:
 | Not yet | Why |
 |---|---|
 | `activities.purchase_order_id`, `action_items.purchase_order_id` | POs arrive in M5 |
-| Line edits locked once a PR references the quotation | PRs arrive in M4; today lines lock when the quotation is no longer active |
+| Line edits locked once a PR references the quotation | Done in M4: lines lock once a submitted, approved or rejected PR uses the quotation |
 | Overdue action item notifications | Needs `generate_due_notifications()` and `pg_cron` (M7) |
 
 ## Milestone 4 — Purchase request and approval
@@ -294,6 +294,28 @@ How it works, where the plan left it open:
 
 - pgTAP: every transition, every refusal, and concurrency (approve vs recall).
 - E2E: approve, then reject → revise → approve.
+
+### Status (16 Dec 2026)
+
+Built and tested locally: every database and UI task above. Migration `20261216000400_purchase_requests_approval.sql`; 44 pgTAP tests in `040_purchase_requests.test.sql`; 1 E2E test in `purchase-requests.spec.ts` (submit refused by the review gate; revision 1 rejected with a reason; revised with a new quantity; revision 2 signed; the PO issued with its scan; the approver sees it read-only).
+
+How it works, where the plan left it open:
+
+- A PR is created from one active quotation (the quotation page or the comparison): tick lines and set quantities. Prices come from the quotation and cannot be edited; a line discount is prorated to the quantity. Whole-quote charges are copied and editable while draft. The form shows how much of each requirement item is already on other PRs.
+- Submit checks: at least one line, the quotation still active, the requirement in progress, the vendor not blocked, the company active, justification and vendor rationale given, every department in the review policy has a latest decision of accepted or accepted with changes (for this quotation or for all), and an expired quotation acknowledged (D-38). The PR number (`PR-YYYY-NNNN`) is assigned on first submit.
+- Submitting freezes the revision and writes an `approvals` row with a JSON snapshot (lines, charges, totals, terms, review results, the expiry flag). Approval rows cannot be changed once decided, or deleted.
+- **Record signed PO** (Procurement): who signed, signing date, PO number and date, and the scan, in one step. The database checks the signer holds the Approver role, is active, and did not create or submit the PR (BR-18); that the signing date is not in the future; that the scan is a `po_signed` document on this PR; and that the PR still matches its snapshot. It then marks the approval approved, issues the PO with the PR's lines and charges unchanged (D-09), and moves the scan to the PO. The requester is notified.
+- **Record rejection** needs the reason; the PR creator is notified. **Revise** opens the next revision as a draft; **Recall** (while awaiting the signature) marks the approval withdrawn and also opens the next revision, so each submission keeps its own record.
+- Any active user with the Approver role can be chosen as signer; that covers the fixed approver and the vice approver (Q-13) without a separate setting.
+- Concurrency: every workflow function locks the PR row first, so a recall and a recorded decision cannot both succeed. pgTAP runs in one session, so the test proves the order (a recall after approval is refused), not two sessions racing.
+- `purchase_orders` and `purchase_order_items` exist from this milestone because recording the signed PO creates the PO. PO lines cannot be changed. Commercial roles read them on the PR page; PO screens come in M5.
+- A requirement with a draft or submitted PR, or an issued PO, cannot be cancelled (BR-70).
+- Nav: "Purchase requests" for Procurement, Approver and Admin. Home: Procurement sees open PRs (draft, awaiting signature, rejected); the Approver sees those awaiting a signed PO.
+
+| Not yet | Why |
+|---|---|
+| PO list, PO detail, PO tracking view, legacy POs | M5 |
+| A second approval step (`step_no` > 1) | Not required today; the column is there if management adds one |
 
 ## Milestone 5 — PO, invoice, payment
 

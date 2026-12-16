@@ -17,7 +17,7 @@ export const metadata = { title: "Compare quotations · Procurement Hub" };
  * and nothing is chosen automatically: the choice is made on the purchase request (M4).
  */
 export default async function ComparePage({ params }: PageProps<"/requirements/[id]/compare">) {
-  await requireRole(["procurement", "approver", "admin"]);
+  const user = await requireRole(["procurement", "approver", "admin"]);
   const { id } = await params;
   const supabase = await createClient();
   const [{ data: r }, { data: quotes }, { data: reviews }] = await Promise.all([
@@ -72,6 +72,9 @@ export default async function ComparePage({ params }: PageProps<"/requirements/[
                   <TableHead key={q.id} className="min-w-52 align-bottom">
                     <Link href={`/quotations/${q.id}`} className="font-semibold text-primary hover:underline">{q.vendors?.name}</Link>
                     <span className="block font-normal normal-case">{q.currency_code} · rev. {q.revision_number}</span>
+                    {user.roles.includes("procurement") && (
+                      <Link href={`/quotations/${q.id}/purchase-request`} className="block font-normal normal-case text-primary hover:underline">Create purchase request</Link>
+                    )}
                   </TableHead>
                 ))}
               </TableRow>

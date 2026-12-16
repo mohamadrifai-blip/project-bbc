@@ -96,3 +96,18 @@ export const ACTIVITY_TYPES = [
 ];
 
 export const INCOTERMS = ["EXW", "FCA", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"].map((v) => ({ value: v, label: v }));
+
+export const PR_STATUS: StatusMap = {
+  draft: { label: "Draft", tone: "neutral" },
+  submitted: { label: "Awaiting signed PO", tone: "info" },
+  approved: { label: "Approved · PO issued", tone: "success" },
+  rejected: { label: "Rejected", tone: "danger" },
+  cancelled: { label: "Cancelled", tone: "neutral" },
+};
+
+export const APPROVAL_DECISION: StatusMap = {
+  pending: { label: "Awaiting signature", tone: "info" },
+  approved: { label: "Signed", tone: "success" },
+  rejected: { label: "Rejected", tone: "danger" },
+  withdrawn: { label: "Recalled", tone: "neutral" },
+};

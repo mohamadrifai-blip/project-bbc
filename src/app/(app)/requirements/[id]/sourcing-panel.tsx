@@ -8,14 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate, formatMoney } from "@/lib/format";
-import { QUOTATION_STATUS, RFQ_STATUS } from "@/lib/status";
+import { PR_STATUS, QUOTATION_STATUS, RFQ_STATUS } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 import { addRfq, deleteDraftRfq, sendRfq, setRfqOutcome } from "../sourcing-actions";
 
 /** RFQs and quotations of one requirement. Commercial roles only (matrix rows 8–9). */
 export async function SourcingPanel({ requirementId, canSource }: { requirementId: string; canSource: boolean }) {
   const supabase = await createClient();
-  const [{ data: rfqs }, { data: quotations }, { data: vendors }] = await Promise.all([
+  const [{ data: rfqs }, { data: quotations }, { data: vendors }, { data: prs }] = await Promise.all([
     supabase.from("rfqs").select("id, rfq_number, status, sent_at, response_due_at, vendor_id, vendors(name)").eq("requirement_id", requirementId).order("created_at"),
     supabase
       .from("quotations")
@@ -23,7 +23,17 @@ export async function SourcingPanel({ requirementId, canSource }: { requirementI
       .eq("requirement_id", requirementId)
       .order("created_at"),
     canSource ? supabase.from("vendors").select("id, name, vendor_code").eq("status", "active").order("name") : Promise.resolve({ data: [] }),
+    supabase
+      .from("purchase_requests")
+      .select("id, pr_number, status, revision, currency_code, vendors(name), purchase_orders(po_number)")
+      .eq("requirement_id", requirementId)
+      .order("created_at"),
   ]);
+  const { data: prTotals } = await supabase
+    .from("purchase_request_totals")
+    .select("purchase_request_id, total")
+    .in("purchase_request_id", (prs ?? []).map((p) => p.id));
+  const prTotalOf = new Map((prTotals ?? []).map((t) => [t.purchase_request_id, t.total]));
   const { data: totals } = await supabase
     .from("quotation_totals")
     .select("quotation_id, total, is_expired, total_mismatch")
@@ -81,6 +91,27 @@ export async function SourcingPanel({ requirementId, canSource }: { requirementI
             </TableBody>
           </Table>
         </div>
+
+        {(prs ?? []).length > 0 && (
+          <section className="grid gap-3">
+            <h3 className="text-sm font-semibold">Purchase requests</h3>
+            <ul className="divide-y rounded-md border text-sm">
+              {(prs ?? []).map((p) => (
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                  <div>
+                    <Link href={`/purchase-requests/${p.id}`} className="font-medium text-primary hover:underline">{p.pr_number ?? "Draft"}</Link>{" "}
+                    <span className="text-muted-foreground">{p.vendors?.name} · rev. {p.revision}</span>
+                    {p.purchase_orders?.[0] && <span className="block text-xs text-muted-foreground">PO <Code>{p.purchase_orders[0].po_number}</Code></span>}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="tabular">{formatMoney(prTotalOf.get(p.id), p.currency_code)}</span>
+                    <Status map={PR_STATUS} value={p.status} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className="grid gap-3">
           <h3 className="text-sm font-semibold">Requests for quotation</h3>
