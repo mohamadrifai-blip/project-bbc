@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/current-user";
-import { ROLES } from "@/lib/auth/permissions";
+import { canReadCommercial, hasAnyRole, ROLES } from "@/lib/auth/permissions";
 import { formatDate, formatDateTime, formatQuantity } from "@/lib/format";
 import { PRIORITY, REQUIREMENT_STATUS } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
@@ -28,6 +28,8 @@ import {
   updateRequirement,
 } from "../actions";
 import { RequirementFields } from "../requirement-fields";
+import { ReviewPanel } from "./review-panel";
+import { SourcingPanel } from "./sourcing-panel";
 
 const REVIEW_POLICIES = [
   { value: "rnd", label: "R&D" },
@@ -152,6 +154,12 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
               )}
             </CardContent>
           </Card>
+          {!open && r.status !== "rejected" && canReadCommercial(user.roles) && (
+            <SourcingPanel requirementId={r.id} canSource={isProcurement && r.status === "in_progress"} />
+          )}
+          {!open && r.status !== "rejected" && hasAnyRole(user.roles, ["admin", "procurement", "rnd", "developer", "project", "approver"]) && (
+            <ReviewPanel requirementId={r.id} policy={r.technical_review_policy} status={r.status} roles={user.roles} />
+          )}
           <Card>
             <CardHeader><CardTitle>Details</CardTitle></CardHeader>
             <CardContent>

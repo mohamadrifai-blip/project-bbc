@@ -4,7 +4,7 @@ import { canReadCommercial, navFor } from "@/lib/auth/permissions";
 const labels = (roles: Parameters<typeof navFor>[0]) => navFor(roles).flatMap((g) => g.items.map((i) => i.label));
 
 describe("navigation by role", () => {
-  const common = ["Home", "Notifications", "Requirements", "Projects", "Vendors", "Products", "Locations"];
+  const common = ["Home", "Notifications", "Requirements", "Projects", "Activities", "Action items", "Vendors", "Products", "Locations"];
   it("shows a user with no role only Home and Notifications", () => {
     expect(labels([])).toEqual(["Home", "Notifications"]);
   });

@@ -276,6 +276,7 @@ With the default `MATCH SIMPLE`, a null `rfq_id` skips the check. This pattern r
 | **revision_number** | int | Default 1 |
 | supersedes_quotation_id | uuid | UNIQUE (no branching). Self FK `(supersedes_quotation_id, requirement_id, vendor_id)`. |
 | **status** | text | `active`, `superseded`, `withdrawn`. "Selected" and "expired" are derived. |
+| withdraw_reason | text | Required when `withdrawn` (added in M3) |
 
 **`quotation_items`** — UNIQUE `(quotation_id, line_no)`. Lines are editable only while no non-draft PR references the quotation (trigger).
 
@@ -300,7 +301,7 @@ With the default `MATCH SIMPLE`, a null `rfq_id` skips the check. This pattern r
 | **requirement_id** | uuid | FK |
 | quotation_id | uuid | FK `(quotation_id, requirement_id)` → quotations |
 | **department** | text | `rnd` or `developer` |
-| **status** | text | `pending`, `in_review`, `accepted`, `accepted_with_changes`, `rejected` |
+| **status** | text | `pending`, `accepted`, `accepted_with_changes`, `rejected` (M3 dropped `in_review`: a review is pending until decided) |
 | reviewer_id | uuid | Set on decision. The reviewer must hold the role matching `department`. |
 | technical_notes, specification_gaps, required_changes | text | `required_changes` is required for `accepted_with_changes` and `rejected` |
 | decided_at | timestamptz | Required when decided |

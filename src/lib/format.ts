@@ -21,3 +21,24 @@ export function formatQuantity(value: number | string | null | undefined): strin
   if (value === null || value === undefined) return "—";
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(Number(value));
 }
+
+/** Money in its own currency, never converted (D-44). */
+export function formatMoney(value: number | string | null | undefined, currency?: string | null): string {
+  if (value === null || value === undefined) return "—";
+  const n = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value));
+  return currency ? `${currency} ${n}` : n;
+}
+
+/** Today's date in Asia/Jakarta, as YYYY-MM-DD. */
+export function todayJakarta(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+}
+
+/** A timestamp as a `datetime-local` value on the Asia/Jakarta clock ("YYYY-MM-DDTHH:mm"). */
+export function toJakartaInput(value: string | Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date(value));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}

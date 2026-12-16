@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
+import { ACTION_ITEM_SELECT, ActionItemsTable } from "@/components/action-items";
+import { Code } from "@/components/code";
 import { REQUIREMENT_ROW_SELECT, RequirementsTable } from "@/components/requirements-table";
+import { formatDateTime } from "@/lib/format";
+import { DEPARTMENTS, labelOf } from "@/lib/status";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/current-user";
@@ -10,9 +14,9 @@ import { createClient } from "@/lib/supabase/server";
 // Placeholders until each module ships (IMPROVED_IA §3): what each role will see here.
 const PANELS: Record<Role, { title: string; body: string }> = {
   admin: { title: "Administration", body: "Invite users, assign roles and keep the company and master lists up to date." },
-  procurement: { title: "Procurement work", body: "Quotations, POs, invoices and payments arrive in Milestones 3–5." },
-  rnd: { title: "Technical reviews", body: "Quotations waiting for your technical review. Arrives in Milestone 3." },
-  developer: { title: "Technical reviews", body: "Quotations waiting for your technical review. Arrives in Milestone 3." },
+  procurement: { title: "Procurement work", body: "Record quotations and request technical reviews on accepted requirements. POs, invoices and payments arrive in Milestones 4–5." },
+  rnd: { title: "Technical reviews", body: "Reviews waiting for you are listed above. You see quoted lines and technical documents, never prices." },
+  developer: { title: "Technical reviews", body: "Reviews waiting for you are listed above. You see quoted lines and technical documents, never prices." },
   project: { title: "Projects", body: "Your projects and their requirements are under Projects. Purchase progress arrives with POs in Milestone 4." },
   shipping: { title: "Shipments", body: "Draft AWB data, shipments in transit and arrivals. Arrives in Milestone 6." },
   warehouse: { title: "Warehouse", body: "Arrivals to inspect, stock and issues. Arrives in Milestone 6." },
@@ -26,7 +30,8 @@ export default async function HomePage() {
   const roleName = new Map((roles ?? []).map((r) => [r.code, r.name]));
   const panels = [...new Map(user.roles.map((r) => [PANELS[r].title, PANELS[r]])).values()];
   const isProcurement = user.roles.includes("procurement");
-  const [{ data: awaiting }, { data: mine }] = await Promise.all([
+  const departments = user.roles.filter((r) => r === "rnd" || r === "developer");
+  const [{ data: awaiting }, { data: mine }, { data: reviews }, { data: actions }] = await Promise.all([
     isProcurement
       ? supabase.from("requirements").select(REQUIREMENT_ROW_SELECT).eq("status", "submitted").order("submitted_at")
       : Promise.resolve({ data: null }),
@@ -39,6 +44,17 @@ export default async function HomePage() {
           .order("created_at", { ascending: false })
           .limit(10)
       : Promise.resolve({ data: null }),
+    departments.length
+      ? supabase
+          .from("technical_reviews")
+          .select("id, department, created_at, requirements(id, requirement_code, title)")
+          .eq("status", "pending")
+          .in("department", departments)
+          .order("created_at")
+      : Promise.resolve({ data: null }),
+    user.roles.length
+      ? supabase.from("action_items").select(ACTION_ITEM_SELECT).eq("assigned_to", user.id).in("status", ["open", "in_progress"]).order("due_date").limit(10)
+      : Promise.resolve({ data: null }),
   ]);
 
   return (
@@ -49,6 +65,36 @@ export default async function HomePage() {
           <Badge key={r} variant="secondary">{roleName.get(r) ?? r}</Badge>
         ))}
       </div>
+      {reviews && (
+        <section className="mb-8 grid gap-3">
+          <h2 className="text-base font-semibold">
+            Technical reviews waiting for you <span className="tabular text-muted-foreground">{reviews.length}</span>
+          </h2>
+          {reviews.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nothing waiting.</p>
+          ) : (
+            <ul className="divide-y rounded-lg border text-sm">
+              {reviews.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                  <Link href={`/requirements/${r.requirements?.id}`} className="text-primary hover:underline">
+                    <Code>{r.requirements?.requirement_code}</Code> {r.requirements?.title}
+                  </Link>
+                  <span className="text-muted-foreground">{labelOf(DEPARTMENTS, r.department)} · requested {formatDateTime(r.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+      {actions && actions.length > 0 && (
+        <section className="mb-8 grid gap-3">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-base font-semibold">My action items</h2>
+            <Link href="/action-items" className="text-sm text-primary hover:underline">View all</Link>
+          </div>
+          <ActionItemsTable rows={actions} />
+        </section>
+      )}
       {awaiting && (
         <section className="mb-8 grid gap-3">
           <h2 className="text-base font-semibold">

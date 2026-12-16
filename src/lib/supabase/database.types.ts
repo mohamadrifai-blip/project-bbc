@@ -23,7 +23,127 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "audit_logs": {
+            "action_items": {
+                  Row: {
+                    "activity_id": string | null,"assigned_to": string,"completed_at": string | null,"completion_notes": string | null,"created_at": string,"created_by": string,"description": string | null,"due_date": string | null,"id": string,"priority": string,"project_id": string | null,"requirement_id": string | null,"status": string,"title": string,"updated_at": string | null,"updated_by": string | null,"vendor_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activity_id"?: string | null,"assigned_to": string,"completed_at"?: string | null,"completion_notes"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"due_date"?: string | null,"id"?: string,"priority"?: string,"project_id"?: string | null,"requirement_id"?: string | null,"status"?: string,"title": string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string | null
+                  }
+                  Update: {
+                    "activity_id"?: string | null,"assigned_to"?: string,"completed_at"?: string | null,"completion_notes"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"due_date"?: string | null,"id"?: string,"priority"?: string,"project_id"?: string | null,"requirement_id"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "action_items_activity_id_fkey"
+      columns: ["activity_id"]
+isOneToOne: false
+      referencedRelation: "activities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "action_items_assigned_to_fkey"
+      columns: ["assigned_to"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "action_items_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "action_items_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "action_items_requirement_id_fkey"
+      columns: ["requirement_id"]
+isOneToOne: false
+      referencedRelation: "requirements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "action_items_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"activities": {
+                  Row: {
+                    "activity_type": string,"agenda": string | null,"created_at": string,"created_by": string,"decisions": string | null,"id": string,"notes": string | null,"occurred_at": string,"project_id": string | null,"requirement_id": string | null,"title": string,"updated_at": string | null,"updated_by": string | null,"vendor_id": string | null,"visibility": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activity_type": string,"agenda"?: string | null,"created_at"?: string,"created_by"?: string,"decisions"?: string | null,"id"?: string,"notes"?: string | null,"occurred_at": string,"project_id"?: string | null,"requirement_id"?: string | null,"title": string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string | null,"visibility"?: string
+                  }
+                  Update: {
+                    "activity_type"?: string,"agenda"?: string | null,"created_at"?: string,"created_by"?: string,"decisions"?: string | null,"id"?: string,"notes"?: string | null,"occurred_at"?: string,"project_id"?: string | null,"requirement_id"?: string | null,"title"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string | null,"visibility"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "activities_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "activities_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "activities_requirement_id_fkey"
+      columns: ["requirement_id"]
+isOneToOne: false
+      referencedRelation: "requirements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "activities_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"activity_participants": {
+                  Row: {
+                    "activity_id": string,"created_at": string,"created_by": string | null,"external_name": string | null,"external_organization": string | null,"id": string,"user_id": string | null,"vendor_contact_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activity_id": string,"created_at"?: string,"created_by"?: string | null,"external_name"?: string | null,"external_organization"?: string | null,"id"?: string,"user_id"?: string | null,"vendor_contact_id"?: string | null
+                  }
+                  Update: {
+                    "activity_id"?: string,"created_at"?: string,"created_by"?: string | null,"external_name"?: string | null,"external_organization"?: string | null,"id"?: string,"user_id"?: string | null,"vendor_contact_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "activity_participants_activity_id_fkey"
+      columns: ["activity_id"]
+isOneToOne: false
+      referencedRelation: "activities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "activity_participants_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "activity_participants_vendor_contact_id_fkey"
+      columns: ["vendor_contact_id"]
+isOneToOne: false
+      referencedRelation: "vendor_contacts"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_logs": {
                   Row: {
                     "action": string,"actor_user_id": string | null,"after_data": Json | null,"before_data": Json | null,"changed_columns": (string)[] | null,"id": number,"occurred_at": string,"record_id": string | null,"table_name": string
                   }
@@ -129,17 +249,23 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "access_class": string,"created_at": string,"created_by": string | null,"document_date": string | null,"document_number": string | null,"document_type": string,"file_name": string,"file_size": number,"id": string,"mime_type": string,"project_id": string | null,"requirement_id": string | null,"status": string,"storage_path": string,"supersedes_document_id": string | null,"vendor_id": string | null,"version": number,"withdraw_reason": string | null,"withdrawn_at": string | null,"withdrawn_by": string | null
+                    "access_class": string,"activity_id": string | null,"created_at": string,"created_by": string | null,"document_date": string | null,"document_number": string | null,"document_type": string,"file_name": string,"file_size": number,"id": string,"mime_type": string,"project_id": string | null,"quotation_id": string | null,"requirement_id": string | null,"status": string,"storage_path": string,"supersedes_document_id": string | null,"vendor_id": string | null,"version": number,"withdraw_reason": string | null,"withdrawn_at": string | null,"withdrawn_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_class": string,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type": string,"file_name": string,"file_size": number,"id"?: string,"mime_type": string,"project_id"?: string | null,"requirement_id"?: string | null,"status"?: string,"storage_path": string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
+                    "access_class": string,"activity_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type": string,"file_name": string,"file_size": number,"id"?: string,"mime_type": string,"project_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"status"?: string,"storage_path": string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
                   }
                   Update: {
-                    "access_class"?: string,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type"?: string,"file_name"?: string,"file_size"?: number,"id"?: string,"mime_type"?: string,"project_id"?: string | null,"requirement_id"?: string | null,"status"?: string,"storage_path"?: string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
+                    "access_class"?: string,"activity_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type"?: string,"file_name"?: string,"file_size"?: number,"id"?: string,"mime_type"?: string,"project_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"status"?: string,"storage_path"?: string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "documents_activity_id_fkey"
+      columns: ["activity_id"]
+isOneToOne: false
+      referencedRelation: "activities"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "documents_created_by_fkey"
       columns: ["created_by"]
 isOneToOne: false
@@ -156,6 +282,24 @@ isOneToOne: false
       columns: ["project_id"]
 isOneToOne: false
       referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_quotation_id_fkey"
+      columns: ["quotation_id"]
+isOneToOne: false
+      referencedRelation: "quotation_technical_lines"
+      referencedColumns: ["quotation_id"]
+    },{
+      foreignKeyName: "documents_quotation_id_fkey"
+      columns: ["quotation_id"]
+isOneToOne: false
+      referencedRelation: "quotation_totals"
+      referencedColumns: ["quotation_id"]
+    },{
+      foreignKeyName: "documents_quotation_id_fkey"
+      columns: ["quotation_id"]
+isOneToOne: false
+      referencedRelation: "quotations"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "documents_requirement_id_fkey"
@@ -303,6 +447,106 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"quotation_items": {
+                  Row: {
+                    "category_id": string,"created_at": string,"created_by": string | null,"description": string,"discount_amount": number,"id": string,"line_no": number,"line_total": number | null,"product_id": string | null,"quantity": number,"quotation_id": string,"requirement_item_id": string | null,"specifications": string | null,"unit_id": string,"unit_price": number,"updated_at": string | null,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id": string,"created_at"?: string,"created_by"?: string | null,"description": string,"discount_amount"?: number,"id"?: string,"line_no": number,"line_total"?: never,"product_id"?: string | null,"quantity": number,"quotation_id": string,"requirement_item_id"?: string | null,"specifications"?: string | null,"unit_id": string,"unit_price": number,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "category_id"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string,"discount_amount"?: number,"id"?: string,"line_no"?: number,"line_total"?: never,"product_id"?: string | null,"quantity"?: number,"quotation_id"?: string,"requirement_item_id"?: string | null,"specifications"?: string | null,"unit_id"?: string,"unit_price"?: number,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quotation_items_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotation_items_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotation_items_quotation_id_fkey"
+      columns: ["quotation_id"]
+isOneToOne: false
+      referencedRelation: "quotation_technical_lines"
+      referencedColumns: ["quotation_id"]
+    },{
+      foreignKeyName: "quotation_items_quotation_id_fkey"
+      columns: ["quotation_id"]
+isOneToOne: false
+      referencedRelation: "quotation_totals"
+      referencedColumns: ["quotation_id"]
+    },{
+      foreignKeyName: "quotation_items_quotation_id_fkey"
+      columns: ["quotation_id"]
+isOneToOne: false
+      referencedRelation: "quotations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotation_items_requirement_item_id_fkey"
+      columns: ["requirement_item_id"]
+isOneToOne: false
+      referencedRelation: "requirement_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotation_items_unit_id_fkey"
+      columns: ["unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quotations": {
+                  Row: {
+                    "commercial_notes": string | null,"created_at": string,"created_by": string | null,"currency_code": string,"delivery_lead_time": string | null,"discount_amount": number,"id": string,"incoterm": string | null,"incoterm_place": string | null,"lead_time_days": number | null,"other_costs": number,"payment_terms": string | null,"quotation_date": string,"requirement_id": string,"revision_number": number,"rfq_id": string | null,"shipping_amount": number,"stated_total_amount": number | null,"status": string,"supersedes_quotation_id": string | null,"tax_amount": number,"updated_at": string | null,"updated_by": string | null,"valid_until": string | null,"vendor_id": string,"vendor_quotation_number": string | null,"vendor_sales_reference": string | null,"warranty_terms": string | null,"withdraw_reason": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "commercial_notes"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"delivery_lead_time"?: string | null,"discount_amount"?: number,"id"?: string,"incoterm"?: string | null,"incoterm_place"?: string | null,"lead_time_days"?: number | null,"other_costs"?: number,"payment_terms"?: string | null,"quotation_date": string,"requirement_id": string,"revision_number"?: number,"rfq_id"?: string | null,"shipping_amount"?: number,"stated_total_amount"?: number | null,"status"?: string,"supersedes_quotation_id"?: string | null,"tax_amount"?: number,"updated_at"?: string | null,"updated_by"?: string | null,"valid_until"?: string | null,"vendor_id": string,"vendor_quotation_number"?: string | null,"vendor_sales_reference"?: string | null,"warranty_terms"?: string | null,"withdraw_reason"?: string | null
+                  }
+                  Update: {
+                    "commercial_notes"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"delivery_lead_time"?: string | null,"discount_amount"?: number,"id"?: string,"incoterm"?: string | null,"incoterm_place"?: string | null,"lead_time_days"?: number | null,"other_costs"?: number,"payment_terms"?: string | null,"quotation_date"?: string,"requirement_id"?: string,"revision_number"?: number,"rfq_id"?: string | null,"shipping_amount"?: number,"stated_total_amount"?: number | null,"status"?: string,"supersedes_quotation_id"?: string | null,"tax_amount"?: number,"updated_at"?: string | null,"updated_by"?: string | null,"valid_until"?: string | null,"vendor_id"?: string,"vendor_quotation_number"?: string | null,"vendor_sales_reference"?: string | null,"warranty_terms"?: string | null,"withdraw_reason"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quotations_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "quotations_requirement_id_fkey"
+      columns: ["requirement_id"]
+isOneToOne: false
+      referencedRelation: "requirements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotations_rfq_id_requirement_id_vendor_id_fkey"
+      columns: ["rfq_id","requirement_id","vendor_id"]
+isOneToOne: false
+      referencedRelation: "rfqs"
+      referencedColumns: ["id","requirement_id","vendor_id"]
+    },{
+      foreignKeyName: "quotations_supersedes_quotation_id_requirement_id_vendor_i_fkey"
+      columns: ["supersedes_quotation_id","requirement_id","vendor_id"]
+isOneToOne: false
+      referencedRelation: "quotations"
+      referencedColumns: ["id","requirement_id","vendor_id"]
+    },{
+      foreignKeyName: "quotations_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"requirement_items": {
                   Row: {
                     "cancel_reason": string | null,"category_id": string,"created_at": string,"created_by": string | null,"description": string,"id": string,"is_cancelled": boolean,"line_no": number,"preferred_brand": string | null,"preferred_model": string | null,"product_id": string | null,"quantity": number,"required_by_date": string | null,"requirement_id": string,"specifications": string | null,"unit_id": string,"updated_at": string | null,"updated_by": string | null
@@ -379,6 +623,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"rfqs": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"notes": string | null,"requirement_id": string,"response_due_at": string | null,"rfq_number": string | null,"sent_at": string | null,"status": string,"updated_at": string | null,"updated_by": string | null,"vendor_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"notes"?: string | null,"requirement_id": string,"response_due_at"?: string | null,"rfq_number"?: string | null,"sent_at"?: string | null,"status"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"notes"?: string | null,"requirement_id"?: string,"response_due_at"?: string | null,"rfq_number"?: string | null,"sent_at"?: string | null,"status"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rfqs_requirement_id_fkey"
+      columns: ["requirement_id"]
+isOneToOne: false
+      referencedRelation: "requirements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "rfqs_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"roles": {
                   Row: {
                     "code": string,"description": string | null,"name": string,"sort_order": number
@@ -392,6 +662,44 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"technical_reviews": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"decided_at": string | null,"department": string,"id": string,"quotation_id": string | null,"required_changes": string | null,"requirement_id": string,"reviewer_id": string | null,"specification_gaps": string | null,"status": string,"technical_notes": string | null,"updated_at": string | null,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"department": string,"id"?: string,"quotation_id"?: string | null,"required_changes"?: string | null,"requirement_id": string,"reviewer_id"?: string | null,"specification_gaps"?: string | null,"status"?: string,"technical_notes"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"department"?: string,"id"?: string,"quotation_id"?: string | null,"required_changes"?: string | null,"requirement_id"?: string,"reviewer_id"?: string | null,"specification_gaps"?: string | null,"status"?: string,"technical_notes"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "technical_reviews_quotation_id_requirement_id_fkey"
+      columns: ["quotation_id","requirement_id"]
+isOneToOne: false
+      referencedRelation: "quotation_technical_lines"
+      referencedColumns: ["quotation_id","requirement_id"]
+    },{
+      foreignKeyName: "technical_reviews_quotation_id_requirement_id_fkey"
+      columns: ["quotation_id","requirement_id"]
+isOneToOne: false
+      referencedRelation: "quotations"
+      referencedColumns: ["id","requirement_id"]
+    },{
+      foreignKeyName: "technical_reviews_requirement_id_fkey"
+      columns: ["requirement_id"]
+isOneToOne: false
+      referencedRelation: "requirements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "technical_reviews_reviewer_id_fkey"
+      columns: ["reviewer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"units": {
                   Row: {
@@ -528,7 +836,41 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "quotation_technical_lines": {
+                  Row: {
+                    "description": string,"line_no": number,"product_name": string | null,"quantity": number,"quotation_id": string,"quotation_status": string,"requirement_id": string,"requirement_item_id": string | null,"revision_number": number,"specifications": string | null,"unit_code": string,"vendor_name": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "quotation_items_requirement_item_id_fkey"
+      columns: ["requirement_item_id"]
+isOneToOne: false
+      referencedRelation: "requirement_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotations_requirement_id_fkey"
+      columns: ["requirement_id"]
+isOneToOne: false
+      referencedRelation: "requirements"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quotation_totals": {
+                  Row: {
+                    "currency_code": string,"is_expired": boolean | null,"line_count": number | null,"quotation_id": string,"stated_total_amount": number | null,"subtotal": number | null,"total": number | null,"total_mismatch": boolean | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "quotations_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    }
+                  ]
+                }
           }
           Functions: {
             "accept_requirement":
@@ -548,6 +890,12 @@ isOneToOne: false
               "document_id": string,"storage_path": string
             }[]
                            },
+"create_quotation_revision":
+{ Args: { "p_id": string }; Returns: string
+                           },
+"decide_technical_review":
+{ Args: { "p_decision": string,"p_id": string,"p_required_changes"?: string,"p_specification_gaps"?: string,"p_technical_notes"?: string }; Returns: undefined
+                           },
 "find_similar_vendors":
 { Args: { "p_name": string }; Returns: {
               "id": string,"name": string,"score": number,"vendor_code": string
@@ -556,10 +904,25 @@ isOneToOne: false
 "reject_requirement":
 { Args: { "p_comment": string,"p_id": string }; Returns: undefined
                            },
+"request_technical_review":
+{ Args: { "p_department": string,"p_quotation_id"?: string,"p_requirement_id": string }; Returns: string
+                           },
+"send_rfq":
+{ Args: { "p_id": string }; Returns: string
+                           },
+"set_action_item_status":
+{ Args: { "p_id": string,"p_notes"?: string,"p_status": string }; Returns: undefined
+                           },
+"set_rfq_outcome":
+{ Args: { "p_id": string,"p_status": string }; Returns: undefined
+                           },
 "submit_requirement":
 { Args: { "p_id": string }; Returns: string
                            },
 "withdraw_document":
+{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
+                           },
+"withdraw_quotation":
 { Args: { "p_id": string,"p_reason": string }; Returns: undefined
                            }
           }

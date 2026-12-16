@@ -251,6 +251,27 @@ How it works, where the plan left it open:
 - pgTAP: revision chain uniqueness, the composite foreign key between RFQ and quotation, the tracking view column list, the review department/role check, and decided-review immutability.
 - E2E: three quotations plus an R&D review.
 
+### Status (16 Dec 2026)
+
+Built and tested locally: every database and UI task above. Migration `20261216000300_sourcing_quotations_reviews.sql`; 36 pgTAP tests in `030_sourcing.test.sql`; 3 E2E tests in `sourcing.spec.ts` (three quotations in two currencies with a revision and the comparison; an R&D review where no price reaches the page; an action item from an activity closed by its assignee).
+
+How it works, where the plan left it open:
+
+- RFQs and quotations can be added only once Procurement has accepted the requirement (status in progress). A quotation recorded against a sent RFQ marks the RFQ responded.
+- Quotation entry starts from the requirement's items: tick what the vendor quoted and type the prices. Extra or alternative lines are added on the quotation afterwards.
+- Lines of a superseded or withdrawn quotation cannot change (trigger). "Create revision" copies the active one; withdrawing needs a reason (new column `withdraw_reason`).
+- Reviews: Procurement requests one per department in the requirement's policy, for all quotations or one. The department decides; "accepted with changes" and "rejected" need the required changes. A decided review cannot change; a re-review is a new request. There is no separate "in review" status.
+- Reviewers read `quotation_technical_lines` (owned by the role `app_tracking`, created by the migration) and the technical documents on quotations. They cannot read quotations, lines or totals.
+- The comparison shows active revisions per requirement item in each quotation's own currency, with unmatched items ("Not quoted"), extra lines, charges, terms and review status. It highlights nothing and chooses nothing; the choice is made on the purchase request (M4).
+- Activities link optionally to a project, vendor or requirement (the PO link comes with POs in M5). Participants are staff, vendor contacts or outside people. Action items notify their assignee; Home lists the reviews and action items waiting for the user.
+- Card titles are now real headings (accessibility).
+
+| Not yet | Why |
+|---|---|
+| `activities.purchase_order_id`, `action_items.purchase_order_id` | POs arrive in M5 |
+| Line edits locked once a PR references the quotation | PRs arrive in M4; today lines lock when the quotation is no longer active |
+| Overdue action item notifications | Needs `generate_due_notifications()` and `pg_cron` (M7) |
+
 ## Milestone 4 — Purchase request and approval
 
 **Decisions:** answered. Every PR needs one approval from the fixed approver; the vice approver covers absence; no self-approval. Approval is signed on paper and recorded by Procurement (Q-13).

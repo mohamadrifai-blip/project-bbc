@@ -9,10 +9,12 @@ import { hasAnyRole, UPLOAD_CLASS_ROLES } from "@/lib/auth/permissions";
 import { formatDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
-const COLUMN: Record<ParentType, "vendor_id" | "project_id" | "requirement_id"> = {
+const COLUMN: Record<ParentType, "vendor_id" | "project_id" | "requirement_id" | "quotation_id" | "activity_id"> = {
   vendor: "vendor_id",
   project: "project_id",
   requirement: "requirement_id",
+  quotation: "quotation_id",
+  activity: "activity_id",
 };
 
 function size(bytes: number) {

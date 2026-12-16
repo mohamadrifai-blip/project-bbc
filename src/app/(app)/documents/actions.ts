@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/auth/current-user";
 import { fail, type ActionResult } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 
-export type ParentType = "vendor" | "project" | "requirement";
+export type ParentType = "vendor" | "project" | "requirement" | "quotation" | "activity";
 
 const MAX_BYTES = 25 * 1024 * 1024;
 

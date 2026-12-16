@@ -50,3 +50,49 @@ export const TRACKING_TYPES = [
 export const toOptions = (map: StatusMap) => Object.entries(map).map(([value, s]) => ({ value, label: s.label }));
 export const labelOf = (list: { value: string; label: string }[], value: string | null) =>
   list.find((o) => o.value === value)?.label ?? value ?? "—";
+
+export const RFQ_STATUS: StatusMap = {
+  draft: { label: "Draft", tone: "neutral" },
+  sent: { label: "Sent", tone: "info" },
+  responded: { label: "Responded", tone: "success" },
+  declined: { label: "Declined", tone: "warning" },
+  no_response: { label: "No response", tone: "warning" },
+  cancelled: { label: "Cancelled", tone: "danger" },
+};
+
+export const QUOTATION_STATUS: StatusMap = {
+  active: { label: "Active", tone: "success" },
+  superseded: { label: "Superseded", tone: "neutral" },
+  withdrawn: { label: "Withdrawn", tone: "danger" },
+};
+
+export const REVIEW_STATUS: StatusMap = {
+  pending: { label: "Waiting for review", tone: "info" },
+  accepted: { label: "Accepted", tone: "success" },
+  accepted_with_changes: { label: "Accepted with changes", tone: "warning" },
+  rejected: { label: "Rejected", tone: "danger" },
+};
+
+export const ACTION_STATUS: StatusMap = {
+  open: { label: "Open", tone: "info" },
+  in_progress: { label: "In progress", tone: "info" },
+  done: { label: "Done", tone: "success" },
+  cancelled: { label: "Cancelled", tone: "neutral" },
+};
+
+export const DEPARTMENTS = [
+  { value: "rnd", label: "R&D" },
+  { value: "developer", label: "Developer" },
+];
+
+export const ACTIVITY_TYPES = [
+  { value: "meeting", label: "Meeting" },
+  { value: "call", label: "Call" },
+  { value: "email", label: "Email" },
+  { value: "site_visit", label: "Site visit" },
+  { value: "vendor_visit", label: "Vendor visit" },
+  { value: "note", label: "Note" },
+  { value: "other", label: "Other" },
+];
+
+export const INCOTERMS = ["EXW", "FCA", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"].map((v) => ({ value: v, label: v }));

@@ -1,0 +1,131 @@
+import Link from "next/link";
+import { ActionForm } from "@/components/action-form";
+import { Code } from "@/components/code";
+import { Field, SelectField } from "@/components/form-fields";
+import { Status } from "@/components/status";
+import { StatusBadge } from "@/components/status-badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatDate, formatMoney } from "@/lib/format";
+import { QUOTATION_STATUS, RFQ_STATUS } from "@/lib/status";
+import { createClient } from "@/lib/supabase/server";
+import { addRfq, deleteDraftRfq, sendRfq, setRfqOutcome } from "../sourcing-actions";
+
+/** RFQs and quotations of one requirement. Commercial roles only (matrix rows 8–9). */
+export async function SourcingPanel({ requirementId, canSource }: { requirementId: string; canSource: boolean }) {
+  const supabase = await createClient();
+  const [{ data: rfqs }, { data: quotations }, { data: vendors }] = await Promise.all([
+    supabase.from("rfqs").select("id, rfq_number, status, sent_at, response_due_at, vendor_id, vendors(name)").eq("requirement_id", requirementId).order("created_at"),
+    supabase
+      .from("quotations")
+      .select("id, revision_number, status, quotation_date, valid_until, currency_code, lead_time_days, vendors(name)")
+      .eq("requirement_id", requirementId)
+      .order("created_at"),
+    canSource ? supabase.from("vendors").select("id, name, vendor_code").eq("status", "active").order("name") : Promise.resolve({ data: [] }),
+  ]);
+  const { data: totals } = await supabase
+    .from("quotation_totals")
+    .select("quotation_id, total, is_expired, total_mismatch")
+    .in("quotation_id", (quotations ?? []).map((q) => q.id));
+  const totalOf = new Map((totals ?? []).map((t) => [t.quotation_id, t]));
+  const active = (quotations ?? []).filter((q) => q.status === "active");
+  const older = (quotations ?? []).filter((q) => q.status !== "active");
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between gap-2">
+        <CardTitle>Quotations</CardTitle>
+        <div className="flex gap-2">
+          {active.length > 0 && <Button asChild variant="outline" size="sm"><Link href={`/requirements/${requirementId}/compare`}>Compare</Link></Button>}
+          {canSource && <Button asChild size="sm"><Link href={`/requirements/${requirementId}/quotations/new`}>Record quotation</Link></Button>}
+        </div>
+      </CardHeader>
+      <CardContent className="grid gap-6">
+        <div className="overflow-x-auto rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Vendor</TableHead>
+                <TableHead>Rev.</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Valid until</TableHead>
+                <TableHead className="text-right">Lead time</TableHead>
+                <TableHead className="text-right">Total</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {(quotations ?? []).length === 0 && (
+                <TableRow><TableCell colSpan={7} className="text-muted-foreground">No quotations yet. A single quotation is allowed; an RFQ is optional.</TableCell></TableRow>
+              )}
+              {[...active, ...older].map((q) => {
+                const t = totalOf.get(q.id);
+                return (
+                  <TableRow key={q.id} className={q.status === "active" ? undefined : "text-muted-foreground"}>
+                    <TableCell><Link href={`/quotations/${q.id}`} className="font-medium text-primary hover:underline">{q.vendors?.name}</Link></TableCell>
+                    <TableCell className="tabular">{q.revision_number}</TableCell>
+                    <TableCell className="tabular">{formatDate(q.quotation_date)}</TableCell>
+                    <TableCell className="tabular">
+                      {formatDate(q.valid_until)} {t?.is_expired && q.status === "active" && <StatusBadge tone="warning">Expired</StatusBadge>}
+                    </TableCell>
+                    <TableCell className="tabular text-right">{q.lead_time_days === null ? "—" : `${q.lead_time_days} d`}</TableCell>
+                    <TableCell className="tabular text-right">
+                      {formatMoney(t?.total, q.currency_code)}
+                      {t?.total_mismatch && <span className="block text-xs text-tone-warning-fg">Differs from printed total</span>}
+                    </TableCell>
+                    <TableCell><Status map={QUOTATION_STATUS} value={q.status} /></TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+
+        <section className="grid gap-3">
+          <h3 className="text-sm font-semibold">Requests for quotation</h3>
+          {(rfqs ?? []).length === 0 && <p className="text-sm text-muted-foreground">None. RFQs are optional; use them to track who was asked.</p>}
+          <ul className="divide-y rounded-md border text-sm empty:hidden">
+            {(rfqs ?? []).map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                <div>
+                  <span className="font-medium">{r.vendors?.name}</span>{" "}
+                  {r.rfq_number && <Code>{r.rfq_number}</Code>}
+                  <span className="block text-xs text-muted-foreground">
+                    {r.sent_at ? `Sent ${formatDate(r.sent_at)}` : "Not sent"}{r.response_due_at && ` · reply by ${formatDate(r.response_due_at)}`}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1">
+                  <Status map={RFQ_STATUS} value={r.status} />
+                  {canSource && r.status === "draft" && (
+                    <>
+                      <form action={sendRfq.bind(null, requirementId, r.id)}><Button type="submit" variant="ghost" size="sm">Mark sent</Button></form>
+                      <form action={deleteDraftRfq.bind(null, requirementId, r.id)}><Button type="submit" variant="ghost" size="sm">Delete</Button></form>
+                    </>
+                  )}
+                  {canSource && r.status === "sent" && (
+                    <>
+                      <Link href={`/requirements/${requirementId}/quotations/new?vendor=${r.vendor_id}`} className="px-2 text-sm text-primary hover:underline">Record reply</Link>
+                      <form action={setRfqOutcome.bind(null, requirementId, r.id, "declined")}><Button type="submit" variant="ghost" size="sm">Declined</Button></form>
+                      <form action={setRfqOutcome.bind(null, requirementId, r.id, "no_response")}><Button type="submit" variant="ghost" size="sm">No response</Button></form>
+                    </>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {canSource && (
+            <details className="rounded-md border px-4 py-3">
+              <summary className="cursor-pointer text-sm font-medium">Add an RFQ</summary>
+              <ActionForm action={addRfq.bind(null, requirementId)} submitLabel="Add RFQ" resetOnSuccess className="mt-4 grid gap-4 sm:grid-cols-3">
+                <SelectField label="Vendor" name="vendor_id" id="rfq-vendor" options={(vendors ?? []).map((v) => ({ value: v.id, label: `${v.name} (${v.vendor_code})` }))} placeholder="Choose" required />
+                <Field label="Reply by" name="response_due_at" type="date" />
+                <Field label="Notes" name="notes" id="rfq-notes" />
+              </ActionForm>
+            </details>
+          )}
+        </section>
+      </CardContent>
+    </Card>
+  );
+}

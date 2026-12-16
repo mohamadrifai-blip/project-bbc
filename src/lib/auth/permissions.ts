@@ -33,6 +33,8 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/requirements", label: "Requirements", roles: ROLES },
       { href: "/projects", label: "Projects", roles: ROLES },
+      { href: "/activities", label: "Activities", roles: ROLES },
+      { href: "/action-items", label: "Action items", roles: ROLES },
     ],
   },
   {
