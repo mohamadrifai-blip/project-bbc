@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "action_items": {
                   Row: {
-                    "activity_id": string | null,"assigned_to": string,"completed_at": string | null,"completion_notes": string | null,"created_at": string,"created_by": string,"description": string | null,"due_date": string | null,"id": string,"priority": string,"project_id": string | null,"requirement_id": string | null,"status": string,"title": string,"updated_at": string | null,"updated_by": string | null,"vendor_id": string | null
+                    "activity_id": string | null,"assigned_to": string,"completed_at": string | null,"completion_notes": string | null,"created_at": string,"created_by": string,"description": string | null,"due_date": string | null,"id": string,"priority": string,"project_id": string | null,"purchase_order_id": string | null,"requirement_id": string | null,"status": string,"title": string,"updated_at": string | null,"updated_by": string | null,"vendor_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "activity_id"?: string | null,"assigned_to": string,"completed_at"?: string | null,"completion_notes"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"due_date"?: string | null,"id"?: string,"priority"?: string,"project_id"?: string | null,"requirement_id"?: string | null,"status"?: string,"title": string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string | null
+                    "activity_id"?: string | null,"assigned_to": string,"completed_at"?: string | null,"completion_notes"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"due_date"?: string | null,"id"?: string,"priority"?: string,"project_id"?: string | null,"purchase_order_id"?: string | null,"requirement_id"?: string | null,"status"?: string,"title": string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string | null
                   }
                   Update: {
-                    "activity_id"?: string | null,"assigned_to"?: string,"completed_at"?: string | null,"completion_notes"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"due_date"?: string | null,"id"?: string,"priority"?: string,"project_id"?: string | null,"requirement_id"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string | null
+                    "activity_id"?: string | null,"assigned_to"?: string,"completed_at"?: string | null,"completion_notes"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"due_date"?: string | null,"id"?: string,"priority"?: string,"project_id"?: string | null,"purchase_order_id"?: string | null,"requirement_id"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -60,6 +60,30 @@ isOneToOne: false
       referencedRelation: "projects"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "action_items_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "po_financial_summary"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "action_items_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "po_tracking"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "action_items_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "purchase_order_totals"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "action_items_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "purchase_orders"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "action_items_requirement_id_fkey"
       columns: ["requirement_id"]
 isOneToOne: false
@@ -75,14 +99,14 @@ isOneToOne: false
                   ]
                 },"activities": {
                   Row: {
-                    "activity_type": string,"agenda": string | null,"created_at": string,"created_by": string,"decisions": string | null,"id": string,"notes": string | null,"occurred_at": string,"project_id": string | null,"requirement_id": string | null,"title": string,"updated_at": string | null,"updated_by": string | null,"vendor_id": string | null,"visibility": string
+                    "activity_type": string,"agenda": string | null,"created_at": string,"created_by": string,"decisions": string | null,"id": string,"notes": string | null,"occurred_at": string,"project_id": string | null,"purchase_order_id": string | null,"requirement_id": string | null,"title": string,"updated_at": string | null,"updated_by": string | null,"vendor_id": string | null,"visibility": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "activity_type": string,"agenda"?: string | null,"created_at"?: string,"created_by"?: string,"decisions"?: string | null,"id"?: string,"notes"?: string | null,"occurred_at": string,"project_id"?: string | null,"requirement_id"?: string | null,"title": string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string | null,"visibility"?: string
+                    "activity_type": string,"agenda"?: string | null,"created_at"?: string,"created_by"?: string,"decisions"?: string | null,"id"?: string,"notes"?: string | null,"occurred_at": string,"project_id"?: string | null,"purchase_order_id"?: string | null,"requirement_id"?: string | null,"title": string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string | null,"visibility"?: string
                   }
                   Update: {
-                    "activity_type"?: string,"agenda"?: string | null,"created_at"?: string,"created_by"?: string,"decisions"?: string | null,"id"?: string,"notes"?: string | null,"occurred_at"?: string,"project_id"?: string | null,"requirement_id"?: string | null,"title"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string | null,"visibility"?: string
+                    "activity_type"?: string,"agenda"?: string | null,"created_at"?: string,"created_by"?: string,"decisions"?: string | null,"id"?: string,"notes"?: string | null,"occurred_at"?: string,"project_id"?: string | null,"purchase_order_id"?: string | null,"requirement_id"?: string | null,"title"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string | null,"visibility"?: string
                   }
                   Relationships: [
                     {
@@ -96,6 +120,30 @@ isOneToOne: false
       columns: ["project_id"]
 isOneToOne: false
       referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "activities_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "po_financial_summary"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "activities_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "po_tracking"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "activities_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "purchase_order_totals"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "activities_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "purchase_orders"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "activities_requirement_id_fkey"
@@ -305,14 +353,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "access_class": string,"activity_id": string | null,"created_at": string,"created_by": string | null,"document_date": string | null,"document_number": string | null,"document_type": string,"file_name": string,"file_size": number,"id": string,"mime_type": string,"project_id": string | null,"purchase_order_id": string | null,"purchase_request_id": string | null,"quotation_id": string | null,"requirement_id": string | null,"status": string,"storage_path": string,"supersedes_document_id": string | null,"vendor_id": string | null,"version": number,"withdraw_reason": string | null,"withdrawn_at": string | null,"withdrawn_by": string | null
+                    "access_class": string,"activity_id": string | null,"created_at": string,"created_by": string | null,"document_date": string | null,"document_number": string | null,"document_type": string,"file_name": string,"file_size": number,"id": string,"invoice_id": string | null,"mime_type": string,"payment_id": string | null,"project_id": string | null,"purchase_order_id": string | null,"purchase_request_id": string | null,"quotation_id": string | null,"requirement_id": string | null,"status": string,"storage_path": string,"supersedes_document_id": string | null,"vendor_id": string | null,"version": number,"withdraw_reason": string | null,"withdrawn_at": string | null,"withdrawn_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_class": string,"activity_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type": string,"file_name": string,"file_size": number,"id"?: string,"mime_type": string,"project_id"?: string | null,"purchase_order_id"?: string | null,"purchase_request_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"status"?: string,"storage_path": string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
+                    "access_class": string,"activity_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type": string,"file_name": string,"file_size": number,"id"?: string,"invoice_id"?: string | null,"mime_type": string,"payment_id"?: string | null,"project_id"?: string | null,"purchase_order_id"?: string | null,"purchase_request_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"status"?: string,"storage_path": string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
                   }
                   Update: {
-                    "access_class"?: string,"activity_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type"?: string,"file_name"?: string,"file_size"?: number,"id"?: string,"mime_type"?: string,"project_id"?: string | null,"purchase_order_id"?: string | null,"purchase_request_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"status"?: string,"storage_path"?: string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
+                    "access_class"?: string,"activity_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type"?: string,"file_name"?: string,"file_size"?: number,"id"?: string,"invoice_id"?: string | null,"mime_type"?: string,"payment_id"?: string | null,"project_id"?: string | null,"purchase_order_id"?: string | null,"purchase_request_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"status"?: string,"storage_path"?: string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -334,11 +382,47 @@ isOneToOne: false
       referencedRelation: "document_types"
       referencedColumns: ["code"]
     },{
+      foreignKeyName: "documents_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoice_balances"
+      referencedColumns: ["invoice_id"]
+    },{
+      foreignKeyName: "documents_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "documents_project_id_fkey"
       columns: ["project_id"]
 isOneToOne: false
       referencedRelation: "projects"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "po_financial_summary"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "documents_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "po_tracking"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "documents_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "purchase_order_totals"
+      referencedColumns: ["purchase_order_id"]
     },{
       foreignKeyName: "documents_purchase_order_id_fkey"
       columns: ["purchase_order_id"]
@@ -409,6 +493,50 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"invoices": {
+                  Row: {
+                    "company_id": string,"created_at": string,"created_by": string,"currency_code": string,"down_payment_deducted": number,"due_date": string | null,"id": string,"invoice_date": string,"invoice_type": string,"notes": string | null,"other_charges": number,"payable_amount": number | null,"purchase_order_id": string,"status": string,"status_reason": string | null,"subtotal": number,"tax_amount": number,"total_amount": number,"updated_at": string | null,"updated_by": string | null,"vendor_id": string,"vendor_invoice_number": string,"withholding_tax_amount": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"created_by"?: string,"currency_code": string,"down_payment_deducted"?: number,"due_date"?: string | null,"id"?: string,"invoice_date": string,"invoice_type"?: string,"notes"?: string | null,"other_charges"?: number,"payable_amount"?: never,"purchase_order_id": string,"status"?: string,"status_reason"?: string | null,"subtotal": number,"tax_amount"?: number,"total_amount": number,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id": string,"vendor_invoice_number": string,"withholding_tax_amount"?: number
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"created_by"?: string,"currency_code"?: string,"down_payment_deducted"?: number,"due_date"?: string | null,"id"?: string,"invoice_date"?: string,"invoice_type"?: string,"notes"?: string | null,"other_charges"?: number,"payable_amount"?: never,"purchase_order_id"?: string,"status"?: string,"status_reason"?: string | null,"subtotal"?: number,"tax_amount"?: number,"total_amount"?: number,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string,"vendor_invoice_number"?: string,"withholding_tax_amount"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invoices_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "invoices_purchase_order_id_vendor_id_currency_code_company_fkey"
+      columns: ["purchase_order_id","vendor_id","currency_code","company_id"]
+isOneToOne: false
+      referencedRelation: "purchase_orders"
+      referencedColumns: ["id","vendor_id","currency_code","company_id"]
+    },{
+      foreignKeyName: "invoices_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"notifications": {
                   Row: {
                     "body": string | null,"created_at": string,"dedupe_key": string | null,"id": string,"link_path": string | null,"read_at": string | null,"title": string,"type": string,"user_id": string
@@ -424,6 +552,50 @@ isOneToOne: false
                     {
       foreignKeyName: "notifications_user_id_fkey"
       columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payments": {
+                  Row: {
+                    "amount": number,"charge_bearer": string | null,"created_at": string,"created_by": string,"currency_code": string,"exchange_rate_date": string | null,"exchange_rate_to_base": number | null,"id": string,"invoice_id": string,"notes": string | null,"payer_company_id": string,"payment_date": string,"payment_method": string,"payment_reference": string | null,"remittance_info": string | null,"status": string,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"charge_bearer"?: string | null,"created_at"?: string,"created_by"?: string,"currency_code": string,"exchange_rate_date"?: string | null,"exchange_rate_to_base"?: number | null,"id"?: string,"invoice_id": string,"notes"?: string | null,"payer_company_id": string,"payment_date": string,"payment_method": string,"payment_reference"?: string | null,"remittance_info"?: string | null,"status"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Update: {
+                    "amount"?: number,"charge_bearer"?: string | null,"created_at"?: string,"created_by"?: string,"currency_code"?: string,"exchange_rate_date"?: string | null,"exchange_rate_to_base"?: number | null,"id"?: string,"invoice_id"?: string,"notes"?: string | null,"payer_company_id"?: string,"payment_date"?: string,"payment_method"?: string,"payment_reference"?: string | null,"remittance_info"?: string | null,"status"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_invoice_id_currency_code_fkey"
+      columns: ["invoice_id","currency_code"]
+isOneToOne: false
+      referencedRelation: "invoice_balances"
+      referencedColumns: ["invoice_id","currency_code"]
+    },{
+      foreignKeyName: "payments_invoice_id_currency_code_fkey"
+      columns: ["invoice_id","currency_code"]
+isOneToOne: false
+      referencedRelation: "invoices"
+      referencedColumns: ["id","currency_code"]
+    },{
+      foreignKeyName: "payments_payer_company_id_fkey"
+      columns: ["payer_company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_voided_by_fkey"
+      columns: ["voided_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -545,6 +717,24 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "products"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "purchase_order_items_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "po_financial_summary"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "purchase_order_items_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "po_tracking"
+      referencedColumns: ["purchase_order_id"]
+    },{
+      foreignKeyName: "purchase_order_items_purchase_order_id_fkey"
+      columns: ["purchase_order_id"]
+isOneToOne: false
+      referencedRelation: "purchase_order_totals"
+      referencedColumns: ["purchase_order_id"]
     },{
       foreignKeyName: "purchase_order_items_purchase_order_id_fkey"
       columns: ["purchase_order_id"]
@@ -1116,7 +1306,75 @@ isOneToOne: false
                 }
           }
           Views: {
-            "purchase_request_totals": {
+            "invoice_balances": {
+                  Row: {
+                    "currency_code": string,"invoice_id": string,"is_overdue": boolean | null,"outstanding_amount": number | null,"paid_amount": number | null,"payable_amount": number | null,"payment_state": string | null,"purchase_order_id": string,"status": string,"vendor_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "invoices_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "invoices_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"po_financial_summary": {
+                  Row: {
+                    "currency_code": string,"invoice_count": number | null,"invoiced_net": number | null,"not_invoiced": number | null,"outstanding": number | null,"paid": number | null,"purchase_order_id": string,"total": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "purchase_orders_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    }
+                  ]
+                },"po_tracking": {
+                  Row: {
+                    "description": string,"expected_delivery_date": string | null,"issued_at": string | null,"line_no": number,"po_date": string,"po_number": string,"project_code": string | null,"project_id": string | null,"project_name": string | null,"purchase_order_id": string,"purchase_order_item_id": string,"quantity_ordered": number,"requirement_code": string | null,"requirement_id": string | null,"requirement_title": string | null,"status": string,"tracking_type": string,"unit_code": string,"vendor_name": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "purchase_requests_requirement_id_fkey"
+      columns: ["requirement_id"]
+isOneToOne: false
+      referencedRelation: "requirements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "requirements_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"purchase_order_totals": {
+                  Row: {
+                    "currency_code": string,"line_count": number | null,"purchase_order_id": string,"subtotal": number | null,"total": number | null,"total_base": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "purchase_orders_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    }
+                  ]
+                },"purchase_request_totals": {
                   Row: {
                     "currency_code": string,"line_count": number | null,"purchase_request_id": string,"subtotal": number | null,"total": number | null
                   }
@@ -1170,11 +1428,20 @@ isOneToOne: false
             "accept_requirement":
 { Args: { "p_id": string,"p_owner_id"?: string,"p_review_policy": string }; Returns: undefined
                            },
+"cancel_invoice":
+{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
+                           },
+"cancel_purchase_order":
+{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
+                           },
 "cancel_purchase_request":
 { Args: { "p_id": string,"p_reason": string }; Returns: undefined
                            },
 "cancel_requirement":
 { Args: { "p_comment": string,"p_id": string }; Returns: undefined
+                           },
+"close_purchase_order":
+{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
                            },
 "complete_requirement":
 { Args: { "p_id": string }; Returns: undefined
@@ -1203,6 +1470,12 @@ isOneToOne: false
                            },
 "recall_purchase_request":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"record_invoice":
+{ Args: { "p_down_payment_deducted": number,"p_due_date": string,"p_invoice_date": string,"p_invoice_type": string,"p_notes": string,"p_other_charges": number,"p_purchase_order_id": string,"p_subtotal": number,"p_tax_amount": number,"p_total_amount": number,"p_vendor_invoice_number": string,"p_withholding_tax_amount": number }; Returns: string
+                           },
+"record_payment":
+{ Args: { "p_amount": number,"p_charge_bearer": string,"p_exchange_rate_date": string,"p_exchange_rate_to_base": number,"p_invoice_id": string,"p_notes": string,"p_payer_company_id": string,"p_payment_date": string,"p_payment_method": string,"p_payment_reference": string,"p_remittance_info": string }; Returns: string
                            },
 "record_rejection":
 { Args: { "p_approver_id": string,"p_comment": string,"p_decided_on": string,"p_pr_id": string }; Returns: undefined
@@ -1236,6 +1509,9 @@ isOneToOne: false
                            },
 "submit_requirement":
 { Args: { "p_id": string }; Returns: string
+                           },
+"void_payment":
+{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
                            },
 "withdraw_document":
 { Args: { "p_id": string,"p_reason": string }; Returns: undefined

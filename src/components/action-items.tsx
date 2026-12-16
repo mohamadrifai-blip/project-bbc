@@ -77,7 +77,7 @@ export function NewActionItem({
   backTo,
   people,
 }: {
-  links: { activity_id?: string; project_id?: string; vendor_id?: string; requirement_id?: string };
+  links: { activity_id?: string; project_id?: string; vendor_id?: string; requirement_id?: string; purchase_order_id?: string };
   backTo: string;
   people: Option[];
 }) {

@@ -341,6 +341,36 @@ How it works, where the plan left it open:
 - Integration: a non-commercial role cannot read invoices or payments.
 - E2E: PO → invoice → two partial payments → paid.
 
+### Status (16 Dec 2026)
+
+Built and tested locally: every database and UI task above. Migration `20261216000500_po_invoices_payments.sql`; 44 pgTAP tests in `050_po_invoices_payments.test.sql`; 2 integration tests in `tests/integration/finance.test.ts` (run only against the local Supabase); 1 E2E test in `finance.spec.ts`.
+
+How it works, where the plan left it open:
+
+- POs are created and issued by **Record signed PO** (M4), so there is no separate issue step for new POs. After issue, Procurement fills in the vendor reference, expected delivery, ship via/to, notes and the optional commitment rate (D-14). Amounts and lines cannot change. **Close** (short-close, D-41) and **Cancel** need a reason. Cancel is refused while the PO has invoices; the receipt check is added with receipts in M6.
+- **Record invoice** on the PO: number, type (standard or down payment), dates, subtotal, VAT, other charges, the printed total (must add up), optional withholding tax (D-11), down payment deducted (D-10), and the PDF. The database refuses:
+  - a duplicate number from the same vendor, ignoring case (BR-29);
+  - a net invoiced amount over the PO total (D-13);
+  - deducting more down payment than was invoiced on the PO and not yet deducted.
+
+  A cancelled invoice frees its number, so the corrected one can be recorded.
+- **Record payment** on the invoice: amount (up to the outstanding, D-13), date (not in the future), method, paying company (defaults to the billed company), bank reference, remittance text, charge bearer, optional actual rate (D-14) and the proof. A proof can be attached later; a posted payment without one is flagged. Payments are never edited: **Void** with a reason. An invoice with posted payments cannot be cancelled; a down-payment invoice that a later invoice deducts cannot be cancelled first.
+- Every amount carries its currency; nothing is summed across currencies. `po_financial_summary` gives per PO: total, invoiced (net of down payments), not yet invoiced, paid and outstanding.
+- `po_tracking` (owned by `app_tracking`) gives Project, Shipping and Warehouse the PO header and lines with no prices, totals, rates or invoices. They see the same PO pages in tracking form, and POs on requirement and project pages.
+- Concurrency: `record_invoice` locks the PO row; `record_payment`, `void_payment` and `cancel_invoice` lock the invoice. The integration test sends two payments at once that together would overpay; exactly one is accepted.
+- Activities and action items can link to a PO (deferred from M3); the PO page lists its activities.
+- Nav: Purchase orders (commercial roles and Project, Shipping, Warehouse), Invoices and Payments (commercial roles). Home: payments due in 14 days or overdue (Procurement).
+- "Record payment" is a panel on the invoice page rather than a drawer; the app has no drawer component yet.
+
+| Not yet | Why |
+|---|---|
+| Forwarder invoices on shipments (`invoices.shipment_id`, D-40) | Shipments arrive in M6 |
+| Shipped, received and rejected quantities per PO line; PO fulfilment state | Receipts arrive in M6 |
+| Cancel PO also checks receipts | M6 |
+| Legacy PO import | M8 |
+| Payment-due notifications | Need `generate_due_notifications()` and `pg_cron` (M7) |
+| Spend views (committed, invoiced, paid) | Reports, M7 |
+
 ## Milestone 6 — Shipping, receiving, inventory, assets
 
 **Decisions:** answered. Open: Q-7 (who inspects), Q-9 (forwarder invoices).

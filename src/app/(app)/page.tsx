@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/page-header";
 import { ACTION_ITEM_SELECT, ActionItemsTable } from "@/components/action-items";
 import { Code } from "@/components/code";
 import { REQUIREMENT_ROW_SELECT, RequirementsTable } from "@/components/requirements-table";
-import { formatDateTime } from "@/lib/format";
+import { addDays, formatDate, formatDateTime, formatMoney, todayJakarta } from "@/lib/format";
 import { Status } from "@/components/status";
 import { DEPARTMENTS, labelOf, PR_STATUS } from "@/lib/status";
 import { Badge } from "@/components/ui/badge";
@@ -15,10 +15,10 @@ import { createClient } from "@/lib/supabase/server";
 // Placeholders until each module ships (IMPROVED_IA §3): what each role will see here.
 const PANELS: Record<Role, { title: string; body: string }> = {
   admin: { title: "Administration", body: "Invite users, assign roles and keep the company and master lists up to date." },
-  procurement: { title: "Procurement work", body: "Record quotations, request technical reviews and raise purchase requests. Invoices and payments arrive in Milestone 5." },
+  procurement: { title: "Procurement work", body: "Record quotations, request technical reviews, raise purchase requests, and record invoices and payments on each PO." },
   rnd: { title: "Technical reviews", body: "Reviews waiting for you are listed above. You see quoted lines and technical documents, never prices." },
   developer: { title: "Technical reviews", body: "Reviews waiting for you are listed above. You see quoted lines and technical documents, never prices." },
-  project: { title: "Projects", body: "Your projects and their requirements are under Projects. Purchase progress arrives with PO tracking in Milestone 5." },
+  project: { title: "Projects", body: "Your projects, their requirements and purchase orders are under Projects. Shipping and receiving progress arrives in Milestone 6." },
   shipping: { title: "Shipments", body: "Draft AWB data, shipments in transit and arrivals. Arrives in Milestone 6." },
   warehouse: { title: "Warehouse", body: "Arrivals to inspect, stock and issues. Arrives in Milestone 6." },
   approver: { title: "Management overview", body: "Submitted purchase requests are listed above, read-only: sign the paper PO and Procurement records it. Spend and reports arrive in Milestone 7." },
@@ -32,7 +32,8 @@ export default async function HomePage() {
   const panels = [...new Map(user.roles.map((r) => [PANELS[r].title, PANELS[r]])).values()];
   const isProcurement = user.roles.includes("procurement");
   const departments = user.roles.filter((r) => r === "rnd" || r === "developer");
-  const [{ data: awaiting }, { data: mine }, { data: reviews }, { data: actions }, { data: openPrs }] = await Promise.all([
+  const today = todayJakarta();
+  const [{ data: awaiting }, { data: mine }, { data: reviews }, { data: actions }, { data: openPrs }, { data: dueInvoices }] = await Promise.all([
     isProcurement
       ? supabase.from("requirements").select(REQUIREMENT_ROW_SELECT).eq("status", "submitted").order("submitted_at")
       : Promise.resolve({ data: null }),
@@ -65,7 +66,22 @@ export default async function HomePage() {
           .order("created_at")
           .limit(20)
       : Promise.resolve({ data: null }),
+    // IMPROVED_IA §4.1: invoices due in 14 days, and overdue (outstanding is checked below).
+    isProcurement
+      ? supabase
+          .from("invoices")
+          .select("id, vendor_invoice_number, due_date, currency_code, vendors(name)")
+          .eq("status", "recorded")
+          .lte("due_date", addDays(today, 14))
+          .order("due_date")
+          .limit(50)
+      : Promise.resolve({ data: null }),
   ]);
+  const { data: dueBalances } = dueInvoices?.length
+    ? await supabase.from("invoice_balances").select("invoice_id, outstanding_amount").in("invoice_id", dueInvoices.map((i) => i.id))
+    : { data: [] };
+  const owed = new Map((dueBalances ?? []).filter((b) => Number(b.outstanding_amount) > 0).map((b) => [b.invoice_id, b.outstanding_amount]));
+  const paymentsDue = (dueInvoices ?? []).filter((i) => owed.has(i.id));
 
   return (
     <>
@@ -124,6 +140,32 @@ export default async function HomePage() {
                     {p.pr_number ?? "Draft"} · {p.vendors?.name} <span className="text-muted-foreground">for <Code>{p.requirements?.requirement_code}</Code></span>
                   </Link>
                   <Status map={PR_STATUS} value={p.status} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+      {dueInvoices && (
+        <section className="mb-8 grid gap-3">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-base font-semibold">
+              Payments due in 14 days or overdue <span className="tabular text-muted-foreground">{paymentsDue.length}</span>
+            </h2>
+            <Link href="/invoices?when=due14" className="text-sm text-primary hover:underline">View all</Link>
+          </div>
+          {paymentsDue.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nothing due.</p>
+          ) : (
+            <ul className="divide-y rounded-lg border text-sm">
+              {paymentsDue.map((i) => (
+                <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                  <Link href={`/invoices/${i.id}`} className="text-primary hover:underline">
+                    {i.vendor_invoice_number} · {i.vendors?.name}
+                  </Link>
+                  <span className={i.due_date && i.due_date < today ? "font-medium text-tone-danger-fg" : "text-muted-foreground"}>
+                    <span className="tabular">{formatMoney(owed.get(i.id), i.currency_code)}</span> · {i.due_date && i.due_date < today ? "overdue since" : "due"} {formatDate(i.due_date)}
+                  </span>
                 </li>
               ))}
             </ul>

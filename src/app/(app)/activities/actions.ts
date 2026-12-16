@@ -22,6 +22,7 @@ const activitySchema = z.object({
   project_id: optId,
   vendor_id: optId,
   requirement_id: optId,
+  purchase_order_id: optId,
   agenda: optText(),
   notes: optText(),
   decisions: optText(),
@@ -90,7 +91,7 @@ const actionSchema = z.object({
 const ACTION_KEYS = Object.keys(actionSchema.shape);
 
 export async function createActionItem(
-  links: { activity_id?: string; project_id?: string; vendor_id?: string; requirement_id?: string },
+  links: { activity_id?: string; project_id?: string; vendor_id?: string; requirement_id?: string; purchase_order_id?: string },
   backTo: string,
   _prev: ActionResult | null,
   formData: FormData,

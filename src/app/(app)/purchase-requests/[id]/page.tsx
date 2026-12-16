@@ -449,7 +449,10 @@ export default async function PurchaseRequestPage({
               </CardHeader>
               <CardContent className="grid gap-1 text-sm">
                 <p>
-                  <Code>{po.po_number}</Code> · {formatDate(po.po_date)} · {po.status}
+                  <Link href={`/purchase-orders/${po.id}`} className="font-medium text-primary hover:underline">
+                    {po.po_number}
+                  </Link>{" "}
+                  · {formatDate(po.po_date)} · {po.status}
                 </p>
                 {(poDocs ?? []).map((d) => (
                   <a
@@ -461,7 +464,7 @@ export default async function PurchaseRequestPage({
                   </a>
                 ))}
                 <p className="text-xs text-muted-foreground">
-                  PO screens, invoices and payments arrive in Milestone 5.
+                  Invoices and payments are recorded on the PO.
                 </p>
               </CardContent>
             </Card>

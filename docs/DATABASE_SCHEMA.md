@@ -421,6 +421,8 @@ With the default `MATCH SIMPLE`, a null `rfq_id` skips the check. This pattern r
 | **status** | text | `recorded` or `cancelled`. Payment state is derived. |
 | status_reason | text | Required for `cancelled`. Cancel is allowed only with no posted payments. |
 
+The duplicate-number index is partial (`WHERE status <> 'cancelled'`), so a cancelled invoice's number can be recorded again. A standard invoice can deduct only the down payment invoiced on the same PO and not yet deducted (D-10).
+
 Over-invoicing rule (D-13): for each PO, the sum of `(total_amount − down_payment_deducted)` over non-cancelled invoices must be ≤ the PO total. This is checked in `record_invoice()` while holding a lock on the PO row. Forwarder invoices on a shipment have no PO limit (Q-9).
 
 **`payments`** (imm + void columns) — inserted only through `record_payment()`.

@@ -28,6 +28,7 @@ import {
   updateRequirement,
 } from "../actions";
 import { RequirementFields } from "../requirement-fields";
+import { PurchaseOrdersPanel } from "@/components/purchase-orders-panel";
 import { ReviewPanel } from "./review-panel";
 import { SourcingPanel } from "./sourcing-panel";
 
@@ -160,6 +161,7 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
           {!open && r.status !== "rejected" && hasAnyRole(user.roles, ["admin", "procurement", "rnd", "developer", "project", "approver"]) && (
             <ReviewPanel requirementId={r.id} policy={r.technical_review_policy} status={r.status} roles={user.roles} />
           )}
+          {!open && r.status !== "rejected" && <PurchaseOrdersPanel requirementId={r.id} />}
           <Card>
             <CardHeader><CardTitle>Details</CardTitle></CardHeader>
             <CardContent>

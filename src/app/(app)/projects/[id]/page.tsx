@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/page-header";
 import { REQUIREMENT_ROW_SELECT, RequirementsTable } from "@/components/requirements-table";
 import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
+import { PurchaseOrdersPanel } from "@/components/purchase-orders-panel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/current-user";
 import { ROLES } from "@/lib/auth/permissions";
@@ -55,6 +56,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
           <section className="grid gap-3">
             <h2 className="text-base font-semibold">Requirements</h2>
             <RequirementsTable rows={requirements ?? []} showProject={false} />
+            <PurchaseOrdersPanel projectId={id} />
           </section>
           <Card>
             <CardHeader><CardTitle>Details</CardTitle></CardHeader>

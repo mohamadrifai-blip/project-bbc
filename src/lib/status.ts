@@ -111,3 +111,40 @@ export const APPROVAL_DECISION: StatusMap = {
   rejected: { label: "Rejected", tone: "danger" },
   withdrawn: { label: "Recalled", tone: "neutral" },
 };
+
+export const PO_STATUS: StatusMap = {
+  draft: { label: "Draft", tone: "neutral" },
+  issued: { label: "Issued", tone: "info" },
+  closed: { label: "Closed", tone: "success" },
+  cancelled: { label: "Cancelled", tone: "danger" },
+};
+
+export const PAYMENT_STATE: StatusMap = {
+  unpaid: { label: "Unpaid", tone: "warning" },
+  partially_paid: { label: "Partially paid", tone: "info" },
+  paid: { label: "Paid", tone: "success" },
+  cancelled: { label: "Cancelled", tone: "neutral" },
+};
+
+export const PAYMENT_STATUS: StatusMap = {
+  posted: { label: "Posted", tone: "success" },
+  voided: { label: "Voided", tone: "neutral" },
+};
+
+export const INVOICE_TYPES = [
+  { value: "standard", label: "Standard" },
+  { value: "down_payment", label: "Down payment" },
+];
+
+export const PAYMENT_METHODS = [
+  { value: "bank_transfer", label: "Bank transfer" },
+  { value: "cash", label: "Cash" },
+  { value: "card", label: "Card" },
+  { value: "other", label: "Other" },
+];
+
+export const CHARGE_BEARERS = [
+  { value: "OUR", label: "OUR (we pay all charges)" },
+  { value: "SHA", label: "SHA (shared)" },
+  { value: "BEN", label: "BEN (vendor pays)" },
+];

@@ -5,7 +5,9 @@ const labels = (roles: Parameters<typeof navFor>[0]) => navFor(roles).flatMap((g
 
 describe("navigation by role", () => {
   const common = ["Home", "Notifications", "Requirements", "Projects", "Activities", "Action items", "Vendors", "Products", "Locations"];
-  const commercial = ["Home", "Notifications", "Requirements", "Purchase requests", ...common.slice(3)];
+  const commercial = ["Home", "Notifications", "Requirements", "Purchase requests", "Purchase orders", "Projects", "Activities", "Action items",
+    "Invoices", "Payments", "Vendors", "Products", "Locations"];
+  const tracking = ["Home", "Notifications", "Requirements", "Purchase orders", ...common.slice(3)];
   it("shows a user with no role only Home and Notifications", () => {
     expect(labels([])).toEqual(["Home", "Notifications"]);
   });
@@ -16,7 +18,8 @@ describe("navigation by role", () => {
     expect(labels(["approver"])).toEqual([...commercial, "Audit log"]);
   });
   it("hides purchase requests from non-commercial roles", () => {
-    expect(labels(["project"])).toEqual(common);
+    expect(labels(["project"])).toEqual(tracking);
+    expect(labels(["rnd"])).toEqual(common);
   });
   it("combines roles", () => {
     expect(labels(["warehouse", "approver"])).toContain("Audit log");

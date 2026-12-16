@@ -26,7 +26,7 @@ export default async function NewActivityPage({ searchParams }: PageProps<"/acti
         <CardContent className="pt-6">
           <ActionForm action={createActivity} submitLabel="Save activity">
             <ActivityFields
-              value={{ project_id: pick("project"), vendor_id: pick("vendor"), requirement_id: pick("requirement") }}
+              value={{ project_id: pick("project"), vendor_id: pick("vendor"), requirement_id: pick("requirement"), purchase_order_id: pick("purchase_order") }}
               occurredAt={toJakartaInput()}
               canCommercial={hasAnyRole(user.roles, ["procurement", "approver"])}
               {...options}

@@ -55,7 +55,7 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
           <section className="grid gap-3">
             <h2 className="text-base font-semibold">Action items</h2>
             <ActionItemsTable rows={actions ?? []} />
-            <NewActionItem links={{ activity_id: id, project_id: a.project_id ?? undefined, vendor_id: a.vendor_id ?? undefined, requirement_id: a.requirement_id ?? undefined }} backTo={path} people={peopleOptions} />
+            <NewActionItem links={{ activity_id: id, project_id: a.project_id ?? undefined, vendor_id: a.vendor_id ?? undefined, requirement_id: a.requirement_id ?? undefined, purchase_order_id: a.purchase_order_id ?? undefined }} backTo={path} people={peopleOptions} />
           </section>
           <Card>
             <CardHeader><CardTitle>Record</CardTitle></CardHeader>

@@ -25,7 +25,7 @@ export async function SourcingPanel({ requirementId, canSource }: { requirementI
     canSource ? supabase.from("vendors").select("id, name, vendor_code").eq("status", "active").order("name") : Promise.resolve({ data: [] }),
     supabase
       .from("purchase_requests")
-      .select("id, pr_number, status, revision, currency_code, vendors(name), purchase_orders(po_number)")
+      .select("id, pr_number, status, revision, currency_code, vendors(name), purchase_orders(id, po_number)")
       .eq("requirement_id", requirementId)
       .order("created_at"),
   ]);
@@ -101,7 +101,11 @@ export async function SourcingPanel({ requirementId, canSource }: { requirementI
                   <div>
                     <Link href={`/purchase-requests/${p.id}`} className="font-medium text-primary hover:underline">{p.pr_number ?? "Draft"}</Link>{" "}
                     <span className="text-muted-foreground">{p.vendors?.name} · rev. {p.revision}</span>
-                    {p.purchase_orders?.[0] && <span className="block text-xs text-muted-foreground">PO <Code>{p.purchase_orders[0].po_number}</Code></span>}
+                    {p.purchase_orders?.[0] && (
+                      <span className="block text-xs text-muted-foreground">
+                        PO <Link href={`/purchase-orders/${p.purchase_orders[0].id}`} className="hover:underline"><Code>{p.purchase_orders[0].po_number}</Code></Link>
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="tabular">{formatMoney(prTotalOf.get(p.id), p.currency_code)}</span>

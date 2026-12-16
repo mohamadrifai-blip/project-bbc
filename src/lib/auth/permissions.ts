@@ -13,6 +13,9 @@ export type Role = (typeof ROLES)[number];
 /** Roles that may read cost (D-26, D-28). Mirrors app.can_read_commercial(). */
 export const COMMERCIAL_READ_ROLES: readonly Role[] = ["procurement", "approver", "admin"];
 
+/** Roles that see purchase orders: commercial roles in full, the rest through po_tracking (matrix row 13). */
+export const PO_TRACKING_ROLES: readonly Role[] = [...COMMERCIAL_READ_ROLES, "project", "shipping", "warehouse"];
+
 export type NavItem = { href: string; label: string; roles: readonly Role[] | "all" };
 export type NavGroup = { label: string | null; items: NavItem[] };
 
@@ -33,9 +36,17 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/requirements", label: "Requirements", roles: ROLES },
       { href: "/purchase-requests", label: "Purchase requests", roles: COMMERCIAL_READ_ROLES },
+      { href: "/purchase-orders", label: "Purchase orders", roles: PO_TRACKING_ROLES },
       { href: "/projects", label: "Projects", roles: ROLES },
       { href: "/activities", label: "Activities", roles: ROLES },
       { href: "/action-items", label: "Action items", roles: ROLES },
+    ],
+  },
+  {
+    label: "Finance",
+    items: [
+      { href: "/invoices", label: "Invoices", roles: COMMERCIAL_READ_ROLES },
+      { href: "/payments", label: "Payments", roles: COMMERCIAL_READ_ROLES },
     ],
   },
   {
