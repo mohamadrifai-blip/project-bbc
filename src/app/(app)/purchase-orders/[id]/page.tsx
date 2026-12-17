@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
+import type { Metadata } from "next";
 import { AuditHistory } from "@/components/audit-history";
+import { ConfirmAction } from "@/components/confirm-action";
+import { RuledTotals } from "@/components/money";
+import { NextSentence } from "@/components/next-step";
+import { StageLine } from "@/components/stage-line";
 import { Code } from "@/components/code";
 import { DocumentsPanel } from "@/components/documents-panel";
 import { Field, SelectField, TextAreaField } from "@/components/form-fields";
@@ -9,18 +14,27 @@ import { PageHeader } from "@/components/page-header";
 import { ReceivingProgress } from "@/components/receiving-progress";
 import { Status } from "@/components/status";
 import { StatusBadge } from "@/components/status-badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/current-user";
-import { canReadCommercial, PO_TRACKING_ROLES } from "@/lib/auth/permissions";
+import { canReadCommercial, PO_TRACKING_ROLES, type Role } from "@/lib/auth/permissions";
+import { requireUser } from "@/lib/auth/current-user";
+import { isMine, stageOfPurchaseOrder } from "@/lib/stage";
+import { loadPoFacts } from "@/lib/stage-data";
 import { formatDate, formatDateTime, formatMoney, formatQuantity, todayJakarta } from "@/lib/format";
 import { ACTIVITY_TYPES, INVOICE_TYPES, labelOf, PAYMENT_STATE, PO_STATUS, TRACKING_TYPES } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 import { cancelPurchaseOrder, closePurchaseOrder, recordInvoice, updatePurchaseOrder } from "../actions";
 
-export const metadata = { title: "Purchase order · Procurement Hub" };
+/** "PO-X16G3 · Delta Access X16G3" in the tab (audit #15). po_tracking serves every role that may open the PO. */
+export async function generateMetadata({ params }: PageProps<"/purchase-orders/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase.from("po_tracking").select("po_number, vendor_name").eq("purchase_order_id", id).eq("line_no", 1).maybeSingle();
+  return { title: data ? `${data.po_number} · ${data.vendor_name}` : "Purchase order" };
+}
 
 export default async function PurchaseOrderPage({ params }: PageProps<"/purchase-orders/[id]">) {
   const user = await requireRole(PO_TRACKING_ROLES);
@@ -65,16 +79,28 @@ async function CommercialView({ id, isProcurement }: { id: string; isProcurement
         po={{ ...po, vendor_name: po.vendors?.name ?? "" }}
         requirement={req ? { id: req.id, code: req.requirement_code ?? "", title: req.title } : null}
         extra={`${po.companies?.code} ${po.companies?.legal_name} · ${po.currency_code}${pr ? ` · from ${pr.pr_number}` : " · legacy"}`}
+        cancel={
+          isProcurement && po.status === "issued" && (
+            <ConfirmAction
+              trigger="Cancel…"
+              title={`Cancel ${po.po_number}?`}
+              consequence="Only possible while no invoice is recorded and no goods are received. The PO stays in the records as cancelled."
+              confirmLabel="Cancel PO"
+              action={cancelPurchaseOrder.bind(null, id)}
+            >
+              <Input name="reason" placeholder="Reason" aria-label="Reason for cancelling" required />
+            </ConfirmAction>
+          )
+        }
       />
-      <div className="grid gap-6 xl:grid-cols-[1fr_24rem]">
-        <div className="grid min-w-0 gap-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2">
-              <CardTitle>Lines</CardTitle>
-              {pr && <Link href={`/purchase-requests/${pr.id}`} className="text-sm text-primary hover:underline">Purchase request {pr.pr_number}</Link>}
-            </CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto rounded-md border">
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid min-w-0 content-start gap-10">
+          <Section
+            title="Lines"
+            count={po.purchase_order_items.length}
+            aside={pr && <Link href={`/purchase-requests/${pr.id}`} className="text-primary hover:underline">Purchase request {pr.pr_number}</Link>}
+          >
+              <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -100,31 +126,33 @@ async function CommercialView({ id, isProcurement }: { id: string; isProcurement
                         <TableCell className="tabular text-right font-medium">{formatMoney(l.line_total)}</TableCell>
                       </TableRow>
                     ))}
-                    <TableRow className="bg-muted/30">
-                      <TableCell colSpan={5} className="text-right text-muted-foreground">
-                        Lines {formatMoney(totals?.subtotal)} − discount {formatMoney(po.discount_amount)} + tax {formatMoney(po.tax_amount)} + shipping {formatMoney(po.shipping_amount)} + other {formatMoney(po.other_costs)}
-                      </TableCell>
-                      <TableCell className="tabular text-right text-base font-semibold">{money(totals?.total)}</TableCell>
-                    </TableRow>
                   </TableBody>
                 </Table>
               </div>
-              <p className="mt-2 text-xs text-muted-foreground">Lines and amounts come from the approved purchase request and cannot change (D-09).</p>
-            </CardContent>
-          </Card>
+              <RuledTotals
+                currency={po.currency_code}
+                subtotal={totals?.subtotal}
+                components={[
+                  { label: "Discount", amount: po.discount_amount, sign: "−" },
+                  { label: "Tax", amount: po.tax_amount },
+                  { label: "Shipping", amount: po.shipping_amount },
+                  { label: "Other costs", amount: po.other_costs },
+                ]}
+                total={totals?.total}
+              />
+              <p className="text-xs text-muted-foreground">Lines and amounts come from the approved purchase request and cannot change (D-09).</p>
+          </Section>
 
           <ReceivingProgress poId={id} />
 
-          <Card>
-            <CardHeader><CardTitle>Invoices &amp; payments</CardTitle></CardHeader>
-            <CardContent className="grid gap-4">
-              <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+          <Section title="Invoices & payments" count={(invoices ?? []).length}><div className="grid gap-5">
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:grid-cols-4">
                 <Figure label="PO total" value={money(summary?.total)} />
                 <Figure label="Invoiced (net of down payments)" value={money(summary?.invoiced_net)} />
                 <Figure label="Paid" value={money(summary?.paid)} />
                 <Figure label="Outstanding on invoices" value={money(summary?.outstanding)} strong />
               </dl>
-              <div className="overflow-x-auto rounded-md border">
+              <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -194,12 +222,9 @@ async function CommercialView({ id, isProcurement }: { id: string; isProcurement
                   </ActionForm>
                 </details>
               )}
-            </CardContent>
-          </Card>
+            </div></Section>
 
-          <Card>
-            <CardHeader><CardTitle>Order details</CardTitle></CardHeader>
-            <CardContent>
+          <Section title="Order details">
               {canEdit ? (
                 <ActionForm action={updatePurchaseOrder.bind(null, id)} submitLabel="Save changes" className="grid gap-4 sm:grid-cols-4">
                   <Field label="Vendor reference" name="vendor_reference" defaultValue={po.vendor_reference ?? ""} hint="Their order or sales-contract number." className="sm:col-span-2" />
@@ -226,33 +251,22 @@ async function CommercialView({ id, isProcurement }: { id: string; isProcurement
                 <Fact label="Incoterm" value={[po.incoterm, po.incoterm_place].filter(Boolean).join(" ")} />
                 {totals?.total_base != null && <Fact label="Total in IDR (commitment rate)" value={formatMoney(totals.total_base, "IDR")} />}
               </dl>
-            </CardContent>
-          </Card>
+            </Section>
           <DocumentsPanel parentType="purchase_order" parentId={id} pagePath={`/purchase-orders/${id}`} canAttach={isProcurement} />
         </div>
 
-        <div className="grid content-start gap-6">
-          <Activities poId={id} />
+        <aside className="grid min-w-0 content-start gap-10">
           {isProcurement && po.status === "issued" && (
-            <Card>
-              <CardHeader><CardTitle>Close or cancel</CardTitle></CardHeader>
-              <CardContent className="grid gap-4 text-sm">
-                <ActionForm action={closePurchaseOrder.bind(null, id)} submitLabel="Close PO" submitVariant="outline" className="grid gap-2">
-                  <p className="text-muted-foreground">Short-close when the rest will not be delivered (D-41). Invoices can still be recorded.</p>
-                  <Input name="reason" placeholder="Reason" aria-label="Reason for closing" required />
-                </ActionForm>
-                <details className="border-t pt-4">
-                  <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Cancel this purchase order</summary>
-                  <ActionForm action={cancelPurchaseOrder.bind(null, id)} submitLabel="Cancel PO" submitVariant="destructive" className="mt-3 grid gap-2">
-                    <p className="text-muted-foreground">Only with no invoices recorded and no goods received.</p>
-                    <Input name="reason" placeholder="Reason" aria-label="Reason for cancelling" required />
-                  </ActionForm>
-                </details>
-              </CardContent>
-            </Card>
+            <Section title="Short-close">
+              <ActionForm action={closePurchaseOrder.bind(null, id)} submitLabel="Close PO" submitVariant="outline" className="grid gap-2 text-sm">
+                <p className="text-muted-foreground">When the rest will not be delivered (D-41). Invoices can still be recorded.</p>
+                <Input name="reason" placeholder="Reason" aria-label="Reason for closing" required />
+              </ActionForm>
+            </Section>
           )}
+          <Activities poId={id} />
           <AuditHistory tables={["purchase_orders", "purchase_order_items"]} recordId={id} />
-        </div>
+        </aside>
       </div>
     </>
   );
@@ -267,29 +281,38 @@ async function TrackingView({ id }: { id: string }) {
   return (
     <>
       <Header
-        po={{ po_number: head.po_number ?? "", status: head.status ?? "", po_date: head.po_date, expected_delivery_date: head.expected_delivery_date, vendor_name: head.vendor_name ?? "" }}
+        po={{ id, po_number: head.po_number ?? "", status: head.status ?? "", po_date: head.po_date, expected_delivery_date: head.expected_delivery_date, vendor_name: head.vendor_name ?? "" }}
         requirement={head.requirement_id ? { id: head.requirement_id, code: head.requirement_code ?? "", title: head.requirement_title ?? "" } : null}
         extra={head.project_code ? `Project ${head.project_code} ${head.project_name}` : "Internal"}
       />
-      <div className="grid gap-6 xl:grid-cols-[1fr_24rem]">
-        <div className="grid min-w-0 gap-6">
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid min-w-0 content-start gap-10">
           <ReceivingProgress poId={id} />
         </div>
-        <Activities poId={id} />
+        <aside className="grid min-w-0 content-start gap-10">
+          <Activities poId={id} />
+        </aside>
       </div>
     </>
   );
 }
 
-function Header({
+async function Header({
   po,
   requirement,
   extra,
+  cancel,
 }: {
-  po: { po_number: string; status: string; po_date: string | null; expected_delivery_date: string | null; vendor_name: string };
+  po: { id?: string; po_number: string; status: string; po_date: string | null; expected_delivery_date: string | null; vendor_name: string };
   requirement: { id: string; code: string; title: string } | null;
   extra: string;
+  cancel?: React.ReactNode;
 }) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const facts = po.id ? await loadPoFacts(supabase, [{ id: po.id, status: po.status }]) : null;
+  const progress = stageOfPurchaseOrder(facts?.get(po.id!) ?? { status: po.status, lines: [] });
+  const mine = !!progress.next && isMine(progress.next.owner, user.roles as Role[]);
   return (
     <>
       {requirement ? (
@@ -300,9 +323,17 @@ function Header({
         <Link href="/purchase-orders" className="text-sm text-muted-foreground hover:underline">← Purchase orders</Link>
       )}
       <PageHeader
-        title={`${po.po_number} · ${po.vendor_name}`}
-        description={`PO date ${formatDate(po.po_date)}${po.expected_delivery_date ? ` · expected ${formatDate(po.expected_delivery_date)}` : ""} · ${extra}`}
-        actions={<Status map={PO_STATUS} value={po.status} />}
+        code={po.po_number}
+        title={po.vendor_name}
+        meta={`PO date ${formatDate(po.po_date)}${po.expected_delivery_date ? ` · expected ${formatDate(po.expected_delivery_date)}` : ""} · ${extra}`}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Status map={PO_STATUS} value={po.status} />
+            {cancel}
+          </div>
+        }
+        stage={<StageLine stage={progress.stage} next={progress.next} variant="full" />}
+        next={<NextSentence step={progress.next} mine={mine} />}
       />
     </>
   );
@@ -316,12 +347,12 @@ async function Activities({ poId }: { poId: string }) {
     .eq("purchase_order_id", poId)
     .order("occurred_at", { ascending: false });
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle>Activities</CardTitle>
-        <Link href={`/activities/new?purchase_order=${poId}`} className="text-sm text-primary hover:underline">Log activity</Link>
-      </CardHeader>
-      <CardContent className="grid gap-2 text-sm">
+    <Section
+      title="Activities"
+      count={(rows ?? []).length}
+      aside={<Link href={`/activities/new?purchase_order=${poId}`} className="text-primary hover:underline">Log activity</Link>}
+    >
+      <div className="grid gap-2 text-sm">
         {(rows ?? []).length === 0 && <p className="text-muted-foreground">None linked to this PO.</p>}
         {(rows ?? []).map((a) => (
           <Link key={a.id} href={`/activities/${a.id}`} className="grid hover:underline">
@@ -329,14 +360,14 @@ async function Activities({ poId }: { poId: string }) {
             <span className="text-xs text-muted-foreground">{labelOf(ACTIVITY_TYPES, a.activity_type)} · {formatDateTime(a.occurred_at)}</span>
           </Link>
         ))}
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }
 
 function Figure({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className="rounded-md border p-3">
+    <div className="border-l-2 pl-3">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className={`tabular ${strong ? "text-base font-semibold" : "font-medium"}`}>{value}</dd>
     </div>

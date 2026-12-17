@@ -5,7 +5,7 @@ import { Field, SelectField } from "@/components/form-fields";
 import { Status } from "@/components/status";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate, formatMoney } from "@/lib/format";
 import { PR_STATUS, QUOTATION_STATUS, RFQ_STATUS } from "@/lib/status";
@@ -43,16 +43,18 @@ export async function SourcingPanel({ requirementId, canSource }: { requirementI
   const older = (quotations ?? []).filter((q) => q.status !== "active");
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle>Quotations</CardTitle>
+    <Section
+      title="Quotations"
+      count={(quotations ?? []).length}
+      aside={
         <div className="flex gap-2">
           {active.length > 0 && <Button asChild variant="outline" size="sm"><Link href={`/requirements/${requirementId}/compare`}>Compare</Link></Button>}
           {canSource && <Button asChild size="sm"><Link href={`/requirements/${requirementId}/quotations/new`}>Record quotation</Link></Button>}
         </div>
-      </CardHeader>
-      <CardContent className="grid gap-6">
-        <div className="overflow-x-auto rounded-md border">
+      }
+    >
+      <div className="grid gap-8">
+        <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -94,12 +96,12 @@ export async function SourcingPanel({ requirementId, canSource }: { requirementI
 
         {(prs ?? []).length > 0 && (
           <section className="grid gap-3">
-            <h3 className="text-sm font-semibold">Purchase requests</h3>
-            <ul className="divide-y rounded-md border text-sm">
+            <h3 className="text-xs font-medium text-muted-foreground">Purchase requests</h3>
+            <ul className="divide-y border-y text-sm">
               {(prs ?? []).map((p) => (
-                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <div>
-                    <Link href={`/purchase-requests/${p.id}`} className="font-medium text-primary hover:underline">{p.pr_number ?? "Draft"}</Link>{" "}
+                    <Link href={`/purchase-requests/${p.id}`} className="font-medium text-primary hover:underline"><Code>{p.pr_number ?? "Draft"}</Code></Link>{" "}
                     <span className="text-muted-foreground">{p.vendors?.name} · rev. {p.revision}</span>
                     {p.purchase_orders?.[0] && (
                       <span className="block text-xs text-muted-foreground">
@@ -118,11 +120,11 @@ export async function SourcingPanel({ requirementId, canSource }: { requirementI
         )}
 
         <section className="grid gap-3">
-          <h3 className="text-sm font-semibold">Requests for quotation</h3>
+          <h3 className="text-xs font-medium text-muted-foreground">Requests for quotation</h3>
           {(rfqs ?? []).length === 0 && <p className="text-sm text-muted-foreground">None. RFQs are optional; use them to track who was asked.</p>}
-          <ul className="divide-y rounded-md border text-sm empty:hidden">
+          <ul className="divide-y border-y text-sm empty:hidden">
             {(rfqs ?? []).map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                 <div>
                   <span className="font-medium">{r.vendors?.name}</span>{" "}
                   {r.rfq_number && <Code>{r.rfq_number}</Code>}
@@ -160,7 +162,7 @@ export async function SourcingPanel({ requirementId, canSource }: { requirementI
             </details>
           )}
         </section>
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }

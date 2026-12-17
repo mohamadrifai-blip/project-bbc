@@ -1,10 +1,9 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { NativeSelect } from "@/components/form-fields";
 import { param } from "@/components/list-toolbar";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requireRole } from "@/lib/auth/current-user";
@@ -13,7 +12,7 @@ import { formatDateTime, formatMoney, todayJakarta } from "@/lib/format";
 import { labelOf, REASON_CATEGORIES } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Management overview · Procurement Hub" };
+export const metadata = { title: "Management overview" };
 
 type Money = { currency: string; amount: number; base: number | null };
 type PerCurrency = Map<string, { amount: number; base: number; unconverted: number; count: number }>;
@@ -147,10 +146,8 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
         <Button type="submit" variant="outline">Apply</Button>
       </form>
 
-      <div className="grid gap-6">
-        <Card>
-          <CardHeader><CardTitle>Spend in the period</CardTitle></CardHeader>
-          <CardContent className="grid gap-6">
+      <div className="grid gap-10">
+        <Section title="Spend in the period"><div className="grid gap-6">
             <div className="grid gap-4 md:grid-cols-3">
               {measures.map((m) => {
                 const per = byCurrency(money(m.rows));
@@ -207,9 +204,9 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
                   {(() => {
                     const rows = top(key);
                     return !rows.length ? <p className="text-sm text-muted-foreground">None in the period.</p> : (
-                      <ul className="divide-y rounded-md border text-sm">
+                      <ul className="divide-y border-y text-sm">
                         {rows.map((r) => (
-                          <li key={r.id} className="flex flex-wrap justify-between gap-2 px-3 py-2">
+                          <li key={r.id} className="flex flex-wrap justify-between gap-2 py-2.5">
                             <Link href={`/reports/spending?${filterQuery({ measure: "committed", [f]: r.id })}`} className="text-primary hover:underline">{names.get(r.id) ?? "—"}</Link>
                             <span className="tabular text-muted-foreground">{[...r.per.entries()].map(([c, v]) => formatMoney(v, c)).join(" · ")}</span>
                           </li>
@@ -220,10 +217,9 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
                 </div>
               ))}
             </div>
-          </CardContent>
-        </Card>
+          </div></Section>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-10 lg:grid-cols-2">
           <Section title="Decisions">
             <Figure href="/purchase-requests?status=submitted" label="Purchase requests awaiting a signed PO"
               value={String(submitted?.length ?? 0)} note={oldestDays != null ? `oldest ${oldestDays} days` : undefined} />
@@ -277,15 +273,6 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
 
 function perCurrency(m: PerCurrency) {
   return m.size ? [...m.entries()].map(([c, t]) => formatMoney(t.amount, c)).join(" · ") : "—";
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Card>
-      <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
-      <CardContent className="grid gap-3">{children}</CardContent>
-    </Card>
-  );
 }
 
 function Figure({ href, label, value, note }: { href: string; label: string; value: string; note?: string }) {

@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
 import { PageHeader } from "@/components/page-header";
+import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Status } from "@/components/status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth/current-user";
@@ -8,11 +9,12 @@ import { formatDate } from "@/lib/format";
 import { ASSET_STATUS, labelOf, OWNERSHIP, toOptions } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Assets · Procurement Hub" };
+export const metadata = { title: "Assets" };
 
 export default async function AssetsPage({ searchParams }: PageProps<"/assets">) {
   await requireUser();
   const sp = await searchParams;
+  const page = pageParam(sp.page);
   const q = param(sp.q);
   const status = param(sp.status);
   const ownership = param(sp.ownership);
@@ -21,16 +23,16 @@ export default async function AssetsPage({ searchParams }: PageProps<"/assets">)
   const supabase = await createClient();
   let query = supabase
     .from("assets")
-    .select("id, serial_number, asset_tag, ownership, status, received_at, products(name), inventory_locations(code), projects(id, project_code), purchase_order_item_id")
+    .select("id, serial_number, asset_tag, ownership, status, received_at, products(name), inventory_locations(code), projects(id, project_code), purchase_order_item_id", { count: "exact" })
     .order("created_at", { ascending: false })
-    .limit(500);
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q) query = query.or(`serial_number.ilike.${ilike(q)},asset_tag.ilike.${ilike(q)}`);
   if (status) query = query.eq("status", status);
   else query = query.neq("status", "retired");
   if (ownership) query = query.eq("ownership", ownership);
   if (product) query = query.eq("product_id", product);
   if (location) query = query.eq("location_id", location);
-  const { data: assets } = await query;
+  const { data: assets, count } = await query;
   const itemIds = (assets ?? []).flatMap((a) => (a.purchase_order_item_id ? [a.purchase_order_item_id] : []));
   const { data: lines } = itemIds.length
     ? await supabase.from("po_tracking").select("purchase_order_item_id, purchase_order_id, po_number").in("purchase_order_item_id", itemIds)
@@ -48,8 +50,9 @@ export default async function AssetsPage({ searchParams }: PageProps<"/assets">)
           { name: "ownership", value: ownership, options: OWNERSHIP, all: "Any ownership" },
         ]}
       />
-      <div className="overflow-x-auto rounded-lg border">
-        <Table>
+      <div className="rounded-lg border">
+        <div className="overflow-x-auto">
+<Table>
           <TableHeader>
             <TableRow>
               <TableHead>Serial</TableHead>
@@ -84,6 +87,8 @@ export default async function AssetsPage({ searchParams }: PageProps<"/assets">)
             })}
           </TableBody>
         </Table>
+</div>
+        <Pagination page={page} total={count ?? 0} path="/assets" searchParams={compact({ q, status, ownership, product, location })} />
       </div>
     </>
   );

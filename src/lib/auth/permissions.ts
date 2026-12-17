@@ -36,7 +36,7 @@ export const NAV: NavGroup[] = [
   {
     label: null,
     items: [
-      { href: "/", label: "Home", roles: "all" },
+      { href: "/", label: "Needs you", roles: "all" },
       { href: "/overview", label: "Management overview", roles: OVERVIEW_ROLES },
       { href: "/notifications", label: "Notifications", roles: "all" },
     ],

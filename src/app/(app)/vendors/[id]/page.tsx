@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
@@ -9,7 +10,7 @@ import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { ActiveBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Checkbox } from "@/components/ui/checkbox";
 import { requireRole } from "@/lib/auth/current-user";
 import { CAN, canReadCommercial, hasAnyRole, ROLES } from "@/lib/auth/permissions";
@@ -17,6 +18,14 @@ import { toOptions, VENDOR_STATUS } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 import { addBankAccount, addContact, removeContact, setBankAccountActive, updateVendor } from "../actions";
 import { VendorFields } from "../vendor-fields";
+
+/** The record's own name in the browser tab (audit #15); RLS decides whether it is found. */
+export async function generateMetadata({ params }: PageProps<"/vendors/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase.from("vendors").select("vendor_code, name").eq("id", id).maybeSingle();
+  return { title: data ? data.vendor_code ? `${data.vendor_code} · ${data.name}` : data.name : "Vendor" };
+}
 
 export default async function VendorPage({ params }: PageProps<"/vendors/[id]">) {
   const user = await requireRole(ROLES);
@@ -38,12 +47,10 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
   return (
     <>
       <Link href="/vendors" className="text-sm text-muted-foreground hover:underline">← Vendors</Link>
-      <PageHeader title={vendor.name} description={vendor.legal_name ?? undefined} actions={<div className="flex items-center gap-3"><Code>{vendor.vendor_code}</Code><Status map={VENDOR_STATUS} value={vendor.status} /></div>} />
-      <div className="grid gap-6 xl:grid-cols-[1fr_24rem]">
-        <div className="grid gap-6">
-          <Card>
-            <CardHeader><CardTitle>Details</CardTitle></CardHeader>
-            <CardContent>
+      <PageHeader code={vendor.vendor_code} title={vendor.name} meta={vendor.legal_name ?? undefined} actions={<Status map={VENDOR_STATUS} value={vendor.status} />} />
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid min-w-0 content-start gap-10">
+          <Section title="Details">
               <ActionForm action={updateVendor} submitLabel="Save changes">
                 <input type="hidden" name="id" value={vendor.id} />
                 <VendorFields value={vendor} currencies={(currencies ?? []).map((c) => c.code)} disabled={!canEdit} />
@@ -61,14 +68,11 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
                   </div>
                 </fieldset>
               </ActionForm>
-            </CardContent>
-          </Card>
+            </Section>
           <DocumentsPanel parentType="vendor" parentId={vendor.id} pagePath={path} canAttach={canEdit} />
         </div>
-        <div className="grid content-start gap-6">
-          <Card>
-            <CardHeader><CardTitle>Contacts</CardTitle></CardHeader>
-            <CardContent className="grid gap-4">
+        <div className="grid min-w-0 content-start gap-10">
+          <Section title="Contacts"><div className="grid gap-4">
               {vendor.vendor_contacts.length === 0 && <p className="text-sm text-muted-foreground">No contacts yet.</p>}
               <ul className="grid gap-3 text-sm">
                 {vendor.vendor_contacts.map((c) => (
@@ -94,12 +98,9 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
                   <label className="flex items-center gap-2 text-sm"><Checkbox name="is_primary" /> Primary contact</label>
                 </ActionForm>
               )}
-            </CardContent>
-          </Card>
+            </div></Section>
           {banks && (
-            <Card>
-              <CardHeader><CardTitle>Bank accounts</CardTitle></CardHeader>
-              <CardContent className="grid gap-4">
+            <Section title="Bank accounts"><div className="grid gap-4">
                 <p className="text-xs text-muted-foreground">Visible to Procurement, Management and Admin only. Every change is in the history.</p>
                 {banks.length === 0 && <p className="text-sm text-muted-foreground">None recorded.</p>}
                 <ul className="grid gap-3 text-sm">
@@ -129,8 +130,7 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
                     <SelectField label="Currency" name="currency_code" options={(currencies ?? []).map((c) => ({ value: c.code, label: c.code }))} placeholder="Choose" required />
                   </ActionForm>
                 )}
-              </CardContent>
-            </Card>
+              </div></Section>
           )}
           <AuditHistory tables={["vendors", "vendor_bank_accounts", "vendor_contacts", "vendor_categories"]} recordId={vendor.id} />
         </div>

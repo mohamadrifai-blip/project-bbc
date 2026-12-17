@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
 import { PageHeader } from "@/components/page-header";
+import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Status } from "@/components/status";
 import { StatusBadge } from "@/components/status-badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -11,24 +12,25 @@ import { formatDate, todayJakarta } from "@/lib/format";
 import { SHIPMENT_STATUS, toOptions } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Shipments · Procurement Hub" };
+export const metadata = { title: "Shipments" };
 
 export default async function ShipmentsPage({ searchParams }: PageProps<"/shipments">) {
   const user = await requireRole(LOGISTICS_ROLES);
   const sp = await searchParams;
+  const page = pageParam(sp.page);
   const q = param(sp.q);
   const status = param(sp.status);
   const today = todayJakarta();
   const supabase = await createClient();
   let query = supabase
     .from("shipments")
-    .select("id, shipment_number, tracking_number, etd, eta, status, courier_or_forwarder, forwarder:vendors(name), shipment_items(purchase_order_item_id)")
+    .select("id, shipment_number, tracking_number, etd, eta, status, courier_or_forwarder, forwarder:vendors(name), shipment_items(purchase_order_item_id)", { count: "exact" })
     .order("created_at", { ascending: false })
-    .limit(300);
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q) query = query.or(`shipment_number.ilike.${ilike(q)},tracking_number.ilike.${ilike(q)}`);
   if (status) query = query.eq("status", status);
   else query = query.neq("status", "cancelled");
-  const { data: shipments } = await query;
+  const { data: shipments, count } = await query;
   // PO numbers and vendors come from the tracking view: shipping and warehouse users cannot read PO prices.
   const itemIds = (shipments ?? []).flatMap((s) => s.shipment_items.map((i) => i.purchase_order_item_id));
   const { data: lines } = itemIds.length
@@ -52,8 +54,9 @@ export default async function ShipmentsPage({ searchParams }: PageProps<"/shipme
         actions={hasAnyRole(user.roles, CAN.manageShipments) && <Link href="/shipments/new" className={buttonVariants()}>New shipment</Link>}
       />
       <ListToolbar q={q} placeholder="Shipment or AWB number" filters={[{ name: "status", value: status, options: toOptions(SHIPMENT_STATUS), all: "Open (not cancelled)" }]} />
-      <div className="overflow-x-auto rounded-lg border">
-        <Table>
+      <div className="rounded-lg border">
+        <div className="overflow-x-auto">
+<Table>
           <TableHeader>
             <TableRow>
               <TableHead>Shipment</TableHead>
@@ -90,6 +93,8 @@ export default async function ShipmentsPage({ searchParams }: PageProps<"/shipme
             })}
           </TableBody>
         </Table>
+</div>
+        <Pagination page={page} total={count ?? 0} path="/shipments" searchParams={compact({ q, status })} />
       </div>
     </>
   );

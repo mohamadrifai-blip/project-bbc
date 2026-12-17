@@ -4,7 +4,7 @@ import { ActionForm } from "@/components/action-form";
 import { Code } from "@/components/code";
 import { SelectField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createQuotation } from "@/app/(app)/quotations/actions";
 import { QuotationFields, rfqOptions } from "@/app/(app)/quotations/quotation-fields";
 
-export const metadata = { title: "Record quotation · Procurement Hub" };
+export const metadata = { title: "Record quotation" };
 
 /** Entry starts from the requirement's items (IMPROVED_IA): tick what the vendor quoted and type the prices. */
 export default async function NewQuotationPage({ params, searchParams }: PageProps<"/requirements/[id]/quotations/new">) {
@@ -49,9 +49,7 @@ export default async function NewQuotationPage({ params, searchParams }: PagePro
       <Link href={`/requirements/${r.id}`} className="text-sm text-muted-foreground hover:underline">← <Code>{r.requirement_code}</Code> {r.title}</Link>
       <PageHeader title="Record quotation" description="Type it as the vendor wrote it, in the vendor's currency. Lines the vendor added beyond the requirement can be added after saving." />
       <ActionForm action={createQuotation.bind(null, r.id)} submitLabel="Save quotation" className="grid gap-6">
-        <Card>
-          <CardHeader><CardTitle>Quotation</CardTitle></CardHeader>
-          <CardContent className="grid gap-4">
+        <Section title="Quotation"><div className="grid gap-4">
             <SelectField
               label="Vendor"
               name="vendor_id"
@@ -62,12 +60,9 @@ export default async function NewQuotationPage({ params, searchParams }: PagePro
               className="max-w-md"
             />
             <QuotationFields currencies={(currencies ?? []).map((c) => c.code)} rfqs={rfqOptions(rfqs ?? [])} today={todayJakarta()} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>Items quoted</CardTitle></CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto rounded-md border">
+          </div></Section>
+        <Section title="Items quoted">
+            <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -101,8 +96,7 @@ export default async function NewQuotationPage({ params, searchParams }: PagePro
               </Table>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">Untick items the vendor did not quote.</p>
-          </CardContent>
-        </Card>
+          </Section>
       </ActionForm>
     </>
   );

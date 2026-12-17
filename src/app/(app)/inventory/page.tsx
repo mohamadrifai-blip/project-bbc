@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { Field, SelectField, TextAreaField, type Option } from "@/components/form-fields";
-import { ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
 import { PageHeader } from "@/components/page-header";
+import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
+import { StockMeter } from "@/components/stock-meter";
 import { StatusBadge } from "@/components/status-badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth/current-user";
 import { CAN, hasAnyRole } from "@/lib/auth/permissions";
@@ -13,22 +15,23 @@ import { REASON_CATEGORIES } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 import { adjustStock, moveStock, releaseReservation, reserveStock } from "./actions";
 
-export const metadata = { title: "Stock on hand · Procurement Hub" };
+export const metadata = { title: "Stock on hand" };
 
 const LOW = [{ value: "low", label: "Low stock only" }];
 
 export default async function StockPage({ searchParams }: PageProps<"/inventory">) {
   const user = await requireUser();
   const sp = await searchParams;
+  const page = pageParam(sp.page);
   const q = param(sp.q);
   const location = param(sp.location);
   const low = param(sp.low);
   const supabase = await createClient();
-  let query = supabase.from("stock_on_hand").select("*").order("product_name").order("location_code").limit(500);
+  let query = supabase.from("stock_on_hand").select("*", { count: "exact" }).order("product_name").order("location_code").range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q) query = query.or(`product_name.ilike.${ilike(q)},sku.ilike.${ilike(q)}`);
   if (location) query = query.eq("location_id", location);
   if (low) query = query.eq("low_stock", true);
-  const [{ data: rows }, { data: locations }, { data: products }, { data: projects }, { data: reservations }] = await Promise.all([
+  const [{ data: rows, count }, { data: locations }, { data: products }, { data: projects }, { data: reservations }] = await Promise.all([
     query,
     supabase.from("inventory_locations").select("id, code, name").eq("is_active", true).order("code"),
     supabase.from("products").select("id, name, sku, tracking_type").in("tracking_type", ["bulk", "serial"]).eq("is_active", true).order("name"),
@@ -39,6 +42,13 @@ export default async function StockPage({ searchParams }: PageProps<"/inventory"
       .eq("status", "active")
       .order("created_at"),
   ]);
+  // The minimum is per product across every location (stock_on_hand.low_stock), so the meter measures the product total.
+  const minimumIds = [...new Set((rows ?? []).filter((r) => r.minimum_stock != null).map((r) => r.product_id!))];
+  const { data: allLocations } = minimumIds.length
+    ? await supabase.from("stock_on_hand").select("product_id, on_hand").in("product_id", minimumIds)
+    : { data: [] };
+  const totalOf = new Map<string, number>();
+  for (const r of allLocations ?? []) totalOf.set(r.product_id!, (totalOf.get(r.product_id!) ?? 0) + Number(r.on_hand));
   const locationOptions = (locations ?? []).map((l) => ({ value: l.id, label: `${l.code} · ${l.name}` }));
   const label = (p: { name: string; sku: string | null }) => (p.sku ? `${p.name} (${p.sku})` : p.name);
   const bulk = (products ?? []).filter((p) => p.tracking_type === "bulk").map((p) => ({ value: p.id, label: label(p) }));
@@ -58,8 +68,9 @@ export default async function StockPage({ searchParams }: PageProps<"/inventory"
           { name: "low", value: low, options: LOW, all: "Any level" },
         ]}
       />
-      <div className="overflow-x-auto rounded-lg border">
-        <Table>
+      <div className="rounded-lg border">
+        <div className="overflow-x-auto">
+<Table>
           <TableHeader>
             <TableRow>
               <TableHead>Product</TableHead>
@@ -67,7 +78,7 @@ export default async function StockPage({ searchParams }: PageProps<"/inventory"
               <TableHead className="text-right">On hand</TableHead>
               <TableHead className="text-right">Reserved</TableHead>
               <TableHead className="text-right">Available</TableHead>
-              <TableHead className="text-right">Minimum</TableHead>
+              <TableHead className="text-right">Product total vs minimum</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -85,23 +96,24 @@ export default async function StockPage({ searchParams }: PageProps<"/inventory"
                 <TableCell className="tabular text-right">{formatQuantity(r.on_hand)} {r.unit_code}</TableCell>
                 <TableCell className="tabular text-right">{formatQuantity(r.reserved)}</TableCell>
                 <TableCell className="tabular text-right font-medium">{formatQuantity(r.available)}</TableCell>
-                <TableCell className="tabular text-right">
-                  {r.minimum_stock == null ? "—" : formatQuantity(r.minimum_stock)} {r.low_stock && <StatusBadge tone="warning">Low</StatusBadge>}
+                <TableCell className="text-right">
+                  <StockMeter onHand={totalOf.get(r.product_id!) ?? Number(r.on_hand)} minimum={r.minimum_stock == null ? null : Number(r.minimum_stock)} low={!!r.low_stock} />
+                  {r.low_stock && <StatusBadge tone="warning" className="ml-2">Low</StatusBadge>}
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
+</div>
+        <Pagination page={page} total={count ?? 0} path="/inventory" searchParams={compact({ q, location, low })} />
       </div>
 
-      <div className="mt-8 grid gap-6 xl:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle>Reservations</CardTitle></CardHeader>
-          <CardContent className="grid gap-4 text-sm">
+      <div className="mt-10 grid gap-10 xl:grid-cols-2">
+        <Section title="Reservations"><div className="grid gap-4 text-sm">
             {!reservations?.length ? <p className="text-muted-foreground">No active reservations.</p> : (
-              <ul className="divide-y rounded-md border">
+              <ul className="divide-y border-y">
                 {reservations.map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                     <span>
                       <span className="font-medium">{r.products?.name}</span>{" "}
                       <span className="tabular">{formatQuantity(Number(r.quantity) - Number(r.quantity_issued))} left of {formatQuantity(r.quantity)}</span>{" "}
@@ -123,13 +135,10 @@ export default async function StockPage({ searchParams }: PageProps<"/inventory"
                 <TextAreaField label="Notes" name="notes" className="sm:col-span-2" rows={2} />
               </StockAction>
             )}
-          </CardContent>
-        </Card>
+          </div></Section>
 
         {canMove && (
-          <Card>
-            <CardHeader><CardTitle>Stock actions</CardTitle></CardHeader>
-            <CardContent className="grid gap-3 text-sm">
+          <Section title="Stock actions"><div className="grid gap-3 text-sm">
               <StockAction title="Issue to a project" action={moveStock.bind(null, "issue")} submitLabel="Issue">
                 <ProductLocation products={bulk} locations={locationOptions} />
                 <SelectField label="Project" name="project_id" options={projectOptions} placeholder="Choose" required />
@@ -160,8 +169,7 @@ export default async function StockPage({ searchParams }: PageProps<"/inventory"
                 <TextAreaField label="Serial numbers found (serial products, in only)" name="serials" rows={2} className="sm:col-span-2"
                   placeholder="One per line. To write off a serial unit, retire it from its asset page." />
               </StockAction>
-            </CardContent>
-          </Card>
+            </div></Section>
         )}
       </div>
     </>
@@ -181,7 +189,7 @@ function StockAction({ title, action, submitLabel, children }: {
   title: string; action: Parameters<typeof ActionForm>[0]["action"]; submitLabel: string; children: React.ReactNode;
 }) {
   return (
-    <details className="rounded-md border px-3 py-2">
+    <details className="rounded-md border px-4 py-3">
       <summary className="cursor-pointer font-medium">{title}</summary>
       <ActionForm action={action} submitLabel={submitLabel} resetOnSuccess className="mt-3 grid gap-3 sm:grid-cols-2">
         {children}

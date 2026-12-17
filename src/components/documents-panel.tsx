@@ -1,6 +1,8 @@
 import { ActionForm } from "@/components/action-form";
 import { NativeSelect } from "@/components/form-fields";
 import { StatusBadge } from "@/components/status-badge";
+import { ConfirmAction } from "@/components/confirm-action";
+import { Section } from "@/components/section";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { uploadDocument, withdrawDocument, type ParentType } from "@/app/(app)/documents/actions";
@@ -35,11 +37,13 @@ export async function DocumentsPanel({
   parentId,
   pagePath,
   canAttach,
+  variant = "section",
 }: {
   parentType: ParentType;
   parentId: string;
   pagePath: string;
   canAttach: boolean;
+  variant?: "card" | "section";
 }) {
   const user = await requireUser();
   const supabase = await createClient();
@@ -55,20 +59,16 @@ export async function DocumentsPanel({
   const uploadable = (types ?? []).filter((t) => hasAnyRole(user.roles, UPLOAD_CLASS_ROLES[t.default_access_class] ?? []));
   const isProcurement = user.roles.includes("procurement");
 
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Documents</CardTitle>
-      </CardHeader>
-      <CardContent className="grid gap-4">
+  const body = (
+      <>
         {!docs?.length ? (
           <p className="text-sm text-muted-foreground">No documents you can see yet.</p>
         ) : (
-          <ul className="divide-y rounded-md border text-sm">
+          <ul className="divide-y text-sm">
             {docs.map((d) => {
               const canWithdraw = isProcurement || (d.created_by === user.id && ["general", "technical", "logistics"].includes(d.access_class));
               return (
-                <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
+                <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
                     <a href={`/documents/${d.id}`} className="font-medium text-primary hover:underline">{d.file_name}</a>
                     <p className="text-xs text-muted-foreground">
@@ -78,12 +78,16 @@ export async function DocumentsPanel({
                   <div className="flex items-center gap-2">
                     {d.access_class !== "general" && <StatusBadge tone="neutral">{d.access_class}</StatusBadge>}
                     {canWithdraw && (
-                      <details className="text-xs">
-                        <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Withdraw</summary>
-                        <ActionForm action={withdrawDocument.bind(null, d.id, pagePath)} submitLabel="Withdraw" className="mt-2 grid gap-2">
-                          <Input name="reason" placeholder="Reason" required aria-label="Reason for withdrawing" />
-                        </ActionForm>
-                      </details>
+                      <ConfirmAction
+                        size="sm"
+                        trigger="Withdraw…"
+                        title={`Withdraw ${d.file_name}?`}
+                        consequence="It no longer shows on this record. The file is kept, marked withdrawn with your name and reason."
+                        confirmLabel="Withdraw document"
+                        action={withdrawDocument.bind(null, d.id, pagePath)}
+                      >
+                        <Input name="reason" placeholder="Reason" required aria-label="Reason for withdrawing" />
+                      </ConfirmAction>
                     )}
                   </div>
                 </li>
@@ -92,14 +96,22 @@ export async function DocumentsPanel({
           </ul>
         )}
         {canAttach && uploadable.length > 0 && (
-          <ActionForm action={uploadDocument.bind(null, parentType, parentId, pagePath)} submitLabel="Upload" resetOnSuccess className="grid gap-3">
+          <ActionForm action={uploadDocument.bind(null, parentType, parentId, pagePath)} submitLabel="Upload" submitVariant="outline" resetOnSuccess className="grid gap-3">
             <div className="grid gap-3 sm:grid-cols-[14rem_1fr]">
               <NativeSelect name="document_type" options={uploadable.map((t) => ({ value: t.code, label: t.name }))} placeholder="Document type" aria-label="Document type" required />
               <Input type="file" name="file" required aria-label="File" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.docx,.doc,.csv,.zip" />
             </div>
           </ActionForm>
         )}
-      </CardContent>
+      </>
+  );
+  if (variant === "section") return <Section title="Documents" count={docs?.length ?? 0}>{body}</Section>;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Documents</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-4">{body}</CardContent>
     </Card>
   );
 }

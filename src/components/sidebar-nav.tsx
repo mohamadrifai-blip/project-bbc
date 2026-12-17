@@ -1,7 +1,11 @@
 "use client";
 
+import { MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { NavGroup } from "@/lib/auth/permissions";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +16,7 @@ export function SidebarNav({ groups }: { groups: NavGroup[] }) {
       {groups.map((group) => (
         <div key={group.label ?? "main"} className="grid gap-1">
           {group.label && (
-            <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{group.label}</p>
+            <p className="px-3 pb-1 text-xs font-medium text-muted-foreground">{group.label}</p>
           )}
           {group.items.map((item) => {
             const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
@@ -36,26 +40,23 @@ export function SidebarNav({ groups }: { groups: NavGroup[] }) {
   );
 }
 
-export function CompactNav({ groups }: { groups: NavGroup[] }) {
-  const pathname = usePathname();
+/** Below lg the sidebar is hidden: the same navigation opens as a sheet from the left. */
+export function MobileNav({ groups }: { groups: NavGroup[] }) {
+  const [open, setOpen] = useState(false);
   return (
-    <nav aria-label="Main (compact)" className="flex gap-1">
-      {groups.flatMap((g) => g.items).map((item) => {
-        const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "shrink-0 rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground",
-              active && "bg-sidebar-accent font-medium text-sidebar-accent-foreground",
-            )}
-          >
-            {item.label}
-          </Link>
-        );
-      })}
-    </nav>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label="Open menu">
+          <MenuIcon />
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="left" className="w-72 overflow-y-auto bg-sidebar px-3 py-4">
+        <SheetTitle className="mb-4 px-3 text-[15px] font-semibold tracking-tight">Procurement Hub</SheetTitle>
+        {/* Close after following a link. */}
+        <div onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)}>
+          <SidebarNav groups={groups} />
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }

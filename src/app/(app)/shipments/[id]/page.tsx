@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
+import { ConfirmAction } from "@/components/confirm-action";
 import { AuditHistory } from "@/components/audit-history";
 import { DocumentsPanel } from "@/components/documents-panel";
 import { Field, SelectField, TextAreaField } from "@/components/form-fields";
@@ -8,7 +10,7 @@ import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { StatusBadge } from "@/components/status-badge";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -20,7 +22,13 @@ import { createClient } from "@/lib/supabase/server";
 import { addShipmentItem, recordForwarderInvoice, removeShipmentItem, setShipmentStatus, updateShipment, updateShipmentItem } from "../actions";
 import { ShipmentFields, shipmentOptions } from "../shipment-fields";
 
-export const metadata = { title: "Shipment · Procurement Hub" };
+/** The record's own name in the browser tab (audit #15); RLS decides whether it is found. */
+export async function generateMetadata({ params }: PageProps<"/shipments/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase.from("shipments").select("shipment_number").eq("id", id).maybeSingle();
+  return { title: data ? `Shipment ${data.shipment_number}` : "Shipment" };
+}
 
 export default async function ShipmentPage({ params }: PageProps<"/shipments/[id]">) {
   const user = await requireRole(LOGISTICS_ROLES);
@@ -67,9 +75,9 @@ export default async function ShipmentPage({ params }: PageProps<"/shipments/[id
     <>
       <Link href="/shipments" className="text-sm text-muted-foreground hover:underline">← Shipments</Link>
       <PageHeader
-        title={`Shipment ${s.shipment_number}`}
-        description={[
-          s.forwarder?.name ?? s.courier_or_forwarder,
+        code={s.shipment_number}
+        title={s.forwarder?.name ?? s.courier_or_forwarder ?? "Shipment"}
+        meta={[
           s.tracking_number && `AWB ${s.tracking_number}`,
           s.etd && `ETD ${formatDate(s.etd)}`,
           s.eta && `ETA ${formatDate(s.eta)}`,
@@ -85,12 +93,10 @@ export default async function ShipmentPage({ params }: PageProps<"/shipments/[id
         }
       />
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_24rem]">
-        <div className="grid min-w-0 gap-6">
-          <Card>
-            <CardHeader><CardTitle>Items</CardTitle></CardHeader>
-            <CardContent className="grid gap-4">
-              <div className="overflow-x-auto rounded-md border">
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid min-w-0 content-start gap-10">
+          <Section title="Items"><div className="grid gap-4">
+              <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -130,17 +136,14 @@ export default async function ShipmentPage({ params }: PageProps<"/shipments/[id
                 </Table>
               </div>
               {canManage && open && <AddItem shipmentId={id} exclude={itemIds} />}
-            </CardContent>
-          </Card>
+            </div></Section>
 
-          <Card>
-            <CardHeader><CardTitle>Receipts</CardTitle></CardHeader>
-            <CardContent className="grid gap-3 text-sm">
+          <Section title="Receipts"><div className="grid gap-3 text-sm">
               {!receipts?.length && <p className="text-muted-foreground">Nothing received on this shipment yet.</p>}
               {!!receipts?.length && (
-                <ul className="divide-y rounded-md border">
+                <ul className="divide-y border-y">
                   {receipts.map((g) => (
-                    <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                    <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                       <span>
                         <Link href={`/receiving/${g.id}`} className="font-medium text-primary hover:underline">{g.receipt_number}</Link>{" "}
                         <span className="text-muted-foreground">PO {poNumberOf.get(g.purchase_order_id) ?? ""} · {formatDateTime(g.received_at)} · {g.receiver?.full_name}</span>
@@ -155,44 +158,36 @@ export default async function ShipmentPage({ params }: PageProps<"/shipments/[id
                   Record arrival for {poNumber}
                 </Link>
               ))}
-            </CardContent>
-          </Card>
+            </div></Section>
 
           {canReadCommercial(user.roles) && <ForwarderInvoices shipmentId={id} canRecord={user.roles.includes("procurement") && !!s.forwarder} />}
           <DocumentsPanel parentType="shipment" parentId={id} pagePath={path} canAttach={hasAnyRole(user.roles, ["procurement", "shipping", "warehouse"]) && s.status !== "cancelled"} />
         </div>
 
-        <div className="grid content-start gap-6">
+        <div className="grid min-w-0 content-start gap-10">
           {canManage && s.status !== "cancelled" && (
-            <Card>
-              <CardHeader><CardTitle>Status</CardTitle></CardHeader>
-              <CardContent className="flex flex-wrap gap-2">
+            <Section title="Status"><div className="flex flex-wrap gap-2">
                 {s.status === "planned" && <ActionForm action={setShipmentStatus.bind(null, id, "in_transit")} submitLabel="Mark in transit" className="contents"><span /></ActionForm>}
                 {open && <ActionForm action={setShipmentStatus.bind(null, id, "delivered")} submitLabel="Mark delivered" submitVariant={s.status === "planned" ? "outline" : "default"} className="contents"><span /></ActionForm>}
                 {s.status === "delivered" && <ActionForm action={setShipmentStatus.bind(null, id, "in_transit")} submitLabel="Back to in transit" submitVariant="outline" className="contents"><span /></ActionForm>}
                 {(receipts ?? []).every((g) => g.status === "voided") && (
-                  <details className="w-full border-t pt-3 text-sm">
-                    <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Cancel this shipment</summary>
-                    <ActionForm action={setShipmentStatus.bind(null, id, "cancelled")} submitLabel="Cancel shipment" submitVariant="destructive" className="mt-2 grid gap-2">
-                      <p className="text-muted-foreground">A cancelled shipment cannot change again.</p>
-                    </ActionForm>
-                  </details>
+                  <ConfirmAction
+                    trigger="Cancel shipment…"
+                    title={`Cancel ${s.shipment_number}?`}
+                    consequence="A cancelled shipment cannot change again."
+                    confirmLabel="Cancel shipment"
+                    action={setShipmentStatus.bind(null, id, "cancelled")}
+                  />
                 )}
-              </CardContent>
-            </Card>
+              </div></Section>
           )}
-          <Card>
-            <CardHeader><CardTitle>Legs</CardTitle></CardHeader>
-            <CardContent className="grid gap-1 text-sm">
+          <Section title="Legs"><div className="grid gap-1 text-sm">
               <p><span className="text-muted-foreground">Previous: </span>{s.previous ? <Link href={`/shipments/${s.previous.id}`} className="text-primary hover:underline">{s.previous.shipment_number}</Link> : "—"}</p>
               <p><span className="text-muted-foreground">Next: </span>
                 {nextLegs?.length ? nextLegs.map((n, i) => <span key={n.id}>{i > 0 && ", "}<Link href={`/shipments/${n.id}`} className="text-primary hover:underline">{n.shipment_number}</Link></span>) : "—"}
               </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle>Details</CardTitle></CardHeader>
-            <CardContent>
+            </div></Section>
+          <Section title="Details">
               {canManage && s.status !== "cancelled" ? (
                 <ActionForm action={updateShipment.bind(null, id)} submitLabel="Save details">
                   <ShipmentFields value={s} {...options} />
@@ -200,8 +195,7 @@ export default async function ShipmentPage({ params }: PageProps<"/shipments/[id
               ) : (
                 <ShipmentFields value={s} {...options} disabled />
               )}
-            </CardContent>
-          </Card>
+            </Section>
           <AuditHistory tables={["shipments", "shipment_items"]} recordId={id} />
         </div>
       </div>
@@ -249,15 +243,13 @@ async function ForwarderInvoices({ shipmentId, canRecord }: { shipmentId: string
   const { data: balances } = await supabase.from("invoice_balances").select("invoice_id, outstanding_amount, payment_state").in("invoice_id", (invoices ?? []).map((i) => i.id));
   const balanceOf = new Map((balances ?? []).map((b) => [b.invoice_id, b]));
   return (
-    <Card>
-      <CardHeader><CardTitle>Forwarder invoices</CardTitle></CardHeader>
-      <CardContent className="grid gap-4 text-sm">
+    <Section title="Forwarder invoices"><div className="grid gap-4 text-sm">
         {!invoices?.length ? <p className="text-muted-foreground">No forwarder invoices recorded.</p> : (
-          <ul className="divide-y rounded-md border">
+          <ul className="divide-y border-y">
             {invoices.map((i) => {
               const b = balanceOf.get(i.id);
               return (
-                <li key={i.id} className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 ${i.status === "cancelled" ? "text-muted-foreground" : ""}`}>
+                <li key={i.id} className={`flex flex-wrap items-center justify-between gap-2 py-2.5 ${i.status === "cancelled" ? "text-muted-foreground" : ""}`}>
                   <span>
                     <Link href={`/invoices/${i.id}`} className="font-medium text-primary hover:underline">{i.vendor_invoice_number}</Link>{" "}
                     <span className="tabular text-muted-foreground">{formatDate(i.invoice_date)} · {formatMoney(i.total_amount, i.currency_code)} · outstanding {formatMoney(b?.outstanding_amount, i.currency_code)}</span>
@@ -290,7 +282,6 @@ async function ForwarderInvoices({ shipmentId, canRecord }: { shipmentId: string
             </ActionForm>
           </details>
         )}
-      </CardContent>
-    </Card>
+      </div></Section>
   );
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
 import { PageHeader } from "@/components/page-header";
+import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -10,22 +11,23 @@ import { formatDateTime } from "@/lib/format";
 import { ACTIVITY_TYPES, labelOf } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Activities · Procurement Hub" };
+export const metadata = { title: "Activities" };
 
 export default async function ActivitiesPage({ searchParams }: PageProps<"/activities">) {
   await requireRole(ROLES);
   const sp = await searchParams;
+  const page = pageParam(sp.page);
   const q = param(sp.q);
   const type = param(sp.type);
   const supabase = await createClient();
   let query = supabase
     .from("activities")
-    .select("id, title, activity_type, occurred_at, visibility, projects(project_code), vendors(name), requirements(requirement_code), creator:profiles!activities_created_by_fkey(full_name)")
+    .select("id, title, activity_type, occurred_at, visibility, projects(project_code), vendors(name), requirements(requirement_code), creator:profiles!activities_created_by_fkey(full_name)", { count: "exact" })
     .order("occurred_at", { ascending: false })
-    .limit(200);
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q) query = query.ilike("title", ilike(q));
   if (type) query = query.eq("activity_type", type);
-  const { data: rows } = await query;
+  const { data: rows, count } = await query;
 
   return (
     <>
@@ -35,8 +37,9 @@ export default async function ActivitiesPage({ searchParams }: PageProps<"/activ
         actions={<Button asChild><Link href="/activities/new">Log activity</Link></Button>}
       />
       <ListToolbar q={q} placeholder="Title" filters={[{ name: "type", value: type, options: ACTIVITY_TYPES, all: "All types" }]} />
-      <div className="overflow-x-auto rounded-lg border">
-        <Table>
+      <div className="rounded-lg border">
+        <div className="overflow-x-auto">
+<Table>
           <TableHeader>
             <TableRow>
               <TableHead>When</TableHead>
@@ -64,6 +67,8 @@ export default async function ActivitiesPage({ searchParams }: PageProps<"/activ
             ))}
           </TableBody>
         </Table>
+</div>
+        <Pagination page={page} total={count ?? 0} path="/activities" searchParams={compact({ q, type })} />
       </div>
     </>
   );

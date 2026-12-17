@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { NativeSelect } from "@/components/form-fields";
-import { param } from "@/components/list-toolbar";
+import { compact, param } from "@/components/list-toolbar";
 import { PageHeader } from "@/components/page-header";
+import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -10,12 +11,13 @@ import { formatDateTime, formatQuantity } from "@/lib/format";
 import { labelOf, MOVEMENT_TYPES, REASON_CATEGORIES } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Stock movements · Procurement Hub" };
+export const metadata = { title: "Stock movements" };
 
 /** The stock ledger: never edited, only added to (corrections are new movements). */
 export default async function MovementsPage({ searchParams }: PageProps<"/inventory/movements">) {
   await requireUser();
   const sp = await searchParams;
+  const page = pageParam(sp.page);
   const product = param(sp.product);
   const location = param(sp.location);
   const type = param(sp.type);
@@ -27,16 +29,17 @@ export default async function MovementsPage({ searchParams }: PageProps<"/invent
     .from("stock_movements")
     .select(
       "id, movement_type, quantity_delta, movement_date, pic_name, reason_category, reason, notes, products(id, name), inventory_locations(code), projects(id, project_code), assets(id, serial_number), goods_receipt_items(goods_receipt_id, goods_receipts(receipt_number)), creator:profiles!stock_movements_created_by_fkey(full_name)",
+      { count: "exact" },
     )
     .order("movement_date", { ascending: false })
-    .limit(500);
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (product) query = query.eq("product_id", product);
   if (location) query = query.eq("location_id", location);
   if (type) query = query.eq("movement_type", type);
   if (project) query = query.eq("project_id", project);
   if (from) query = query.gte("movement_date", `${from}T00:00:00+07:00`);
   if (to) query = query.lte("movement_date", `${to}T23:59:59+07:00`);
-  const [{ data: rows }, { data: products }, { data: locations }, { data: projects }] = await Promise.all([
+  const [{ data: rows, count }, { data: products }, { data: locations }, { data: projects }] = await Promise.all([
     query,
     supabase.from("products").select("id, name").in("tracking_type", ["bulk", "serial"]).order("name"),
     supabase.from("inventory_locations").select("id, code").order("code"),
@@ -59,8 +62,9 @@ export default async function MovementsPage({ searchParams }: PageProps<"/invent
         <Input type="date" name="to" defaultValue={to} aria-label="To date" className="w-auto" />
         <Button type="submit" variant="outline">Apply</Button>
       </form>
-      <div className="overflow-x-auto rounded-lg border">
-        <Table>
+      <div className="rounded-lg border">
+        <div className="overflow-x-auto">
+<Table>
           <TableHeader>
             <TableRow>
               <TableHead>When</TableHead>
@@ -101,6 +105,8 @@ export default async function MovementsPage({ searchParams }: PageProps<"/invent
             ))}
           </TableBody>
         </Table>
+</div>
+        <Pagination page={page} total={count ?? 0} path="/inventory/movements" searchParams={compact({ product, location, type, project, from, to })} />
       </div>
     </>
   );

@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
 import { PageHeader } from "@/components/page-header";
+import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Status } from "@/components/status";
 import { StatusBadge } from "@/components/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -10,7 +11,7 @@ import { addDays, formatDate, formatMoney, todayJakarta } from "@/lib/format";
 import { PAYMENT_STATE, toOptions } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Invoices · Procurement Hub" };
+export const metadata = { title: "Invoices" };
 
 const WHEN = [
   { value: "overdue", label: "Overdue" },
@@ -21,6 +22,7 @@ const WHEN = [
 export default async function InvoicesPage({ searchParams }: PageProps<"/invoices">) {
   await requireRole(COMMERCIAL_READ_ROLES);
   const sp = await searchParams;
+  const page = pageParam(sp.page);
   const q = param(sp.q);
   const state = param(sp.state);
   const when = param(sp.when);
@@ -28,14 +30,14 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/invoice
   const supabase = await createClient();
   let query = supabase
     .from("invoices")
-    .select("id, vendor_invoice_number, invoice_type, invoice_date, due_date, currency_code, total_amount, status, vendors(name), purchase_orders(id, po_number), shipments(id, shipment_number)")
+    .select("id, vendor_invoice_number, invoice_type, invoice_date, due_date, currency_code, total_amount, status, vendors(name), purchase_orders(id, po_number), shipments(id, shipment_number)", { count: "exact" })
     .order("due_date", { ascending: true, nullsFirst: false })
-    .limit(300);
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q) query = query.ilike("vendor_invoice_number", ilike(q));
   if (when) query = query.eq("status", "recorded");
   if (when === "overdue") query = query.lt("due_date", today);
   if (when === "due7" || when === "due14") query = query.gte("due_date", today).lte("due_date", addDays(today, when === "due7" ? 7 : 14));
-  const { data: invoices } = await query;
+  const { data: invoices, count } = await query;
   const { data: balances } = await supabase.from("invoice_balances").select("*").in("invoice_id", (invoices ?? []).map((i) => i.id));
   const balanceOf = new Map((balances ?? []).map((b) => [b.invoice_id, b]));
   // Payment state is derived, so it is filtered here; due windows only list what is still owed.
@@ -57,8 +59,9 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/invoice
           { name: "state", value: state, options: toOptions(PAYMENT_STATE), all: "Any payment state" },
         ]}
       />
-      <div className="overflow-x-auto rounded-lg border">
-        <Table>
+      <div className="rounded-lg border">
+        <div className="overflow-x-auto">
+<Table>
           <TableHeader>
             <TableRow>
               <TableHead>Invoice</TableHead>
@@ -100,6 +103,8 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/invoice
             })}
           </TableBody>
         </Table>
+</div>
+        <Pagination page={page} total={count ?? 0} path="/invoices" searchParams={compact({ q, state, when })} />
       </div>
     </>
   );

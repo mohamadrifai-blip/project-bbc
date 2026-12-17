@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
+import type { Metadata } from "next";
 import { AuditHistory } from "@/components/audit-history";
+import { ConfirmAction } from "@/components/confirm-action";
 import { DocumentsPanel } from "@/components/documents-panel";
 import { Field, SelectField, TextAreaField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { StatusBadge } from "@/components/status-badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requireRole } from "@/lib/auth/current-user";
@@ -17,7 +19,12 @@ import { CHARGE_BEARERS, labelOf, PAYMENT_METHODS, PAYMENT_STATE, PAYMENT_STATUS
 import { createClient } from "@/lib/supabase/server";
 import { attachPaymentProof, cancelInvoice, recordPayment, voidPayment } from "../actions";
 
-export const metadata = { title: "Invoice · Procurement Hub" };
+export async function generateMetadata({ params }: PageProps<"/invoices/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase.from("invoices").select("vendor_invoice_number, vendors(name)").eq("id", id).maybeSingle();
+  return { title: data ? `Invoice ${data.vendor_invoice_number} · ${data.vendors?.name ?? ""}` : "Invoice" };
+}
 
 export default async function InvoicePage({ params }: PageProps<"/invoices/[id]">) {
   const user = await requireRole(COMMERCIAL_READ_ROLES);
@@ -62,19 +69,28 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
         title={`Invoice ${inv.vendor_invoice_number} · ${inv.vendors?.name}`}
         description={`${inv.invoice_type === "down_payment" ? "Down-payment invoice" : inv.shipments ? "Forwarder invoice" : "Invoice"} dated ${formatDate(inv.invoice_date)}${inv.due_date ? `, due ${formatDate(inv.due_date)}` : ""} · billed to ${inv.companies?.code} · recorded by ${inv.creator?.full_name ?? "—"}`}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {balance?.is_overdue && <StatusBadge tone="danger">Overdue</StatusBadge>}
             {balance?.payment_state && <Status map={PAYMENT_STATE} value={balance.payment_state} />}
+            {isProcurement && open && !(payments ?? []).some((p) => p.status === "posted") && (
+              <ConfirmAction
+                trigger="Cancel…"
+                title={`Cancel invoice ${inv.vendor_invoice_number}?`}
+                consequence="For a wrong record: cancel it, then record it again. The invoice number becomes free again."
+                confirmLabel="Cancel invoice"
+                action={cancelInvoice.bind(null, id)}
+              >
+                <Input name="reason" placeholder="Reason" aria-label="Reason for cancelling" required />
+              </ConfirmAction>
+            )}
           </div>
         }
       />
       {inv.status === "cancelled" && <p className="mb-6 text-sm text-tone-danger-fg">Cancelled: {inv.status_reason}</p>}
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_24rem]">
-        <div className="grid min-w-0 gap-6">
-          <Card>
-            <CardHeader><CardTitle>Amounts</CardTitle></CardHeader>
-            <CardContent>
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid min-w-0 content-start gap-10">
+          <Section title="Amounts">
               <dl className="grid max-w-md gap-1 text-sm">
                 <Row label="Subtotal" value={money(inv.subtotal)} />
                 <Row label="Tax (VAT)" value={money(inv.tax_amount)} />
@@ -87,15 +103,12 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
                 <Row label="Outstanding" value={money(balance?.outstanding_amount)} strong />
               </dl>
               {inv.notes && <p className="mt-4 whitespace-pre-line text-sm text-muted-foreground">{inv.notes}</p>}
-            </CardContent>
-          </Card>
+            </Section>
 
-          <Card>
-            <CardHeader><CardTitle>Payments</CardTitle></CardHeader>
-            <CardContent className="grid gap-3 text-sm">
+          <Section title="Payments" count={(payments ?? []).length}><div className="grid gap-4 text-sm">
               {(payments ?? []).length === 0 && <p className="text-muted-foreground">No payments yet.</p>}
               {(payments ?? []).map((p) => (
-                <div key={p.id} className={`grid gap-2 rounded-md border p-3 ${p.status === "voided" ? "text-muted-foreground" : ""}`}>
+                <div key={p.id} className={`grid gap-2 border-l-2 py-1 pl-3 ${p.status === "voided" ? "text-muted-foreground" : ""}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className={`tabular font-medium ${p.status === "voided" ? "line-through" : ""}`}>
                       {formatMoney(p.amount, p.currency_code)} on {formatDate(p.payment_date)}
@@ -124,26 +137,27 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
                           <Input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png" aria-label="Payment proof" className="w-64" />
                         </ActionForm>
                       )}
-                      <details>
-                        <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Void this payment</summary>
-                        <ActionForm action={voidPayment.bind(null, id, p.id)} submitLabel="Void payment" submitVariant="destructive" className="mt-2 grid gap-2">
-                          <Input name="reason" placeholder="Reason" aria-label="Reason for voiding" required />
-                        </ActionForm>
-                      </details>
+                      <ConfirmAction
+                        size="sm"
+                        trigger="Void…"
+                        title={`Void the payment of ${formatMoney(p.amount, p.currency_code)}?`}
+                        consequence="It stays in the record, struck through, and no longer counts towards what is paid. The invoice becomes payable again."
+                        confirmLabel="Void payment"
+                        action={voidPayment.bind(null, id, p.id)}
+                      >
+                        <Input name="reason" placeholder="Reason" aria-label="Reason for voiding" required />
+                      </ConfirmAction>
                     </div>
                   )}
                 </div>
               ))}
-            </CardContent>
-          </Card>
+            </div></Section>
           <DocumentsPanel parentType="invoice" parentId={id} pagePath={path} canAttach={isProcurement && open} />
         </div>
 
-        <div className="grid content-start gap-6">
+        <aside className="grid min-w-0 content-start gap-10">
           {isProcurement && open && outstanding > 0 && (
-            <Card>
-              <CardHeader><CardTitle>Record payment</CardTitle></CardHeader>
-              <CardContent>
+            <Section title="Record payment">
                 <ActionForm action={recordPayment.bind(null, id)} submitLabel="Record payment" resetOnSuccess className="grid gap-3 text-sm">
                   <Field label="Amount" name="amount" type="number" min={0.01} max={outstanding} step="0.01" defaultValue={outstanding} required hint={`Up to ${money(outstanding)} outstanding.`} />
                   <Field label="Payment date" name="payment_date" type="date" max={todayJakarta()} defaultValue={todayJakarta()} required />
@@ -169,22 +183,10 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
                   </div>
                   <TextAreaField label="Notes" name="notes" />
                 </ActionForm>
-              </CardContent>
-            </Card>
-          )}
-          {isProcurement && open && !(payments ?? []).some((p) => p.status === "posted") && (
-            <Card>
-              <CardHeader><CardTitle>Cancel invoice</CardTitle></CardHeader>
-              <CardContent>
-                <ActionForm action={cancelInvoice.bind(null, id)} submitLabel="Cancel invoice" submitVariant="destructive" className="grid gap-2 text-sm">
-                  <p className="text-muted-foreground">For a wrong record: cancel it, then record it again. The number becomes free again.</p>
-                  <Input name="reason" placeholder="Reason" aria-label="Reason for cancelling" required />
-                </ActionForm>
-              </CardContent>
-            </Card>
+              </Section>
           )}
           <AuditHistory tables={["invoices", "payments"]} recordId={id} />
-        </div>
+        </aside>
       </div>
     </>
   );

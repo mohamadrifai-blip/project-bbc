@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
@@ -8,7 +9,7 @@ import { Field, SelectField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { requireRole } from "@/lib/auth/current-user";
 import { hasAnyRole, ROLES } from "@/lib/auth/permissions";
 import { formatDateTime, toJakartaInput } from "@/lib/format";
@@ -17,7 +18,13 @@ import { createClient } from "@/lib/supabase/server";
 import { addParticipant, removeParticipant, updateActivity } from "../actions";
 import { ActivityFields, linkOptions } from "../activity-fields";
 
-export const metadata = { title: "Activity · Procurement Hub" };
+/** The record's own name in the browser tab (audit #15); RLS decides whether it is found. */
+export async function generateMetadata({ params }: PageProps<"/activities/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase.from("activities").select("title").eq("id", id).maybeSingle();
+  return { title: data ? data.title : "Activity" };
+}
 
 export default async function ActivityPage({ params }: PageProps<"/activities/[id]">) {
   const user = await requireRole(ROLES);
@@ -50,16 +57,14 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
         description={`${labelOf(ACTIVITY_TYPES, a.activity_type)} · ${formatDateTime(a.occurred_at)} · logged by ${a.creator?.full_name ?? "—"}`}
         actions={a.visibility === "commercial" ? <StatusBadge tone="neutral">Procurement and management only</StatusBadge> : undefined}
       />
-      <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
-        <div className="grid min-w-0 gap-6">
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid min-w-0 content-start gap-10">
           <section className="grid gap-3">
             <h2 className="text-base font-semibold">Action items</h2>
             <ActionItemsTable rows={actions ?? []} />
             <NewActionItem links={{ activity_id: id, project_id: a.project_id ?? undefined, vendor_id: a.vendor_id ?? undefined, requirement_id: a.requirement_id ?? undefined, purchase_order_id: a.purchase_order_id ?? undefined }} backTo={path} people={peopleOptions} />
           </section>
-          <Card>
-            <CardHeader><CardTitle>Record</CardTitle></CardHeader>
-            <CardContent>
+          <Section title="Record">
               <ActionForm action={updateActivity.bind(null, id)} submitLabel="Save changes">
                 <ActivityFields
                   value={a}
@@ -69,14 +74,11 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
                   {...options}
                 />
               </ActionForm>
-            </CardContent>
-          </Card>
+            </Section>
           <DocumentsPanel parentType="activity" parentId={id} pagePath={path} canAttach={isCreator} />
         </div>
-        <div className="grid content-start gap-6">
-          <Card>
-            <CardHeader><CardTitle>Participants</CardTitle></CardHeader>
-            <CardContent className="grid gap-4 text-sm">
+        <div className="grid min-w-0 content-start gap-10">
+          <Section title="Participants"><div className="grid gap-4 text-sm">
               {a.activity_participants.length === 0 && <p className="text-muted-foreground">None recorded.</p>}
               <ul className="grid gap-2">
                 {a.activity_participants.map((p) => (
@@ -110,8 +112,7 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
                   <Field label="Organization" name="external_organization" />
                 </ActionForm>
               )}
-            </CardContent>
-          </Card>
+            </div></Section>
           <AuditHistory tables={["activities", "activity_participants"]} recordId={id} />
         </div>
       </div>

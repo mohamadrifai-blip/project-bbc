@@ -3,7 +3,7 @@ import { ActionForm } from "@/components/action-form";
 import { PageHeader } from "@/components/page-header";
 import { Code } from "@/components/code";
 import { ActiveBadge } from "@/components/status-badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createCompany } from "./actions";
 import { CompanyFields } from "./company-fields";
 
-export const metadata = { title: "Companies · Procurement Hub" };
+export const metadata = { title: "Companies" };
 
 export default async function CompaniesPage() {
   await requireRole(["admin"]);
@@ -22,7 +22,7 @@ export default async function CompaniesPage() {
   return (
     <>
       <PageHeader title="Companies" description="The group companies that buy, pay and import. Purchase requests, POs, invoices and payments record one of these." />
-      <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="self-start overflow-hidden rounded-lg border">
           <Table>
             <TableHeader>
@@ -52,11 +52,7 @@ export default async function CompaniesPage() {
             </TableBody>
           </Table>
         </div>
-        <Card className="self-start">
-          <CardHeader>
-            <CardTitle>Add a company</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <Section title="Add a company" className="self-start">
             <ActionForm action={createCompany} submitLabel="Add company" resetOnSuccess>
               <div className="grid gap-2">
                 <Label htmlFor="code">Code</Label>
@@ -64,8 +60,7 @@ export default async function CompaniesPage() {
               </div>
               <CompanyFields />
             </ActionForm>
-          </CardContent>
-        </Card>
+          </Section>
       </div>
     </>
   );

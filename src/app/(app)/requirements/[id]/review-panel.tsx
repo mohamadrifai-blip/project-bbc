@@ -1,7 +1,7 @@
 import { ActionForm } from "@/components/action-form";
 import { SelectField, TextAreaField } from "@/components/form-fields";
 import { Status } from "@/components/status";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Role } from "@/lib/auth/permissions";
 import { formatDateTime, formatQuantity } from "@/lib/format";
@@ -53,16 +53,14 @@ export async function ReviewPanel({
 
   return (
     <>
-      <Card>
-        <CardHeader><CardTitle>Technical review</CardTitle></CardHeader>
-        <CardContent className="grid gap-4 text-sm">
+      <Section title="Technical review"><div className="grid gap-4 text-sm">
           <p className="text-muted-foreground">
             Required from: {policy ? labelOf(DEPARTMENTS.concat({ value: "both", label: "R&D and Developer" }), policy) : "set when Procurement accepts"}.
           </p>
           {(reviews ?? []).length === 0 && <p className="text-muted-foreground">No reviews requested yet.</p>}
           <ol className="grid gap-4">
             {(reviews ?? []).map((r) => (
-              <li key={r.id} className="grid gap-2 rounded-md border p-3">
+              <li key={r.id} className="grid gap-2 border-l-2 py-1 pl-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">
                     {labelOf(DEPARTMENTS, r.department)}
@@ -99,8 +97,7 @@ export async function ReviewPanel({
               />
             </ActionForm>
           )}
-        </CardContent>
-      </Card>
+        </div></Section>
       {isReviewer && <TechnicalLines lines={(lines ?? []).filter((l) => l.quotation_status === "active")} />}
     </>
   );
@@ -116,14 +113,12 @@ async function TechnicalLines({ lines }: { lines: Line[] }) {
   const groups = Map.groupBy(lines, (l) => l.quotation_id);
 
   return (
-    <Card>
-      <CardHeader><CardTitle>Quoted lines (no prices)</CardTitle></CardHeader>
-      <CardContent className="grid gap-6">
+    <Section title="Quoted lines (no prices)"><div className="grid gap-6">
         {groups.size === 0 && <p className="text-sm text-muted-foreground">No quotations recorded yet.</p>}
         {[...groups.entries()].map(([quoteId, rows]) => (
           <section key={quoteId} className="grid gap-2">
             <h3 className="text-sm font-semibold">{rows[0].vendor_name} <span className="font-normal text-muted-foreground">· revision {rows[0].revision_number}</span></h3>
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -153,8 +148,7 @@ async function TechnicalLines({ lines }: { lines: Line[] }) {
             ))}
           </section>
         ))}
-      </CardContent>
-    </Card>
+      </div></Section>
   );
 }
 

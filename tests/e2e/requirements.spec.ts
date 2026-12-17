@@ -84,7 +84,8 @@ test("a similar vendor name is flagged before a duplicate is created", async ({ 
 
 test("a file attached to a vendor can be downloaded and is hidden from roles outside its class", async ({ page }) => {
   await signIn(page, "procurement");
-  await page.goto("/vendors");
+  // The list is paged (50 a page) and earlier runs leave vendors behind, so find it by search.
+  await page.goto(`/vendors?q=V${suffix}`);
   await page.getByRole("link", { name: `V${suffix}` }).click();
   const vendorUrl = page.url();
 

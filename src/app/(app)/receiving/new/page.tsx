@@ -4,7 +4,7 @@ import { ActionForm } from "@/components/action-form";
 import { Field, SelectField, TextAreaField } from "@/components/form-fields";
 import { param } from "@/components/list-toolbar";
 import { PageHeader } from "@/components/page-header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/current-user";
@@ -14,7 +14,7 @@ import { labelOf, TRACKING_TYPES } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 import { recordArrival } from "../actions";
 
-export const metadata = { title: "Record arrival · Procurement Hub" };
+export const metadata = { title: "Record arrival" };
 
 const SERVICE_TYPES = ["non_stock", "license"];
 
@@ -40,10 +40,9 @@ export default async function RecordArrivalPage({ searchParams }: PageProps<"/re
       <>
         <Link href="/receiving" className="text-sm text-muted-foreground hover:underline">← Receiving</Link>
         <PageHeader title={service ? "Accept a service" : "Record arrival"} description="Choose the purchase order. To receive a shipment, open it and record the arrival per PO." />
-        <Card className="max-w-3xl">
-          <CardContent>
+        <div className="max-w-3xl">
             {!pos.length ? <p className="text-sm text-muted-foreground">No issued purchase order has {service ? "services" : "goods"} left to receive.</p> : (
-              <ul className="divide-y rounded-md border text-sm">
+              <ul className="divide-y border-y text-sm">
                 {pos.map((p) => (
                   <li key={p.purchase_order_id}>
                     <Link href={`/receiving/new?po=${p.purchase_order_id}${service ? "&type=service" : ""}`} className="flex justify-between gap-4 px-3 py-2 hover:bg-muted/50">
@@ -54,8 +53,7 @@ export default async function RecordArrivalPage({ searchParams }: PageProps<"/re
                 ))}
               </ul>
             )}
-          </CardContent>
-        </Card>
+          </div>
       </>
     );
   }
@@ -88,10 +86,8 @@ export default async function RecordArrivalPage({ searchParams }: PageProps<"/re
         <p className="text-sm text-muted-foreground">Nothing is left to {service ? "accept" : "receive"} on this purchase order.</p>
       ) : (
         <ActionForm action={recordArrival.bind(null, poId, service ? "service_acceptance" : "warehouse")} submitLabel={service ? "Accept services" : "Record arrival"} className="grid max-w-5xl gap-6">
-          <Card>
-            <CardHeader><CardTitle>Lines</CardTitle></CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto rounded-md border">
+          <Section title="Lines">
+              <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -129,11 +125,8 @@ export default async function RecordArrivalPage({ searchParams }: PageProps<"/re
                 </Table>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">Set a line to 0 if it did not arrive.</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle>Arrival</CardTitle></CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
+            </Section>
+          <Section title="Arrival"><div className="grid gap-4 sm:grid-cols-2">
               <Field label={service ? "Accepted at" : "Arrived at"} name="received_at" type="datetime-local" defaultValue={toJakartaInput()} max={toJakartaInput()} required />
               <SelectField label="Received by" name="received_by" options={(people ?? []).map((p) => ({ value: p.id, label: p.full_name }))} defaultValue={user.id} />
               {!service && (
@@ -146,8 +139,7 @@ export default async function RecordArrivalPage({ searchParams }: PageProps<"/re
                 />
               )}
               <TextAreaField label="Notes" name="notes" className="sm:col-span-2" placeholder={service ? "What was delivered and accepted" : "Delivery note number, packaging condition"} />
-            </CardContent>
-          </Card>
+            </div></Section>
         </ActionForm>
       )}
     </>

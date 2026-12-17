@@ -1,23 +1,30 @@
 import Link from "next/link";
 import { Code } from "@/components/code";
-import { ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { NextStep } from "@/components/next-step";
+import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
+import { StageLine } from "@/components/stage-line";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/current-user";
-import { canReadCommercial, PO_TRACKING_ROLES } from "@/lib/auth/permissions";
+import { canReadCommercial, PO_TRACKING_ROLES, type Role } from "@/lib/auth/permissions";
 import { formatDate, formatMoney } from "@/lib/format";
+import { isMine, stageOfPurchaseOrder } from "@/lib/stage";
+import { loadPoFacts } from "@/lib/stage-data";
 import { PO_STATUS, toOptions } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Purchase orders · Procurement Hub" };
+export const metadata = { title: "Purchase orders" };
 
 export default async function PurchaseOrdersPage({ searchParams }: PageProps<"/purchase-orders">) {
   const user = await requireRole(PO_TRACKING_ROLES);
   const sp = await searchParams;
   const q = param(sp.q);
   const status = param(sp.status);
+  const page = pageParam(sp.page);
   const commercial = canReadCommercial(user.roles);
+  const list = { q, status, page, roles: user.roles };
 
   return (
     <>
@@ -26,26 +33,32 @@ export default async function PurchaseOrdersPage({ searchParams }: PageProps<"/p
         description={commercial ? "Issued when Procurement records the signed PO. Invoices and payments are recorded on each PO." : "Ordered items and their status. Prices are not shown."}
       />
       <ListToolbar q={q} placeholder="PO number" filters={[{ name: "status", value: status, options: toOptions(PO_STATUS), all: "All statuses" }]} />
-      {commercial ? <CommercialList q={q} status={status} /> : <TrackingList q={q} status={status} />}
+      {commercial ? <CommercialList {...list} /> : <TrackingList {...list} />}
     </>
   );
 }
 
-async function CommercialList({ q, status }: { q: string; status: string }) {
+type ListProps = { q: string; status: string; page: number; roles: readonly Role[] };
+
+async function CommercialList({ q, status, page, roles }: ListProps) {
   const supabase = await createClient();
   let query = supabase
     .from("purchase_orders")
-    .select("id, po_number, po_date, status, currency_code, expected_delivery_date, vendors(name), companies(code), purchase_requests(requirements(requirement_code, title))")
+    .select("id, po_number, po_date, status, currency_code, expected_delivery_date, vendors(name), companies(code), purchase_requests(requirements(requirement_code, title))", { count: "exact" })
     .order("po_date", { ascending: false })
-    .limit(200);
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q) query = query.ilike("po_number", ilike(q));
   if (status) query = query.eq("status", status);
-  const { data: rows } = await query;
-  const { data: sums } = await supabase.from("po_financial_summary").select("*").in("purchase_order_id", (rows ?? []).map((r) => r.id));
+  const { data: rows, count } = await query;
+  const [{ data: sums }, facts] = await Promise.all([
+    supabase.from("po_financial_summary").select("*").in("purchase_order_id", (rows ?? []).map((r) => r.id)),
+    loadPoFacts(supabase, rows ?? []),
+  ]);
   const sumOf = new Map((sums ?? []).map((s) => [s.purchase_order_id, s]));
 
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="rounded-lg border">
+      <div className="overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow>
@@ -53,9 +66,9 @@ async function CommercialList({ q, status }: { q: string; status: string }) {
             <TableHead>Vendor</TableHead>
             <TableHead>Requirement</TableHead>
             <TableHead className="text-right">Total</TableHead>
-            <TableHead className="text-right">Invoiced</TableHead>
             <TableHead className="text-right">Outstanding</TableHead>
-            <TableHead>Status</TableHead>
+            <TableHead>Where it is</TableHead>
+            <TableHead>Next</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -63,41 +76,53 @@ async function CommercialList({ q, status }: { q: string; status: string }) {
           {(rows ?? []).map((r) => {
             const s = sumOf.get(r.id);
             const req = r.purchase_requests?.requirements;
+            const f = facts.get(r.id);
+            const progress = f ? stageOfPurchaseOrder(f) : null;
+            const mine = !!progress?.next && isMine(progress.next.owner, roles);
             return (
-              <TableRow key={r.id}>
+              <TableRow key={r.id} className={mine ? "bg-row-selected/60" : undefined}>
                 <TableCell>
-                  <Link href={`/purchase-orders/${r.id}`} className="font-medium text-primary hover:underline">{r.po_number}</Link>
+                  <Link href={`/purchase-orders/${r.id}`} className="font-medium text-primary hover:underline"><Code>{r.po_number}</Code></Link>
                   <span className="block text-xs text-muted-foreground">{formatDate(r.po_date)} · {r.companies?.code}</span>
                 </TableCell>
                 <TableCell>{r.vendors?.name}</TableCell>
                 <TableCell className="whitespace-normal">{req ? <><Code>{req.requirement_code}</Code> {req.title}</> : <span className="text-muted-foreground">Legacy</span>}</TableCell>
-                <TableCell className="tabular text-right">{formatMoney(s?.total, r.currency_code)}</TableCell>
-                <TableCell className="tabular text-right">{formatMoney(s?.invoiced_net)}</TableCell>
-                <TableCell className="tabular text-right">{formatMoney(s?.outstanding)}</TableCell>
-                <TableCell><Status map={PO_STATUS} value={r.status} /></TableCell>
+                <TableCell className="tabular text-right">
+                  {formatMoney(s?.total)} <span className="text-muted-foreground">{r.currency_code}</span>
+                  <span className="block text-xs text-muted-foreground">invoiced {formatMoney(s?.invoiced_net)}</span>
+                </TableCell>
+                <TableCell className="tabular text-right">
+                  {formatMoney(s?.outstanding)} <span className="text-muted-foreground">{r.currency_code}</span>
+                </TableCell>
+                <TableCell>{progress ? <StageLine stage={progress.stage} next={progress.next} /> : <Status map={PO_STATUS} value={r.status} />}</TableCell>
+                <TableCell>{progress && <NextStep step={progress.next} mine={mine} />}</TableCell>
               </TableRow>
             );
           })}
         </TableBody>
       </Table>
+      </div>
+      <Pagination page={page} total={count ?? 0} path="/purchase-orders" searchParams={compact({ q, status })} />
     </div>
   );
 }
 
-async function TrackingList({ q, status }: { q: string; status: string }) {
+async function TrackingList({ q, status, page, roles }: ListProps) {
   const supabase = await createClient();
   let query = supabase
     .from("po_tracking")
-    .select("purchase_order_id, po_number, po_date, status, expected_delivery_date, vendor_name, requirement_code, requirement_title, project_code")
+    .select("purchase_order_id, po_number, po_date, status, expected_delivery_date, vendor_name, requirement_code, requirement_title, project_code", { count: "exact" })
     .eq("line_no", 1)
     .order("po_date", { ascending: false })
-    .limit(200);
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q) query = query.ilike("po_number", ilike(q));
   if (status) query = query.eq("status", status);
-  const { data: rows } = await query;
+  const { data: rows, count } = await query;
+  const facts = await loadPoFacts(supabase, (rows ?? []).flatMap((r) => (r.purchase_order_id && r.status ? [{ id: r.purchase_order_id, status: r.status }] : [])));
 
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="rounded-lg border">
+      <div className="overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow>
@@ -106,26 +131,35 @@ async function TrackingList({ q, status }: { q: string; status: string }) {
             <TableHead>Requirement</TableHead>
             <TableHead>Project</TableHead>
             <TableHead>Expected delivery</TableHead>
-            <TableHead>Status</TableHead>
+            <TableHead>Where it is</TableHead>
+            <TableHead>Next</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {!rows?.length && <TableRow><TableCell colSpan={6} className="text-muted-foreground">No purchase orders match.</TableCell></TableRow>}
-          {(rows ?? []).map((r) => (
-            <TableRow key={r.purchase_order_id}>
+          {!rows?.length && <TableRow><TableCell colSpan={7} className="text-muted-foreground">No purchase orders match.</TableCell></TableRow>}
+          {(rows ?? []).map((r) => {
+            const f = r.purchase_order_id ? facts.get(r.purchase_order_id) : undefined;
+            const progress = f ? stageOfPurchaseOrder(f) : null;
+            const mine = !!progress?.next && isMine(progress.next.owner, roles);
+            return (
+            <TableRow key={r.purchase_order_id} className={mine ? "bg-row-selected/60" : undefined}>
               <TableCell>
-                <Link href={`/purchase-orders/${r.purchase_order_id}`} className="font-medium text-primary hover:underline">{r.po_number}</Link>
+                <Link href={`/purchase-orders/${r.purchase_order_id}`} className="font-medium text-primary hover:underline"><Code>{r.po_number}</Code></Link>
                 <span className="block text-xs text-muted-foreground">{formatDate(r.po_date)}</span>
               </TableCell>
               <TableCell>{r.vendor_name}</TableCell>
               <TableCell className="whitespace-normal">{r.requirement_code ? <><Code>{r.requirement_code}</Code> {r.requirement_title}</> : "—"}</TableCell>
               <TableCell>{r.requirement_code ? (r.project_code ?? "Internal") : "—"}</TableCell>
               <TableCell className="tabular">{formatDate(r.expected_delivery_date)}</TableCell>
-              <TableCell>{r.status && <Status map={PO_STATUS} value={r.status} />}</TableCell>
+              <TableCell>{progress ? <StageLine stage={progress.stage} next={progress.next} /> : r.status && <Status map={PO_STATUS} value={r.status} />}</TableCell>
+              <TableCell>{progress && <NextStep step={progress.next} mine={mine} />}</TableCell>
             </TableRow>
-          ))}
+            );
+          })}
         </TableBody>
       </Table>
+      </div>
+      <Pagination page={page} total={count ?? 0} path="/purchase-orders" searchParams={compact({ q, status })} />
     </div>
   );
 }

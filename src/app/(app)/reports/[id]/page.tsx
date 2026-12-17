@@ -15,7 +15,7 @@ import { PrintButton } from "../print-button";
 
 export async function generateMetadata({ params }: PageProps<"/reports/[id]">) {
   const def = reportById((await params).id);
-  return { title: `${def?.title ?? "Report"} · Procurement Hub` };
+  return { title: `${def?.title ?? "Report"}` };
 }
 
 function show(c: Column, v: Cell | undefined, currency?: Cell) {

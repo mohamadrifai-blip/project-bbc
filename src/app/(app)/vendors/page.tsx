@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Code } from "@/components/code";
-import { ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
 import { PageHeader } from "@/components/page-header";
+import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -10,21 +11,22 @@ import { CAN, hasAnyRole, ROLES } from "@/lib/auth/permissions";
 import { labelOf, toOptions, VENDOR_STATUS, VENDOR_TYPES } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Vendors · Procurement Hub" };
+export const metadata = { title: "Vendors" };
 
 export default async function VendorsPage({ searchParams }: PageProps<"/vendors">) {
   const user = await requireRole(ROLES);
   const sp = await searchParams;
+  const page = pageParam(sp.page);
   const q = param(sp.q);
   const status = param(sp.status);
   const type = param(sp.type);
 
   const supabase = await createClient();
-  let query = supabase.from("vendors").select("id, vendor_code, name, vendor_type, country_code, status, vendor_categories(categories(name))").order("name").limit(200);
+  let query = supabase.from("vendors").select("id, vendor_code, name, vendor_type, country_code, status, vendor_categories(categories(name))", { count: "exact" }).order("name").range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q) query = query.or(`name.ilike.${ilike(q)},vendor_code.ilike.${ilike(q)},legal_name.ilike.${ilike(q)}`);
   if (status) query = query.eq("status", status);
   if (type) query = query.eq("vendor_type", type);
-  const { data: vendors } = await query;
+  const { data: vendors, count } = await query;
 
   return (
     <>
@@ -41,8 +43,9 @@ export default async function VendorsPage({ searchParams }: PageProps<"/vendors"
           { name: "type", value: type, options: VENDOR_TYPES, all: "All types" },
         ]}
       />
-      <div className="overflow-hidden rounded-lg border">
-        <Table>
+      <div className="rounded-lg border">
+        <div className="overflow-x-auto">
+<Table>
           <TableHeader>
             <TableRow>
               <TableHead>Code</TableHead>
@@ -71,6 +74,8 @@ export default async function VendorsPage({ searchParams }: PageProps<"/vendors"
             ))}
           </TableBody>
         </Table>
+</div>
+        <Pagination page={page} total={count ?? 0} path="/vendors" searchParams={compact({ q, status, type })} />
       </div>
     </>
   );

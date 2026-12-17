@@ -3,27 +3,23 @@ import { ActionForm } from "@/components/action-form";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requireRole } from "@/lib/auth/current-user";
 import { createClient } from "@/lib/supabase/server";
 import { addListItem, setListItemActive, type ListKind } from "./actions";
 
-export const metadata = { title: "Lists · Procurement Hub" };
+export const metadata = { title: "Lists" };
 
 type Item = { key: string; label: string; is_active: boolean };
 
 function ListCard({ title, kind, items, fields }: { title: string; kind: ListKind; items: Item[]; fields: ReactNode }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="grid gap-4">
-        <ul className="divide-y rounded-md border text-sm">
+    <Section title={title}><div className="grid gap-4">
+        <ul className="divide-y border-y text-sm">
           {items.map((item) => (
-            <li key={item.key} className="flex items-center justify-between gap-2 px-3 py-2">
+            <li key={item.key} className="flex items-center justify-between gap-2 py-2.5">
               <span className={item.is_active ? "" : "text-muted-foreground"}>{item.label}</span>
               <form action={setListItemActive.bind(null, kind, item.key, !item.is_active)}>
                 {!item.is_active && <StatusBadge tone="neutral" className="mr-2">Inactive</StatusBadge>}
@@ -35,8 +31,7 @@ function ListCard({ title, kind, items, fields }: { title: string; kind: ListKin
         <ActionForm action={addListItem.bind(null, kind)} submitLabel="Add" resetOnSuccess className="grid gap-3">
           {fields}
         </ActionForm>
-      </CardContent>
-    </Card>
+      </div></Section>
   );
 }
 

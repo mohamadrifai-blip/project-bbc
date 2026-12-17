@@ -2,14 +2,13 @@ import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { SelectField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
-import { Card, CardContent } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/current-user";
 import { ROLES } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { createRequirement } from "../actions";
 import { RequirementFields } from "../requirement-fields";
 
-export const metadata = { title: "New requirement · Procurement Hub" };
+export const metadata = { title: "New requirement" };
 
 export default async function NewRequirementPage({ searchParams }: PageProps<"/requirements/new">) {
   await requireRole(ROLES);
@@ -24,8 +23,7 @@ export default async function NewRequirementPage({ searchParams }: PageProps<"/r
     <>
       <Link href="/requirements" className="text-sm text-muted-foreground hover:underline">← Requirements</Link>
       <PageHeader title="New requirement" description="Save it as a draft, add the items, then submit it to Procurement." />
-      <Card className="max-w-3xl">
-        <CardContent className="pt-6">
+      <div className="max-w-3xl">
           <ActionForm action={createRequirement} submitLabel="Save draft">
             <SelectField
               label="Project"
@@ -41,8 +39,7 @@ export default async function NewRequirementPage({ searchParams }: PageProps<"/r
             />
             <RequirementFields departments={(departments ?? []).map((d) => ({ value: d.id, label: d.name }))} />
           </ActionForm>
-        </CardContent>
-      </Card>
+        </div>
     </>
   );
 }

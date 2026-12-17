@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
+import { ConfirmAction } from "@/components/confirm-action";
+import { RuledTotals } from "@/components/money";
 import { Code } from "@/components/code";
 import { DocumentsPanel } from "@/components/documents-panel";
 import { Field, SelectField } from "@/components/form-fields";
@@ -9,7 +12,7 @@ import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/current-user";
@@ -19,7 +22,13 @@ import { createClient } from "@/lib/supabase/server";
 import { addLine, removeLine, reviseQuotation, updateLinePrice, updateQuotation, withdrawQuotation } from "../actions";
 import { QuotationFields, rfqOptions } from "../quotation-fields";
 
-export const metadata = { title: "Quotation · Procurement Hub" };
+/** The record's own name in the browser tab (audit #15); RLS decides whether it is found. */
+export async function generateMetadata({ params }: PageProps<"/quotations/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase.from("quotations").select("revision_number, vendors(name)").eq("id", id).maybeSingle();
+  return { title: data ? `${data.vendors?.name ?? "Quotation"} · revision ${data.revision_number}` : "Quotation" };
+}
 
 export default async function QuotationPage({ params }: PageProps<"/quotations/[id]">) {
   const user = await requireRole(["procurement", "approver", "admin"]);
@@ -62,22 +71,31 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
         title={`${q.vendors?.name} · revision ${q.revision_number}`}
         description={[q.vendor_quotation_number && `Vendor ref. ${q.vendor_quotation_number}`, `dated ${formatDate(q.quotation_date)}`].filter(Boolean).join(" · ")}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {totals?.is_expired && <StatusBadge tone="warning">Expired {formatDate(q.valid_until)}</StatusBadge>}
             {q.vendors?.status === "blocked" && <StatusBadge tone="danger">Vendor blocked</StatusBadge>}
             <Status map={QUOTATION_STATUS} value={q.status} />
-            {canEdit && <Button asChild size="sm"><Link href={`/quotations/${id}/purchase-request`}>Create purchase request</Link></Button>}
+            {canEdit && (
+              <ConfirmAction
+                trigger="Withdraw…"
+                title={`Withdraw ${q.vendors?.name}'s revision ${q.revision_number}?`}
+                consequence="It stays in the history but can no longer be compared or used for a purchase request."
+                confirmLabel="Withdraw quotation"
+                action={withdrawQuotation.bind(null, id)}
+              >
+                <Input name="reason" placeholder="Reason" aria-label="Reason for withdrawing" required />
+              </ConfirmAction>
+            )}
+            {canEdit && <Button asChild><Link href={`/quotations/${id}/purchase-request`}>Create purchase request</Link></Button>}
           </div>
         }
       />
       {q.status === "withdrawn" && <p className="mb-6 text-sm text-tone-danger-fg">Withdrawn: {q.withdraw_reason}</p>}
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
-        <div className="grid min-w-0 gap-6">
-          <Card>
-            <CardHeader><CardTitle>Lines</CardTitle></CardHeader>
-            <CardContent className="grid gap-4">
-              <div className="overflow-x-auto rounded-md border">
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid min-w-0 content-start gap-10">
+          <Section title="Lines" count={q.quotation_items.length}><div className="grid gap-4">
+              <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -147,63 +165,47 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
                   </ActionForm>
                 </details>
               )}
-            </CardContent>
-          </Card>
+            </div></Section>
 
-          <Card>
-            <CardHeader><CardTitle>Terms</CardTitle></CardHeader>
-            <CardContent>
+          <Section title="Terms">
               <ActionForm action={updateQuotation.bind(null, id)} submitLabel="Save changes">
                 <QuotationFields value={q} currencies={(currencies ?? []).map((c) => c.code)} rfqs={rfqOptions(rfqs ?? [])} today={todayJakarta()} disabled={!canEdit} />
               </ActionForm>
-            </CardContent>
-          </Card>
+            </Section>
           <DocumentsPanel parentType="quotation" parentId={id} pagePath={path} canAttach={canEdit} />
         </div>
 
-        <div className="grid content-start gap-6">
-          <Card>
-            <CardHeader><CardTitle>Total</CardTitle></CardHeader>
-            <CardContent className="grid gap-2 text-sm">
-              <Row label="Lines" value={formatMoney(totals?.subtotal)} />
-              <Row label="Discount" value={`− ${formatMoney(q.discount_amount)}`} />
-              <Row label="Tax" value={formatMoney(q.tax_amount)} />
-              <Row label="Shipping" value={formatMoney(q.shipping_amount)} />
-              <Row label="Other" value={formatMoney(q.other_costs)} />
-              <div className="flex items-baseline justify-between border-t pt-2 text-base font-semibold">
-                <span>Total</span>
-                <span className="tabular">{formatMoney(totals?.total, q.currency_code)}</span>
-              </div>
+        <aside className="grid min-w-0 content-start gap-10">
+          <Section title="Total"><div className="grid gap-2 text-sm">
+              <RuledTotals
+                currency={q.currency_code}
+                subtotal={totals?.subtotal}
+                components={[
+                  { label: "Discount", amount: q.discount_amount, sign: "−" },
+                  { label: "Tax", amount: q.tax_amount },
+                  { label: "Shipping", amount: q.shipping_amount },
+                  { label: "Other costs", amount: q.other_costs },
+                ]}
+                total={totals?.total}
+              />
               {totals?.total_mismatch && (
                 <p className="text-tone-warning-fg">The quote prints {formatMoney(q.stated_total_amount, q.currency_code)}. Check the lines and charges.</p>
               )}
               <p className="text-xs text-muted-foreground">
                 Valid until {formatDate(q.valid_until)}{q.incoterm && ` · ${q.incoterm}${q.incoterm_place ? ` ${q.incoterm_place}` : ""}`}
               </p>
-            </CardContent>
-          </Card>
+            </div></Section>
 
           {canEdit && (
-            <Card>
-              <CardHeader><CardTitle>Changes from the vendor</CardTitle></CardHeader>
-              <CardContent className="grid gap-4 text-sm">
+            <Section title="Changes from the vendor"><div className="grid gap-4 text-sm">
                 <form action={reviseQuotation.bind(null, id)} className="grid gap-2">
                   <p className="text-muted-foreground">The vendor sent a new version: copy this one as revision {q.revision_number + 1}. This one stays in the history.</p>
                   <Button type="submit" variant="outline" className="justify-self-start">Create revision</Button>
                 </form>
-                <details className="border-t pt-4">
-                  <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Withdraw this quotation</summary>
-                  <ActionForm action={withdrawQuotation.bind(null, id)} submitLabel="Withdraw" submitVariant="destructive" className="mt-3 grid gap-3">
-                    <Input name="reason" placeholder="Reason" aria-label="Reason for withdrawing" required />
-                  </ActionForm>
-                </details>
-              </CardContent>
-            </Card>
+              </div></Section>
           )}
 
-          <Card>
-            <CardHeader><CardTitle>From this vendor</CardTitle></CardHeader>
-            <CardContent>
+          <Section title="From this vendor">
               <ol className="grid gap-2 text-sm">
                 {(chain ?? []).map((c) => (
                   <li key={c.id} className="flex items-center justify-between gap-2">
@@ -212,20 +214,12 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
                   </li>
                 ))}
               </ol>
-            </CardContent>
-          </Card>
+            </Section>
           <AuditHistory tables={["quotations", "quotation_items"]} recordId={id} />
-        </div>
+        </aside>
       </div>
     </>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline justify-between">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="tabular">{value}</span>
-    </div>
-  );
-}
+

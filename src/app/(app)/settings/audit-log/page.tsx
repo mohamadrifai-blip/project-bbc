@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { describeChange } from "@/components/audit-history";
 import { Code } from "@/components/code";
+import { NativeSelect } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { requireRole } from "@/lib/auth/current-user";
 import { formatDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Audit log · Procurement Hub" };
+export const metadata = { title: "Audit log" };
 
 const PAGE_SIZE = 50;
 const TABLES = ["profiles", "user_roles", "companies", "departments", "categories", "units", "currencies", "document_types", "documents"];
@@ -37,10 +38,13 @@ export default async function AuditLogPage({ searchParams }: PageProps<"/setting
       <form className="mb-4 flex items-end gap-2" method="get">
         <label className="grid gap-1 text-sm">
           Table
-          <select name="table" defaultValue={table} className="h-9 rounded-md border bg-transparent px-3">
-            <option value="">All tables</option>
-            {TABLES.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
+          <NativeSelect
+            name="table"
+            defaultValue={table}
+            placeholder="All tables"
+            options={TABLES.map((t) => ({ value: t, label: t }))}
+            className="w-56"
+          />
         </label>
         <Button type="submit" variant="outline">Filter</Button>
       </form>

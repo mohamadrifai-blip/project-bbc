@@ -49,3 +49,19 @@ export function addDays(date: string, days: number): string {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+/** Whole days since a date or timestamp, on the Jakarta calendar: "0 d", "26 d". */
+export function formatAge(since: string | null | undefined, today: string = todayJakarta()): string {
+  if (!since) return "—";
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(since) ? since : new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date(since));
+  const days = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000);
+  return `${Math.max(0, days)} d`;
+}
+
+/** "16·12·26" for a decision stamp. */
+export function formatStampDate(value: string | null | undefined): string {
+  if (!value) return "—";
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date(value));
+  const [y, m, day] = d.split("-");
+  return `${day}·${m}·${y.slice(2)}`;
+}

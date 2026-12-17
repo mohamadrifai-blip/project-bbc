@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
 import { PageHeader } from "@/components/page-header";
+import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Status } from "@/components/status";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -10,24 +11,25 @@ import { formatDateTime } from "@/lib/format";
 import { labelOf, RECEIPT_STATUS, RECEIPT_TYPES, toOptions } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Receiving · Procurement Hub" };
+export const metadata = { title: "Receiving" };
 
 export default async function ReceivingPage({ searchParams }: PageProps<"/receiving">) {
   const user = await requireRole(LOGISTICS_ROLES);
   const sp = await searchParams;
+  const page = pageParam(sp.page);
   const q = param(sp.q);
   const status = param(sp.status);
   const type = param(sp.type);
   const supabase = await createClient();
   let query = supabase
     .from("goods_receipts")
-    .select("id, receipt_number, purchase_order_id, receipt_type, received_at, status, receiver:profiles!goods_receipts_received_by_fkey(full_name), shipments(id, shipment_number)")
+    .select("id, receipt_number, purchase_order_id, receipt_type, received_at, status, receiver:profiles!goods_receipts_received_by_fkey(full_name), shipments(id, shipment_number)", { count: "exact" })
     .order("received_at", { ascending: false })
-    .limit(300);
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q) query = query.ilike("receipt_number", ilike(q));
   if (status) query = query.eq("status", status);
   if (type) query = query.eq("receipt_type", type);
-  const { data: receipts } = await query;
+  const { data: receipts, count } = await query;
   const poIds = [...new Set((receipts ?? []).map((r) => r.purchase_order_id))];
   const { data: pos } = poIds.length
     ? await supabase.from("po_tracking").select("purchase_order_id, po_number, vendor_name").eq("line_no", 1).in("purchase_order_id", poIds)
@@ -54,8 +56,9 @@ export default async function ReceivingPage({ searchParams }: PageProps<"/receiv
           { name: "type", value: type, options: RECEIPT_TYPES, all: "Any type" },
         ]}
       />
-      <div className="overflow-x-auto rounded-lg border">
-        <Table>
+      <div className="rounded-lg border">
+        <div className="overflow-x-auto">
+<Table>
           <TableHeader>
             <TableRow>
               <TableHead>Receipt</TableHead>
@@ -87,6 +90,8 @@ export default async function ReceivingPage({ searchParams }: PageProps<"/receiv
             })}
           </TableBody>
         </Table>
+</div>
+        <Pagination page={page} total={count ?? 0} path="/receiving" searchParams={compact({ q, status, type })} />
       </div>
     </>
   );

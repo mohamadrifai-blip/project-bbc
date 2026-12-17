@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
 import { PageHeader } from "@/components/page-header";
+import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Status } from "@/components/status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/current-user";
@@ -9,29 +10,31 @@ import { formatDate, formatMoney } from "@/lib/format";
 import { labelOf, PAYMENT_METHODS, PAYMENT_STATUS, toOptions } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Payments · Procurement Hub" };
+export const metadata = { title: "Payments" };
 
 export default async function PaymentsPage({ searchParams }: PageProps<"/payments">) {
   await requireRole(COMMERCIAL_READ_ROLES);
   const sp = await searchParams;
+  const page = pageParam(sp.page);
   const q = param(sp.q);
   const status = param(sp.status);
   const supabase = await createClient();
   let query = supabase
     .from("payments")
-    .select("id, payment_date, amount, currency_code, payment_method, payment_reference, status, invoices!inner(id, vendor_invoice_number, vendors(name))")
+    .select("id, payment_date, amount, currency_code, payment_method, payment_reference, status, invoices!inner(id, vendor_invoice_number, vendors(name))", { count: "exact" })
     .order("payment_date", { ascending: false })
-    .limit(300);
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q) query = query.ilike("invoices.vendor_invoice_number", ilike(q));
   if (status) query = query.eq("status", status);
-  const { data: rows } = await query;
+  const { data: rows, count } = await query;
 
   return (
     <>
       <PageHeader title="Payments" description="Recorded from each invoice. A wrong payment is voided with a reason, never edited." />
       <ListToolbar q={q} placeholder="Vendor invoice number" filters={[{ name: "status", value: status, options: toOptions(PAYMENT_STATUS), all: "All" }]} />
-      <div className="overflow-x-auto rounded-lg border">
-        <Table>
+      <div className="rounded-lg border">
+        <div className="overflow-x-auto">
+<Table>
           <TableHeader>
             <TableRow>
               <TableHead>Date</TableHead>
@@ -58,6 +61,8 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/payment
             ))}
           </TableBody>
         </Table>
+</div>
+        <Pagination page={page} total={count ?? 0} path="/payments" searchParams={compact({ q, status })} />
       </div>
     </>
   );

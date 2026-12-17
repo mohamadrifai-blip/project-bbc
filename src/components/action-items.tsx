@@ -21,7 +21,7 @@ export const ACTION_ITEM_SELECT = "id, title, status, priority, due_date, assign
 export function ActionItemsTable({ rows }: { rows: ActionItemRow[] }) {
   const today = todayJakarta();
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow>

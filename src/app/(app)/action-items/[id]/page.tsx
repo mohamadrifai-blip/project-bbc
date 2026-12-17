@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
@@ -7,7 +8,7 @@ import { Code } from "@/components/code";
 import { SelectField, TextAreaField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { requireRole } from "@/lib/auth/current-user";
 import { ROLES } from "@/lib/auth/permissions";
 import { formatDateTime } from "@/lib/format";
@@ -15,7 +16,13 @@ import { ACTION_STATUS, PRIORITY, toOptions } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 import { setActionStatus, updateActionItem } from "../../activities/actions";
 
-export const metadata = { title: "Action item · Procurement Hub" };
+/** The record's own name in the browser tab (audit #15); RLS decides whether it is found. */
+export async function generateMetadata({ params }: PageProps<"/action-items/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase.from("action_items").select("title").eq("id", id).maybeSingle();
+  return { title: data ? data.title : "Action item" };
+}
 
 export default async function ActionItemPage({ params }: PageProps<"/action-items/[id]">) {
   const user = await requireRole(ROLES);
@@ -42,40 +49,31 @@ export default async function ActionItemPage({ params }: PageProps<"/action-item
         description={`Created by ${a.creator?.full_name ?? "—"} · ${formatDateTime(a.created_at)}`}
         actions={<div className="flex items-center gap-2"><Status map={PRIORITY} value={a.priority} /><Status map={ACTION_STATUS} value={a.status} /></div>}
       />
-      <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid min-w-0 content-start gap-6">
-          <Card>
-            <CardHeader><CardTitle>Details</CardTitle></CardHeader>
-            <CardContent>
+          <Section title="Details">
               <ActionForm action={updateActionItem.bind(null, id)} submitLabel="Save changes">
                 <ActionItemFields people={(people ?? []).map((p) => ({ value: p.id, label: p.full_name }))} value={a} disabled={!canEdit} />
               </ActionForm>
-            </CardContent>
-          </Card>
+            </Section>
           {(a.activities || a.projects || a.vendors || a.requirements) && (
-            <Card>
-              <CardHeader><CardTitle>Linked to</CardTitle></CardHeader>
-              <CardContent className="grid gap-1 text-sm">
+            <Section title="Linked to"><div className="grid gap-1 text-sm">
                 {a.activities && <Link href={`/activities/${a.activities.id}`} className="text-primary hover:underline">Activity: {a.activities.title}</Link>}
                 {a.projects && <Link href={`/projects/${a.projects.id}`} className="text-primary hover:underline">Project <Code>{a.projects.project_code}</Code></Link>}
                 {a.vendors && <Link href={`/vendors/${a.vendors.id}`} className="text-primary hover:underline">Vendor: {a.vendors.name}</Link>}
                 {a.requirements && <Link href={`/requirements/${a.requirements.id}`} className="text-primary hover:underline">Requirement <Code>{a.requirements.requirement_code}</Code></Link>}
-              </CardContent>
-            </Card>
+              </div></Section>
           )}
         </div>
-        <div className="grid content-start gap-6">
+        <div className="grid min-w-0 content-start gap-10">
           {canEdit && (
-            <Card>
-              <CardHeader><CardTitle>Status</CardTitle></CardHeader>
-              <CardContent>
+            <Section title="Status">
                 <ActionForm action={setActionStatus.bind(null, id)} submitLabel="Update status">
                   <SelectField label="Status" name="status" defaultValue={a.status} options={toOptions(ACTION_STATUS)} />
                   <TextAreaField label="Completion notes" name="completion_notes" defaultValue={a.completion_notes ?? ""} />
                 </ActionForm>
                 {a.completed_at && <p className="mt-3 text-xs text-muted-foreground">Done {formatDateTime(a.completed_at)}</p>}
-              </CardContent>
-            </Card>
+              </Section>
           )}
           <AuditHistory tables={["action_items"]} recordId={id} />
         </div>

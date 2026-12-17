@@ -1,22 +1,31 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
-import { Code } from "@/components/code";
 import { DocumentsPanel } from "@/components/documents-panel";
 import { Field, SelectField } from "@/components/form-fields";
+import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { REQUIREMENT_ROW_SELECT, RequirementsTable } from "@/components/requirements-table";
 import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { PurchaseOrdersPanel } from "@/components/purchase-orders-panel";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { requireRole } from "@/lib/auth/current-user";
 import { ROLES } from "@/lib/auth/permissions";
 import { PROJECT_STATUS } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 import { addMember, removeMember, updateProject } from "../actions";
 import { ProjectFields } from "../project-fields";
+
+/** The record's own name in the browser tab (audit #15); RLS decides whether it is found. */
+export async function generateMetadata({ params }: PageProps<"/projects/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase.from("projects").select("project_code, name").eq("id", id).maybeSingle();
+  return { title: data ? `${data.project_code} · ${data.name}` : "Project" };
+}
 
 export default async function ProjectPage({ params }: PageProps<"/projects/[id]">) {
   const user = await requireRole(ROLES);
@@ -41,38 +50,36 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
     <>
       <Link href="/projects" className="text-sm text-muted-foreground hover:underline">← Projects</Link>
       <PageHeader
+        code={project.project_code}
         title={project.name}
-        description={project.client_name ?? undefined}
+        meta={project.client_name ?? undefined}
         actions={
-          <div className="flex items-center gap-3">
-            <Code>{project.project_code}</Code>
+          <div className="flex flex-wrap items-center gap-2">
             <Status map={PROJECT_STATUS} value={project.status} />
             <Button asChild variant="outline"><Link href={`/requirements/new?project=${project.id}`}>New requirement</Link></Button>
           </div>
         }
       />
-      <div className="grid gap-6 xl:grid-cols-[1fr_24rem]">
-        <div className="grid gap-6">
-          <section className="grid gap-3">
-            <h2 className="text-base font-semibold">Requirements</h2>
-            <RequirementsTable rows={requirements ?? []} showProject={false} />
-            <PurchaseOrdersPanel projectId={id} />
-          </section>
-          <Card>
-            <CardHeader><CardTitle>Details</CardTitle></CardHeader>
-            <CardContent>
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid min-w-0 content-start gap-10">
+          <Section title="Requirements" count={(requirements ?? []).length}>
+            {requirements?.length ? (
+              <RequirementsTable rows={requirements} showProject={false} />
+            ) : (
+              <EmptyState>No requirements for this project yet.</EmptyState>
+            )}
+          </Section>
+          <PurchaseOrdersPanel projectId={id} />
+          <Section title="Details">
               <ActionForm action={updateProject} submitLabel="Save changes">
                 <input type="hidden" name="id" value={project.id} />
                 <ProjectFields value={project} people={peopleOptions} disabled={!canEdit} />
               </ActionForm>
-            </CardContent>
-          </Card>
+            </Section>
           <DocumentsPanel parentType="project" parentId={project.id} pagePath={path} canAttach={canEdit} />
         </div>
-        <div className="grid content-start gap-6">
-          <Card>
-            <CardHeader><CardTitle>Team</CardTitle></CardHeader>
-            <CardContent className="grid gap-4">
+        <div className="grid min-w-0 content-start gap-10">
+          <Section title="Team"><div className="grid gap-4">
               <ul className="grid gap-2 text-sm">
                 {project.project_members.length === 0 && <li className="text-muted-foreground">No team members yet.</li>}
                 {project.project_members.map((m) => (
@@ -92,8 +99,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
                   <Field label="Role in project" name="project_role" placeholder="Engineer, coordinator…" />
                 </ActionForm>
               )}
-            </CardContent>
-          </Card>
+            </div></Section>
           <AuditHistory tables={["projects", "project_members"]} recordId={project.id} />
         </div>
       </div>

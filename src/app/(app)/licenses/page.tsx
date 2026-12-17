@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
 import { PageHeader } from "@/components/page-header";
+import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Status } from "@/components/status";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -10,7 +11,7 @@ import { formatDate } from "@/lib/format";
 import { EXPIRY_STATE, LICENSE_TYPES, labelOf } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Licenses · Procurement Hub" };
+export const metadata = { title: "Licenses" };
 
 const STATE_FILTER = [
   { value: "expiring", label: "Expiring ≤ 90 days" },
@@ -26,18 +27,19 @@ const STATE_FILTER = [
 export default async function LicensesPage({ searchParams }: PageProps<"/licenses">) {
   const user = await requireRole(LICENSE_ROLES);
   const sp = await searchParams;
+  const page = pageParam(sp.page);
   const q = param(sp.q);
   const state = param(sp.state);
   const mine = param(sp.mine);
   const supabase = await createClient();
   let query = supabase
     .from("licenses")
-    .select("id, license_reference, license_type, quantity_seats, expiry_date, status, products(name), vendors(name), projects(id, project_code), owner:profiles!licenses_owner_id_fkey(full_name)")
+    .select("id, license_reference, license_type, quantity_seats, expiry_date, status, products(name), vendors(name), projects(id, project_code), owner:profiles!licenses_owner_id_fkey(full_name)", { count: "exact" })
     .order("expiry_date", { nullsFirst: false })
-    .limit(500);
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q) query = query.or(`license_reference.ilike.${ilike(q)},client_reference.ilike.${ilike(q)}`);
   if (mine) query = query.eq("owner_id", user.id);
-  const [{ data: licenses }, { data: overview }] = await Promise.all([query, supabase.from("license_overview").select("license_id, expiry_state, days_to_expiry")]);
+  const [{ data: licenses, count }, { data: overview }] = await Promise.all([query, supabase.from("license_overview").select("license_id, expiry_state, days_to_expiry")]);
   const stateOf = new Map((overview ?? []).map((o) => [o.license_id, o]));
   const rows = (licenses ?? []).filter((l) => {
     const s = stateOf.get(l.id)?.expiry_state ?? "";
@@ -60,8 +62,9 @@ export default async function LicensesPage({ searchParams }: PageProps<"/license
           { name: "mine", value: mine, options: [{ value: "1", label: "I own" }], all: "Any owner" },
         ]}
       />
-      <div className="overflow-x-auto rounded-lg border">
-        <Table>
+      <div className="rounded-lg border">
+        <div className="overflow-x-auto">
+<Table>
           <TableHeader>
             <TableRow>
               <TableHead>Product</TableHead>
@@ -103,6 +106,8 @@ export default async function LicensesPage({ searchParams }: PageProps<"/license
             })}
           </TableBody>
         </Table>
+</div>
+        <Pagination page={page} total={count ?? 0} path="/licenses" searchParams={compact({ q, state, mine })} />
       </div>
     </>
   );

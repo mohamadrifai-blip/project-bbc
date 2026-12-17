@@ -1,14 +1,21 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
+import { FileTextIcon } from "lucide-react";
+import type { Metadata } from "next";
 import { AuditHistory } from "@/components/audit-history";
+import { ConfirmAction } from "@/components/confirm-action";
+import { DecisionStamp } from "@/components/decision-stamp";
+import { RuledTotals } from "@/components/money";
+import { NextSentence } from "@/components/next-step";
+import { Facts, Section } from "@/components/section";
+import { StageLine } from "@/components/stage-line";
 import { Code } from "@/components/code";
 import { DocumentsPanel } from "@/components/documents-panel";
 import { Field, SelectField, TextAreaField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { StatusBadge } from "@/components/status-badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,9 +34,12 @@ import {
   formatDateTime,
   formatMoney,
   formatQuantity,
+  formatStampDate,
   todayJakarta,
 } from "@/lib/format";
-import { APPROVAL_DECISION, DEPARTMENTS, INCOTERMS, PR_STATUS, REVIEW_STATUS } from "@/lib/status";
+import { isMine, stageOfPurchaseRequest } from "@/lib/stage";
+import { loadPoFacts } from "@/lib/stage-data";
+import { APPROVAL_DECISION, DEPARTMENTS, INCOTERMS, PO_STATUS, PR_STATUS, REVIEW_STATUS } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 import {
   cancelPurchaseRequest,
@@ -42,7 +52,14 @@ import {
   updatePurchaseRequest,
 } from "../actions";
 
-export const metadata = { title: "Purchase request · Procurement Hub" };
+/** "PR-2026-0002 · Delta Access X16G3" (audit #15). RLS decides what is readable. */
+export async function generateMetadata({ params }: PageProps<"/purchase-requests/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase.from("purchase_requests").select("pr_number, vendors(name)").eq("id", id).maybeSingle();
+  const name = data ? `${data.pr_number ?? "Draft purchase request"} · ${data.vendors?.name ?? ""}` : "Purchase request";
+  return { title: `${name}` };
+}
 
 type SnapshotLine = {
   line_no: number;
@@ -107,13 +124,16 @@ export default async function PurchaseRequestPage({
       .select("user_id, profiles(full_name, is_active)")
       .eq("role_code", "approver"),
   ]);
-  const { data: poDocs } = po
-    ? await supabase
+  const [{ data: poDocs }, poFacts] = await Promise.all([
+    po
+      ? supabase
         .from("documents")
         .select("id, file_name")
         .eq("purchase_order_id", po.id)
         .eq("status", "active")
-    : { data: [] };
+      : Promise.resolve({ data: [] as { id: string; file_name: string }[] }),
+    loadPoFacts(supabase, po ? [{ id: po.id, status: po.status }] : []),
+  ]);
 
   const isProcurement = user.roles.includes("procurement");
   const isDraft = pr.status === "draft" && isProcurement;
@@ -136,6 +156,10 @@ export default async function PurchaseRequestPage({
     .filter((a) => a.profiles?.is_active && a.user_id !== pr.created_by && a.user_id !== user.id)
     .map((a) => ({ value: a.user_id, label: a.profiles?.full_name ?? "" }));
 
+  const progress = stageOfPurchaseRequest({ status: pr.status, po: po ? poFacts.get(po.id) : null });
+  const mine = !!progress.next && isMine(progress.next.owner, user.roles);
+  const canCancel = isProcurement && (pr.status === "draft" || pr.status === "rejected");
+
   return (
     <>
       <Link
@@ -145,390 +169,62 @@ export default async function PurchaseRequestPage({
         ← <Code>{pr.requirements?.requirement_code}</Code> {pr.requirements?.title}
       </Link>
       <PageHeader
-        title={
-          pr.pr_number
-            ? `${pr.pr_number} · ${pr.vendors?.name}`
-            : `Draft purchase request · ${pr.vendors?.name}`
-        }
-        description={`Revision ${pr.revision} · ${pr.companies?.code} ${pr.companies?.legal_name} · ${pr.currency_code} · created by ${pr.creator?.full_name ?? "—"}`}
+        code={pr.pr_number ?? "Draft purchase request"}
+        title={pr.vendors?.name ?? "—"}
+        meta={`Revision ${pr.revision} · ${pr.companies?.code} ${pr.companies?.legal_name} · ${pr.currency_code} · created by ${pr.creator?.full_name ?? "—"}`}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {expired && <StatusBadge tone="warning">Quotation expired</StatusBadge>}
-            {pr.vendors?.status === "blocked" && (
-              <StatusBadge tone="danger">Vendor blocked</StatusBadge>
-            )}
+            {pr.vendors?.status === "blocked" && <StatusBadge tone="danger">Vendor blocked</StatusBadge>}
             <Status map={PR_STATUS} value={pr.status} />
+            {canCancel && (
+              <ConfirmAction
+                trigger="Cancel…"
+                title={`Cancel ${pr.pr_number ?? "this draft purchase request"}?`}
+                consequence="It stays in the records as cancelled and can't be submitted again. The quotation's lines become free for another purchase request."
+                confirmLabel="Cancel purchase request"
+                action={cancelPurchaseRequest.bind(null, id)}
+              >
+                <Input name="reason" placeholder="Reason" aria-label="Reason for cancelling" required />
+              </ConfirmAction>
+            )}
           </div>
         }
+        stage={<StageLine stage={progress.stage} next={progress.next} variant="full" />}
+        next={<NextSentence step={progress.next} mine={mine} />}
       />
       {pr.status === "cancelled" && (
         <p className="mb-6 text-sm text-muted-foreground">Cancelled: {pr.cancel_reason}</p>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_24rem]">
-        <div className="grid min-w-0 gap-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2">
-              <CardTitle>Lines</CardTitle>
-              <Link
-                href={`/quotations/${pr.quotation_id}`}
-                className="text-sm text-primary hover:underline"
-              >
-                Quotation, revision {pr.quotations?.revision_number}
-              </Link>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              <div className="overflow-x-auto rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-10">#</TableHead>
-                      <TableHead>Description</TableHead>
-                      <TableHead className="text-right">Quantity</TableHead>
-                      <TableHead className="text-right">Unit price</TableHead>
-                      <TableHead className="text-right">Discount</TableHead>
-                      <TableHead className="text-right">Line total</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {pr.purchase_request_items.map((l) => (
-                      <TableRow key={l.id}>
-                        <TableCell className="tabular text-muted-foreground">{l.line_no}</TableCell>
-                        <TableCell className="whitespace-normal font-medium">
-                          {l.description}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {isDraft ? (
-                            <ActionForm
-                              action={setLine.bind(null, id, l.quotation_item_id)}
-                              submitLabel="Save"
-                              className="flex items-center justify-end gap-2"
-                            >
-                              <Input
-                                name="quantity"
-                                type="number"
-                                min={0}
-                                step="any"
-                                defaultValue={l.quantity}
-                                className="w-24"
-                                aria-label={`Quantity, line ${l.line_no} (0 removes it)`}
-                              />
-                            </ActionForm>
-                          ) : (
-                            <span className="tabular">
-                              {formatQuantity(l.quantity)} {l.units?.code}
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell className="tabular text-right">
-                          {formatMoney(l.unit_price)}
-                        </TableCell>
-                        <TableCell className="tabular text-right">
-                          {formatMoney(l.discount_amount)}
-                        </TableCell>
-                        <TableCell className="tabular text-right font-medium">
-                          {formatMoney(l.line_total)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    <TotalRow label="Lines" value={formatMoney(totals?.subtotal)} />
-                    <TotalRow
-                      label="Discount, tax, shipping, other"
-                      value={`− ${formatMoney(pr.discount_amount)} + ${formatMoney(pr.tax_amount)} + ${formatMoney(pr.shipping_amount)} + ${formatMoney(pr.other_costs)}`}
-                    />
-                    <TotalRow
-                      label="Total"
-                      value={formatMoney(totals?.total, pr.currency_code)}
-                      strong
-                    />
-                  </TableBody>
-                </Table>
-              </div>
-              {isDraft && notOnPr.length > 0 && (
-                <div className="grid gap-2">
-                  <p className="text-sm font-medium">Other lines of the quotation</p>
-                  {notOnPr.map((l) => (
-                    <ActionForm
-                      key={l.id}
-                      action={setLine.bind(null, id, l.id)}
-                      submitLabel="Add"
-                      className="flex flex-wrap items-center gap-2 text-sm"
-                    >
-                      <span className="min-w-48 flex-1">
-                        {l.description}{" "}
-                        <span className="text-muted-foreground">
-                          (quoted {formatQuantity(l.quantity)} {l.units?.code})
-                        </span>
-                      </span>
-                      <Input
-                        name="quantity"
-                        type="number"
-                        min="0.001"
-                        step="any"
-                        defaultValue={l.quantity}
-                        className="w-24"
-                        aria-label={`Quantity for ${l.description}`}
-                      />
-                    </ActionForm>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Request</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {!isDraft ? (
-                <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-                  <Fact label="Justification" value={pr.justification} />
-                  <Fact label="Why this vendor" value={pr.selection_rationale} />
-                  <Fact label="Payment terms" value={pr.payment_terms} />
-                  <Fact
-                    label="Incoterm"
-                    value={[pr.incoterm, pr.incoterm_place].filter(Boolean).join(" ")}
-                  />
-                  {pr.expired_quote_acknowledged && (
-                    <Fact label="Expired quotation" value="Acknowledged when submitted (D-38)" />
-                  )}
-                </dl>
-              ) : (
-                <ActionForm
-                  action={updatePurchaseRequest.bind(null, id)}
-                  submitLabel="Save changes"
-                >
-                  <div className="grid gap-4 sm:grid-cols-4">
-                    <SelectField
-                      label="Buying company"
-                      name="company_id"
-                      defaultValue={pr.company_id}
-                      options={(companies ?? []).map((c) => ({
-                        value: c.id,
-                        label: `${c.code} · ${c.legal_name}`,
-                      }))}
-                      className="sm:col-span-2"
-                    />
-                    <div className="sm:col-span-2" />
-                    <TextAreaField
-                      label="Justification"
-                      name="justification"
-                      defaultValue={pr.justification ?? ""}
-                      className="sm:col-span-2"
-                      placeholder="Why this purchase is needed"
-                    />
-                    <TextAreaField
-                      label="Why this vendor"
-                      name="selection_rationale"
-                      defaultValue={pr.selection_rationale ?? ""}
-                      className="sm:col-span-2"
-                      placeholder="Price, technical fit, lead time…"
-                    />
-                    <Field
-                      label="Discount"
-                      name="discount_amount"
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      defaultValue={pr.discount_amount}
-                    />
-                    <Field
-                      label="Tax"
-                      name="tax_amount"
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      defaultValue={pr.tax_amount}
-                    />
-                    <Field
-                      label="Shipping"
-                      name="shipping_amount"
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      defaultValue={pr.shipping_amount}
-                    />
-                    <Field
-                      label="Other costs"
-                      name="other_costs"
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      defaultValue={pr.other_costs}
-                    />
-                    <TextAreaField
-                      label="Payment terms"
-                      name="payment_terms"
-                      defaultValue={pr.payment_terms ?? ""}
-                      className="sm:col-span-2"
-                    />
-                    <SelectField
-                      label="Incoterm"
-                      name="incoterm"
-                      defaultValue={pr.incoterm ?? ""}
-                      options={INCOTERMS}
-                      placeholder="Not stated"
-                    />
-                    <Field
-                      label="Incoterm place"
-                      name="incoterm_place"
-                      defaultValue={pr.incoterm_place ?? ""}
-                    />
-                    {(expired || pr.expired_quote_acknowledged) && (
-                      <label className="flex items-center gap-2 text-sm sm:col-span-4">
-                        <Checkbox
-                          name="expired_quote_acknowledged"
-                          defaultChecked={pr.expired_quote_acknowledged}
-                        />
-                        The quotation expired on {formatDate(pr.quotations?.valid_until)}; submit it
-                        anyway (the approver sees a warning, D-38)
-                      </label>
-                    )}
-                  </div>
-                </ActionForm>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Approval history</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-4 text-sm">
-              {(approvals ?? []).length === 0 && (
-                <p className="text-muted-foreground">Not submitted yet.</p>
-              )}
-              {(approvals ?? []).map((a) => {
-                const lines = (a.snapshot as { lines?: SnapshotLine[] }).lines ?? [];
-                return (
-                  <div key={a.id} className="grid gap-2 rounded-md border p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-medium">
-                        Revision {a.pr_revision} · {formatMoney(a.snapshot_total, a.currency_code)}
-                      </span>
-                      <Status map={APPROVAL_DECISION} value={a.decision} />
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Submitted {formatDateTime(a.submitted_at)} by {a.submitter?.full_name}
-                      {a.decided_on &&
-                        ` · ${a.decision === "approved" ? "signed" : "decided"} by ${a.approver?.full_name} on ${formatDate(a.decided_on)}, recorded by ${a.recorder?.full_name}`}
-                    </p>
-                    {a.comment && <p>Reason: {a.comment}</p>}
-                    <details>
-                      <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
-                        What was submitted
-                      </summary>
-                      <ul className="mt-2 grid gap-1">
-                        {lines.map((l) => (
-                          <li key={l.line_no} className="tabular">
-                            {l.line_no}. {l.description} — {formatQuantity(l.quantity)} {l.unit} ×{" "}
-                            {formatMoney(l.unit_price)} = {formatMoney(l.line_total)}
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  </div>
-                );
-              })}
-            </CardContent>
-          </Card>
-          <DocumentsPanel
-            parentType="purchase_request"
-            parentId={id}
-            pagePath={`/purchase-requests/${id}`}
-            canAttach={isProcurement && pr.status !== "approved"}
-          />
-        </div>
-
-        <div className="grid content-start gap-6">
-          {po && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Purchase order</CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-1 text-sm">
-                <p>
-                  <Link href={`/purchase-orders/${po.id}`} className="font-medium text-primary hover:underline">
-                    {po.po_number}
-                  </Link>{" "}
-                  · {formatDate(po.po_date)} · {po.status}
-                </p>
-                {(poDocs ?? []).map((d) => (
-                  <a
-                    key={d.id}
-                    href={`/documents/${d.id}`}
-                    className="text-primary hover:underline"
-                  >
-                    {d.file_name}
-                  </a>
-                ))}
-                <p className="text-xs text-muted-foreground">
-                  Invoices and payments are recorded on the PO.
-                </p>
-              </CardContent>
-            </Card>
-          )}
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Technical review</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-2 text-sm">
-              {gate.map((g) => (
-                <div key={g.value} className="grid gap-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span>{g.label}</span>
-                    {g.status ? (
-                      <Status map={REVIEW_STATUS} value={g.status} />
-                    ) : (
-                      <StatusBadge tone="warning">No decision</StatusBadge>
-                    )}
-                  </div>
-                  {g.changes && (
-                    <p className="text-xs text-muted-foreground">Changes: {g.changes}</p>
-                  )}
-                </div>
-              ))}
-              {!gateOk && pr.status === "draft" && (
-                <p className="text-tone-warning-fg">
-                  Submitting needs an accepted review from each department.
-                </p>
-              )}
-            </CardContent>
-          </Card>
-
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid min-w-0 content-start gap-10">
           {isProcurement && pr.status === "draft" && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Submit</CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-4 text-sm">
-                <ActionForm
-                  action={submitPurchaseRequest.bind(null, id)}
-                  submitLabel="Submit for signature"
-                  className="grid gap-2"
-                >
-                  <p className="text-muted-foreground">
-                    Freezes this revision. Then get the PO signed on paper and record the result
-                    here.
-                  </p>
-                </ActionForm>
-                <CancelForm id={id} />
-              </CardContent>
-            </Card>
+            <Section title="Ready to submit?">
+              {!gateOk && (
+                <p className="text-sm text-tone-warning-fg">
+                  Submitting needs an accepted review from each department (see Technical review).
+                </p>
+              )}
+              <ActionForm
+                action={submitPurchaseRequest.bind(null, id)}
+                submitLabel="Submit for signature"
+                className="grid gap-2"
+              >
+                <p className="text-sm text-muted-foreground">
+                  Freezes this revision. Then get the PO signed on paper and record the result here.
+                </p>
+              </ActionForm>
+            </Section>
           )}
 
           {isProcurement && pr.status === "submitted" && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Record management&apos;s decision</CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-5 text-sm">
+            <Section title="Record management's decision" aside="Signed or rejected on paper">
+              <div className="grid gap-8 text-sm md:grid-cols-2">
                 <ActionForm
                   action={recordSignedPo.bind(null, id)}
                   submitLabel="Record signed PO"
-                  className="grid gap-3"
+                  className="grid content-start gap-3"
                 >
                   <p className="font-medium">Signed</p>
                   <SelectField
@@ -565,7 +261,7 @@ export default async function PurchaseRequestPage({
                   action={recordRejection.bind(null, id)}
                   submitLabel="Record rejection"
                   submitVariant="outline"
-                  className="grid gap-3 border-t pt-4"
+                  className="grid content-start gap-3 border-t pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-8"
                 >
                   <p className="font-medium">Rejected</p>
                   <SelectField
@@ -587,86 +283,305 @@ export default async function PurchaseRequestPage({
                   />
                   <TextAreaField label="Reason given" name="comment" required />
                 </ActionForm>
-                <ActionForm
-                  action={recallPurchaseRequest.bind(null, id)}
-                  submitLabel="Recall to draft"
-                  submitVariant="outline"
-                  className="grid gap-2 border-t pt-4"
-                >
-                  <p className="text-muted-foreground">
-                    To change something before it is signed. Resubmitting creates a new revision.
-                  </p>
-                </ActionForm>
-              </CardContent>
-            </Card>
+              </div>
+              <ActionForm
+                action={recallPurchaseRequest.bind(null, id)}
+                submitLabel="Recall to draft"
+                submitVariant="outline"
+                className="grid gap-2 border-t pt-4 text-sm"
+              >
+                <p className="text-muted-foreground">
+                  To change something before it is signed. Resubmitting creates a new revision.
+                </p>
+              </ActionForm>
+            </Section>
           )}
 
           {isProcurement && pr.status === "rejected" && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Next step</CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-4 text-sm">
-                <ActionForm
-                  action={revisePurchaseRequest.bind(null, id)}
-                  submitLabel="Revise"
-                  className="grid gap-2"
-                >
-                  <p className="text-muted-foreground">
-                    Opens revision {pr.revision + 1} as a draft. The rejected revision stays in the
-                    history.
-                  </p>
-                </ActionForm>
-                <CancelForm id={id} />
-              </CardContent>
-            </Card>
+            <Section title="Revise after the rejection">
+              <ActionForm
+                action={revisePurchaseRequest.bind(null, id)}
+                submitLabel="Revise"
+                className="grid gap-2 text-sm"
+              >
+                <p className="text-muted-foreground">
+                  Opens revision {pr.revision + 1} as a draft. The rejected revision stays in the history.
+                </p>
+              </ActionForm>
+            </Section>
           )}
+
+          <Section
+            title="Lines"
+            count={pr.purchase_request_items.length}
+            aside={
+              <Link href={`/quotations/${pr.quotation_id}`} className="text-primary hover:underline">
+                From quotation revision {pr.quotations?.revision_number}
+              </Link>
+            }
+          >
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-10">#</TableHead>
+                    <TableHead>Description</TableHead>
+                    <TableHead className="text-right">Quantity</TableHead>
+                    <TableHead className="text-right">Unit price</TableHead>
+                    <TableHead className="text-right">Discount</TableHead>
+                    <TableHead className="text-right">Line total</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pr.purchase_request_items.map((l) => (
+                    <TableRow key={l.id}>
+                      <TableCell className="tabular text-muted-foreground">{l.line_no}</TableCell>
+                      <TableCell className="whitespace-normal font-medium">{l.description}</TableCell>
+                      <TableCell className="text-right">
+                        {isDraft ? (
+                          <ActionForm
+                            action={setLine.bind(null, id, l.quotation_item_id)}
+                            submitLabel="Save"
+                            className="flex items-center justify-end gap-2"
+                          >
+                            <Input
+                              name="quantity"
+                              type="number"
+                              min={0}
+                              step="any"
+                              defaultValue={l.quantity}
+                              className="w-24 text-right"
+                              aria-label={`Quantity, line ${l.line_no} (0 removes it)`}
+                            />
+                          </ActionForm>
+                        ) : (
+                          <span className="tabular">
+                            {formatQuantity(l.quantity)} {l.units?.code}
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="tabular text-right">{formatMoney(l.unit_price)}</TableCell>
+                      <TableCell className="tabular text-right">{formatMoney(l.discount_amount)}</TableCell>
+                      <TableCell className="tabular text-right font-medium">{formatMoney(l.line_total)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <RuledTotals
+              currency={pr.currency_code}
+              subtotal={totals?.subtotal}
+              components={[
+                { label: "Discount", amount: pr.discount_amount, sign: "−" },
+                { label: "Tax", amount: pr.tax_amount },
+                { label: "Shipping", amount: pr.shipping_amount },
+                { label: "Other costs", amount: pr.other_costs },
+              ]}
+              total={totals?.total}
+            />
+            {isDraft && notOnPr.length > 0 && (
+              <div className="grid gap-2 border-t pt-4">
+                <p className="text-sm font-medium">Other lines of the quotation</p>
+                {notOnPr.map((l) => (
+                  <ActionForm
+                    key={l.id}
+                    action={setLine.bind(null, id, l.id)}
+                    submitLabel="Add"
+                    className="flex flex-wrap items-center gap-2 text-sm"
+                  >
+                    <span className="min-w-48 flex-1">
+                      {l.description}{" "}
+                      <span className="text-muted-foreground">
+                        (quoted {formatQuantity(l.quantity)} {l.units?.code})
+                      </span>
+                    </span>
+                    <Input
+                      name="quantity"
+                      type="number"
+                      min="0.001"
+                      step="any"
+                      defaultValue={l.quantity}
+                      className="w-24"
+                      aria-label={`Quantity for ${l.description}`}
+                    />
+                  </ActionForm>
+                ))}
+              </div>
+            )}
+          </Section>
+
+          <Section title="Request">
+            {!isDraft ? (
+              <Facts
+                items={[
+                  { label: "Justification", value: pr.justification },
+                  { label: "Why this vendor", value: pr.selection_rationale },
+                  { label: "Payment terms", value: pr.payment_terms },
+                  { label: "Incoterm", value: [pr.incoterm, pr.incoterm_place].filter(Boolean).join(" ") },
+                  ...(pr.expired_quote_acknowledged
+                    ? [{ label: "Expired quotation", value: "Acknowledged when submitted" }]
+                    : []),
+                ]}
+              />
+            ) : (
+              <ActionForm action={updatePurchaseRequest.bind(null, id)} submitLabel="Save changes">
+                <div className="grid gap-4 sm:grid-cols-4">
+                  <SelectField
+                    label="Buying company"
+                    name="company_id"
+                    defaultValue={pr.company_id}
+                    options={(companies ?? []).map((c) => ({
+                      value: c.id,
+                      label: `${c.code} · ${c.legal_name}`,
+                    }))}
+                    className="sm:col-span-2"
+                  />
+                  <div className="sm:col-span-2" />
+                  <TextAreaField
+                    label="Justification"
+                    name="justification"
+                    defaultValue={pr.justification ?? ""}
+                    className="sm:col-span-2"
+                    placeholder="Why this purchase is needed"
+                  />
+                  <TextAreaField
+                    label="Why this vendor"
+                    name="selection_rationale"
+                    defaultValue={pr.selection_rationale ?? ""}
+                    className="sm:col-span-2"
+                    placeholder="Price, technical fit, lead time…"
+                  />
+                  <Field label="Discount" name="discount_amount" type="number" min={0} step="0.01" defaultValue={pr.discount_amount} />
+                  <Field label="Tax" name="tax_amount" type="number" min={0} step="0.01" defaultValue={pr.tax_amount} />
+                  <Field label="Shipping" name="shipping_amount" type="number" min={0} step="0.01" defaultValue={pr.shipping_amount} />
+                  <Field label="Other costs" name="other_costs" type="number" min={0} step="0.01" defaultValue={pr.other_costs} />
+                  <TextAreaField
+                    label="Payment terms"
+                    name="payment_terms"
+                    defaultValue={pr.payment_terms ?? ""}
+                    className="sm:col-span-2"
+                  />
+                  <SelectField
+                    label="Incoterm"
+                    name="incoterm"
+                    defaultValue={pr.incoterm ?? ""}
+                    options={INCOTERMS}
+                    placeholder="Not stated"
+                  />
+                  <Field label="Incoterm place" name="incoterm_place" defaultValue={pr.incoterm_place ?? ""} />
+                  {(expired || pr.expired_quote_acknowledged) && (
+                    <label className="flex items-center gap-2 text-sm sm:col-span-4">
+                      <Checkbox name="expired_quote_acknowledged" defaultChecked={pr.expired_quote_acknowledged} />
+                      The quotation expired on {formatDate(pr.quotations?.valid_until)}; submit it anyway (the
+                      approver sees a warning)
+                    </label>
+                  )}
+                </div>
+              </ActionForm>
+            )}
+          </Section>
+
+          <DocumentsPanel
+            parentType="purchase_request"
+            parentId={id}
+            pagePath={`/purchase-requests/${id}`}
+            canAttach={isProcurement && pr.status !== "approved"}
+            variant="section"
+          />
+        </div>
+
+        <aside className="grid min-w-0 content-start gap-10">
+          {po && (
+            <Section title="Purchase order">
+              <div className="grid gap-1.5 text-sm">
+                <p className="flex flex-wrap items-center gap-2">
+                  <Link href={`/purchase-orders/${po.id}`} className="font-mono font-medium text-primary hover:underline">
+                    {po.po_number}
+                  </Link>
+                  <span className="text-muted-foreground">{formatDate(po.po_date)}</span>
+                  <Status map={PO_STATUS} value={po.status} />
+                </p>
+                {(poDocs ?? []).map((d) => (
+                  <a key={d.id} href={`/documents/${d.id}`} className="inline-flex items-center gap-1.5 text-primary hover:underline">
+                    <FileTextIcon className="size-4" aria-hidden />
+                    {d.file_name}
+                  </a>
+                ))}
+                <p className="text-xs text-muted-foreground">Invoices and payments are recorded on the PO.</p>
+              </div>
+            </Section>
+          )}
+
+          <Section title="Approval history" count={(approvals ?? []).length}>
+            {(approvals ?? []).length === 0 ? (
+              <p className="text-sm text-muted-foreground">Not submitted yet.</p>
+            ) : (
+              <ol className="grid gap-5 text-sm">
+                {(approvals ?? []).map((a) => {
+                  const lines = (a.snapshot as { lines?: SnapshotLine[] }).lines ?? [];
+                  const stamped = a.decided_on && (a.decision === "approved" || a.decision === "rejected");
+                  return (
+                    <li key={a.id} className="grid grid-cols-[1fr_auto] items-start gap-x-3 gap-y-1">
+                      <p className="font-medium tabular">Revision {a.pr_revision} · {formatMoney(a.snapshot_total, a.currency_code)}</p>
+                      <div className="row-span-2">
+                        {stamped ? (
+                          <DecisionStamp decision={a.decision as "approved" | "rejected"} date={formatStampDate(a.decided_on)} />
+                        ) : (
+                          <Status map={APPROVAL_DECISION} value={a.decision} />
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Submitted {formatDateTime(a.submitted_at)} by {a.submitter?.full_name}
+                        {a.decided_on &&
+                          ` · ${a.decision === "approved" ? "signed" : "decided"} by ${a.approver?.full_name} on ${formatDate(a.decided_on)}, recorded by ${a.recorder?.full_name}`}
+                      </p>
+                      {a.comment && <p className="col-span-2">Reason: {a.comment}</p>}
+                      <details className="col-span-2">
+                        <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
+                          What was submitted
+                        </summary>
+                        <ul className="mt-2 grid gap-1 text-xs">
+                          {lines.map((l) => (
+                            <li key={l.line_no} className="tabular">
+                              {l.line_no}. {l.description} — {formatQuantity(l.quantity)} {l.unit} × {formatMoney(l.unit_price)} ={" "}
+                              {formatMoney(l.line_total)}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </Section>
+
+          <Section title="Technical review">
+            <div className="grid gap-2 text-sm">
+              {gate.map((g) => (
+                <div key={g.value} className="grid gap-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span>{g.label}</span>
+                    {g.status ? (
+                      <Status map={REVIEW_STATUS} value={g.status} />
+                    ) : (
+                      <StatusBadge tone="warning">No decision</StatusBadge>
+                    )}
+                  </div>
+                  {g.changes && <p className="text-xs text-muted-foreground">Changes: {g.changes}</p>}
+                </div>
+              ))}
+            </div>
+          </Section>
+
           <AuditHistory
             tables={["purchase_requests", "purchase_request_items", "approvals"]}
             recordId={id}
+            variant="section"
           />
-        </div>
+        </aside>
       </div>
     </>
   );
 }
 
-function CancelForm({ id }: { id: string }) {
-  return (
-    <details className="border-t pt-4">
-      <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
-        Cancel this purchase request
-      </summary>
-      <ActionForm
-        action={cancelPurchaseRequest.bind(null, id)}
-        submitLabel="Cancel purchase request"
-        submitVariant="destructive"
-        className="mt-3 grid gap-3"
-      >
-        <Input name="reason" placeholder="Reason" aria-label="Reason for cancelling" required />
-      </ActionForm>
-    </details>
-  );
-}
-
-function Fact({ label, value }: { label: string; value: string | null }) {
-  return (
-    <div>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="whitespace-pre-line">{value || "—"}</dd>
-    </div>
-  );
-}
-
-function TotalRow({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <TableRow className="bg-muted/30">
-      <TableCell colSpan={5} className="text-right text-muted-foreground">
-        {label}
-      </TableCell>
-      <TableCell className={`tabular text-right ${strong ? "text-base font-semibold" : ""}`}>
-        {value}
-      </TableCell>
-    </TableRow>
-  );
-}

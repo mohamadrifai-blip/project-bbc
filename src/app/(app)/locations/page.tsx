@@ -4,14 +4,14 @@ import { Field } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
 import { ActiveBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/current-user";
 import { CAN, hasAnyRole, ROLES } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { createLocation, setLocationActive } from "./actions";
 
-export const metadata = { title: "Locations · Procurement Hub" };
+export const metadata = { title: "Locations" };
 
 export default async function LocationsPage() {
   const user = await requireRole(ROLES);
@@ -22,7 +22,7 @@ export default async function LocationsPage() {
   return (
     <>
       <PageHeader title="Locations" description="Warehouses and storage places where stock is kept." />
-      <div className={canEdit ? "grid gap-6 xl:grid-cols-[1fr_22rem]" : ""}>
+      <div className={canEdit ? "grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]" : ""}>
         <div className="self-start overflow-hidden rounded-lg border">
           <Table>
             <TableHeader>
@@ -55,16 +55,13 @@ export default async function LocationsPage() {
           </Table>
         </div>
         {canEdit && (
-          <Card className="self-start">
-            <CardHeader><CardTitle>Add a location</CardTitle></CardHeader>
-            <CardContent>
+          <Section title="Add a location" className="self-start">
               <ActionForm action={createLocation} submitLabel="Add location" resetOnSuccess>
                 <Field label="Code" name="code" required maxLength={20} placeholder="WH-JKT" className="uppercase" />
                 <Field label="Name" name="name" required maxLength={100} />
                 <Field label="Description" name="description" maxLength={500} />
               </ActionForm>
-            </CardContent>
-          </Card>
+            </Section>
         )}
       </div>
     </>

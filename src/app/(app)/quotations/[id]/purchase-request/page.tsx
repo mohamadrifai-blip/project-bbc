@@ -4,7 +4,7 @@ import { ActionForm } from "@/components/action-form";
 import { SelectField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -13,7 +13,7 @@ import { formatMoney, formatQuantity } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { createPurchaseRequest } from "@/app/(app)/purchase-requests/actions";
 
-export const metadata = { title: "New purchase request · Procurement Hub" };
+export const metadata = { title: "New purchase request" };
 
 /** One PR = one vendor = one quotation (D-07). Untick lines or lower quantities for a split award. */
 export default async function NewPurchaseRequestPage({ params }: PageProps<"/quotations/[id]/purchase-request">) {
@@ -45,17 +45,17 @@ export default async function NewPurchaseRequestPage({ params }: PageProps<"/quo
     <>
       <Link href={`/quotations/${q.id}`} className="text-sm text-muted-foreground hover:underline">← {q.vendors?.name} quotation</Link>
       <PageHeader
+        code={q.requirements?.requirement_code}
         title="New purchase request"
-        description={`${q.requirements?.requirement_code} ${q.requirements?.title} · ${q.vendors?.name} · ${q.currency_code}. Prices come from the quotation and cannot be changed.`}
+        meta={`${q.requirements?.title} · ${q.vendors?.name} · ${q.currency_code}`}
+        description="Choose the lines and quantities to buy from this quotation. Prices come from the quotation and can't be changed here."
       />
       {blocked ? (
         <p className="text-sm text-muted-foreground">A purchase request needs the active quotation of a requirement in progress.</p>
       ) : (
-        <ActionForm action={createPurchaseRequest.bind(null, q.id)} submitLabel="Create draft" className="grid gap-6">
-          <Card>
-            <CardHeader><CardTitle>Lines</CardTitle></CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto rounded-md border">
+        <ActionForm action={createPurchaseRequest.bind(null, q.id)} submitLabel="Create draft" className="grid max-w-4xl gap-8">
+          <Section title="1. Lines" count={q.quotation_items.length} aside="Untick a line, or lower its quantity, to buy part of the quotation">
+              <div className="-mx-4 overflow-x-auto sm:mx-0">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -79,24 +79,26 @@ export default async function NewPurchaseRequestPage({ params }: PageProps<"/quo
                           </TableCell>
                           <TableCell className="tabular text-right">{formatQuantity(l.quantity)} {l.units?.code}</TableCell>
                           <TableCell className="tabular text-right">{formatMoney(l.unit_price)}</TableCell>
-                          <TableCell><Input name={`${l.id}.quantity`} type="number" min="0.001" step="any" defaultValue={l.quantity} aria-label={`Quantity for ${l.description}`} /></TableCell>
+                          <TableCell><Input name={`${l.id}.quantity`} type="number" min="0.001" step="any" defaultValue={l.quantity} className="w-28 text-right" aria-label={`Quantity for ${l.description}`} /></TableCell>
                         </TableRow>
                       );
                     })}
                   </TableBody>
                 </Table>
               </div>
-              <p className="mt-2 text-xs text-muted-foreground">A line discount is prorated when the quantity changes. Whole-quote charges are copied and can be adjusted on the draft.</p>
-            </CardContent>
-          </Card>
-          <SelectField
-            label="Buying company"
-            name="company_id"
-            options={(companies ?? []).map((c) => ({ value: c.id, label: `${c.code} · ${c.legal_name}` }))}
-            placeholder="Choose"
-            required
-            className="max-w-md"
-          />
+              <p className="text-xs text-muted-foreground">A line discount is prorated when the quantity changes. Whole-quote charges are copied and can be adjusted on the draft.</p>
+          </Section>
+          <Section title="2. Company">
+            <SelectField
+              label="Buying company"
+              name="company_id"
+              options={(companies ?? []).map((c) => ({ value: c.id, label: `${c.code} · ${c.legal_name}` }))}
+              placeholder="Choose"
+              required
+              className="max-w-md"
+            />
+            <p className="text-xs text-muted-foreground">Creates a draft you can still edit. Nothing is sent until you submit it for signature.</p>
+          </Section>
         </ActionForm>
       )}
     </>

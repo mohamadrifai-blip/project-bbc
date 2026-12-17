@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
 import { PageHeader } from "@/components/page-header";
-import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { requireRole } from "@/lib/auth/current-user";
 import { createClient } from "@/lib/supabase/server";
@@ -27,8 +26,7 @@ export default async function EditUserPage({ params }: PageProps<"/settings/user
       <Link href="/settings/users" className="text-sm text-muted-foreground hover:underline">← Users & roles</Link>
       <PageHeader title={user.full_name} description={user.email} />
       <div className="grid gap-6 xl:grid-cols-[28rem_1fr]">
-        <Card className="self-start">
-          <CardContent className="pt-6">
+        <div className="max-w-3xl">
             <ActionForm action={updateUser} submitLabel="Save changes">
               <input type="hidden" name="id" value={user.id} />
               <UserFields
@@ -47,8 +45,7 @@ export default async function EditUserPage({ params }: PageProps<"/settings/user
                 </>
               )}
             </ActionForm>
-          </CardContent>
-        </Card>
+          </div>
         <AuditHistory tables={["profiles", "user_roles"]} recordId={user.id} />
       </div>
     </>

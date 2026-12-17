@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
@@ -6,7 +7,7 @@ import { DocumentsPanel } from "@/components/documents-panel";
 import { Field, SelectField, TextAreaField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { requireRole } from "@/lib/auth/current-user";
 import { CAN, canReadCommercial, hasAnyRole, LICENSE_ROLES } from "@/lib/auth/permissions";
 import { addDays, formatDate, formatMoney, todayJakarta } from "@/lib/format";
@@ -16,7 +17,13 @@ import { renewLicense, saveCredential, startRenewal, updateLicense } from "../ac
 import { LicenseFields, licenseOptions } from "../license-fields";
 import { RevealSecret } from "../reveal-secret";
 
-export const metadata = { title: "License · Procurement Hub" };
+/** The record's own name in the browser tab (audit #15); RLS decides whether it is found. */
+export async function generateMetadata({ params }: PageProps<"/licenses/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase.from("licenses").select("license_reference, products(name)").eq("id", id).maybeSingle();
+  return { title: data ? [data.products?.name, data.license_reference].filter(Boolean).join(" · ") || "License" : "License" };
+}
 
 export default async function LicensePage({ params }: PageProps<"/licenses/[id]">) {
   const user = await requireRole(LICENSE_ROLES);
@@ -53,8 +60,9 @@ export default async function LicensePage({ params }: PageProps<"/licenses/[id]"
     <>
       <Link href="/licenses" className="text-sm text-muted-foreground hover:underline">← Licenses</Link>
       <PageHeader
-        title={`${l.products?.name}${l.license_reference ? ` · ${l.license_reference}` : ""}`}
-        description={[
+        code={l.license_reference ?? undefined}
+        title={l.products?.name ?? "License"}
+        meta={[
           labelOf(LICENSE_TYPES, l.license_type),
           l.quantity_seats && `${l.quantity_seats} seats`,
           l.expiry_date ? `expires ${formatDate(l.expiry_date)}` : "no expiry",
@@ -62,18 +70,16 @@ export default async function LicensePage({ params }: PageProps<"/licenses/[id]"
             (overview.days_to_expiry < 0 ? `${-overview.days_to_expiry} days ago` : `in ${overview.days_to_expiry} days`),
         ].filter(Boolean).join(" · ")}
         actions={
-          <span className="flex gap-2">
+          <span className="flex flex-wrap gap-2">
             <Status map={LICENSE_STATUS} value={l.status} />
             {overview?.expiry_state && l.status !== "cancelled" && <Status map={EXPIRY_STATE} value={overview.expiry_state} />}
           </span>
         }
       />
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_24rem]">
-        <div className="grid min-w-0 gap-6">
-          <Card>
-            <CardHeader><CardTitle>{canManage ? "Details" : "Overview"}</CardTitle></CardHeader>
-            <CardContent>
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid min-w-0 content-start gap-10">
+          <Section title={canManage ? "Details" : "Overview"}>
               {canManage && options ? (
                 <ActionForm action={updateLicense.bind(null, id)} submitLabel="Save">
                   <LicenseFields value={l} vendors={options.vendors} owners={options.owners} projects={options.projects} />
@@ -96,17 +102,14 @@ export default async function LicensePage({ params }: PageProps<"/licenses/[id]"
                   Bought on <Link href={`/purchase-orders/${poLine.purchase_order_id}`} className="text-primary hover:underline">{poLine.po_number}</Link>.
                 </p>
               )}
-            </CardContent>
-          </Card>
+            </Section>
 
           {renewals && (
-            <Card>
-              <CardHeader><CardTitle>Renewals</CardTitle></CardHeader>
-              <CardContent>
+            <Section title="Renewals">
                 {!renewals.length ? <p className="text-sm text-muted-foreground">Not renewed yet.</p> : (
-                  <ul className="divide-y rounded-md border text-sm">
+                  <ul className="divide-y border-y text-sm">
                     {renewals.map((r) => (
-                      <li key={r.id} className="flex flex-wrap justify-between gap-2 px-3 py-2">
+                      <li key={r.id} className="flex flex-wrap justify-between gap-2 py-2.5">
                         <span>
                           <span className="tabular">{formatDate(r.previous_expiry_date)} → <span className="font-medium">{formatDate(r.new_expiry_date)}</span></span>
                           {r.purchase_orders && <> · <Link href={`/purchase-orders/${r.purchase_orders.id}`} className="text-primary hover:underline">{r.purchase_orders.po_number}</Link></>}
@@ -119,19 +122,16 @@ export default async function LicensePage({ params }: PageProps<"/licenses/[id]"
                     ))}
                   </ul>
                 )}
-              </CardContent>
-            </Card>
+              </Section>
           )}
 
           {credentials && (
-            <Card>
-              <CardHeader><CardTitle>Credentials</CardTitle></CardHeader>
-              <CardContent className="grid gap-4 text-sm">
+            <Section title="Credentials"><div className="grid gap-4 text-sm">
                 <p className="text-muted-foreground">Secrets are encrypted in Supabase Vault. Every reveal is recorded in the audit log.</p>
                 {!!credentials.length && (
-                  <ul className="divide-y rounded-md border">
+                  <ul className="divide-y border-y">
                     {credentials.map((c) => (
-                      <li key={c.id} className="grid gap-2 px-3 py-2">
+                      <li key={c.id} className="grid gap-2 py-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span><span className="font-medium">{c.label}</span>{c.username && <span className="text-muted-foreground"> · {c.username}</span>}</span>
                           <RevealSecret credentialId={c.id} />
@@ -151,7 +151,7 @@ export default async function LicensePage({ params }: PageProps<"/licenses/[id]"
                   </ul>
                 )}
                 {canManage && (
-                  <details className="rounded-md border px-3 py-2">
+                  <details className="rounded-md border px-4 py-3">
                     <summary className="cursor-pointer font-medium">Store a credential</summary>
                     <ActionForm action={saveCredential.bind(null, id, null)} submitLabel="Store credential" resetOnSuccess className="mt-3 grid gap-3 sm:grid-cols-3">
                       <Field label="Label" name="label" required maxLength={200} placeholder="Admin console login" />
@@ -160,23 +160,20 @@ export default async function LicensePage({ params }: PageProps<"/licenses/[id]"
                     </ActionForm>
                   </details>
                 )}
-              </CardContent>
-            </Card>
+              </div></Section>
           )}
 
           <DocumentsPanel parentType="license" parentId={id} pagePath={`/licenses/${id}`} canAttach={canManage} />
         </div>
 
-        <div className="grid content-start gap-6">
+        <div className="grid min-w-0 content-start gap-10">
           {canManage && renewable && (
-            <Card>
-              <CardHeader><CardTitle>Renewal</CardTitle></CardHeader>
-              <CardContent className="grid gap-4 text-sm">
+            <Section title="Renewal"><div className="grid gap-4 text-sm">
                 <div className="grid gap-2">
                   <p className="text-muted-foreground">A paid renewal goes through a requirement, PR, approval and PO (D-24). This creates a draft requirement for it.</p>
                   <ActionForm action={startRenewal.bind(null, id)} submitLabel="Start renewal" submitVariant="outline" className="flex"><span /></ActionForm>
                 </div>
-                <details className="rounded-md border px-3 py-2" open={!!overview?.expiry_state?.startsWith("expir")}>
+                <details className="rounded-md border px-4 py-3" open={!!overview?.expiry_state?.startsWith("expir")}>
                   <summary className="cursor-pointer font-medium">Record renewal</summary>
                   <ActionForm action={renewLicense.bind(null, id)} submitLabel="Record renewal" className="mt-3 grid gap-3">
                     <Field label="New expiry date" name="new_expiry_date" type="date" required defaultValue={suggestedExpiry}
@@ -191,8 +188,7 @@ export default async function LicensePage({ params }: PageProps<"/licenses/[id]"
                     <TextAreaField label="Notes" name="notes" rows={2} />
                   </ActionForm>
                 </details>
-              </CardContent>
-            </Card>
+              </div></Section>
           )}
           <AuditHistory tables={["licenses", "license_renewals", "license_credentials"]} recordId={id} />
         </div>

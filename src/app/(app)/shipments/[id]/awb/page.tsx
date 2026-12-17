@@ -6,7 +6,7 @@ import { formatDate, formatQuantity } from "@/lib/format";
 import { labelOf, TRANSPORT_MODES } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Draft AWB · Procurement Hub" };
+export const metadata = { title: "Draft AWB" };
 
 /** A print-styled sheet of the draft AWB data, to send to the forwarder (IA §4.9). The forwarder issues the real AWB. */
 export default async function DraftAwbPage({ params }: PageProps<"/shipments/[id]/awb">) {

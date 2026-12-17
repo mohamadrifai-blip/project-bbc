@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
 import { PageHeader } from "@/components/page-header";
-import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { requireRole } from "@/lib/auth/current-user";
 import { createClient } from "@/lib/supabase/server";
@@ -22,8 +21,7 @@ export default async function EditCompanyPage({ params }: PageProps<"/settings/c
       <Link href="/settings/companies" className="text-sm text-muted-foreground hover:underline">← Companies</Link>
       <PageHeader title={company.code} description="The code cannot change once records use it." />
       <div className="grid gap-6 xl:grid-cols-[28rem_1fr]">
-        <Card className="self-start">
-          <CardContent className="pt-6">
+        <div className="max-w-3xl">
             <ActionForm action={updateCompany} submitLabel="Save changes">
               <input type="hidden" name="id" value={company.id} />
               <CompanyFields value={company} />
@@ -32,8 +30,7 @@ export default async function EditCompanyPage({ params }: PageProps<"/settings/c
                 Active (can be chosen on new records)
               </label>
             </ActionForm>
-          </CardContent>
-        </Card>
+          </div>
         <AuditHistory tables={["companies"]} recordId={company.id} />
       </div>
     </>

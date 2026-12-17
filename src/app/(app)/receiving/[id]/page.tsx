@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
@@ -6,7 +7,7 @@ import { DocumentsPanel } from "@/components/documents-panel";
 import { NativeSelect } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/current-user";
@@ -16,7 +17,13 @@ import { CONDITIONS, labelOf, RECEIPT_STATUS, TRACKING_TYPES } from "@/lib/statu
 import { createClient } from "@/lib/supabase/server";
 import { completeInspection, voidReceipt } from "../actions";
 
-export const metadata = { title: "Receipt · Procurement Hub" };
+/** The record's own name in the browser tab (audit #15); RLS decides whether it is found. */
+export async function generateMetadata({ params }: PageProps<"/receiving/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase.from("goods_receipts").select("receipt_number").eq("id", id).maybeSingle();
+  return { title: data ? `Receipt ${data.receipt_number}` : "Receipt" };
+}
 
 const STOCKED = ["bulk", "serial"];
 
@@ -52,8 +59,9 @@ export default async function ReceiptPage({ params }: PageProps<"/receiving/[id]
     <>
       <Link href="/receiving" className="text-sm text-muted-foreground hover:underline">← Receiving</Link>
       <PageHeader
-        title={`${service ? "Service acceptance" : "Receipt"} ${g.receipt_number}`}
-        description={
+        code={g.receipt_number}
+        title={service ? "Service acceptance" : "Receipt"}
+        meta={
           <>
             PO <Link href={`/purchase-orders/${g.purchase_order_id}`} className="text-primary hover:underline">{head?.po_number}</Link> · {head?.vendor_name}
             {g.shipments && <> · shipment <Link href={`/shipments/${g.shipments.id}`} className="text-primary hover:underline">{g.shipments.shipment_number}</Link></>}
@@ -66,12 +74,10 @@ export default async function ReceiptPage({ params }: PageProps<"/receiving/[id]
       {g.status === "voided" && <p className="mb-6 text-sm text-tone-danger-fg">Voided by {g.voider?.full_name} {formatDateTime(g.voided_at)}: {g.void_reason}</p>}
       {g.notes && <p className="mb-6 max-w-3xl whitespace-pre-line text-sm text-muted-foreground">{g.notes}</p>}
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
-        <div className="grid min-w-0 gap-6">
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid min-w-0 content-start gap-10">
           {canInspect ? (
-            <Card>
-              <CardHeader><CardTitle>Complete inspection</CardTitle></CardHeader>
-              <CardContent>
+            <Section title="Complete inspection">
                 <ActionForm action={completeInspection.bind(null, id)} submitLabel="Complete inspection and post stock" className="grid gap-4">
                   <p className="text-sm text-muted-foreground">
                     Accepted quantity goes into stock at the chosen location; rejected quantity stays open on the PO. For serial products, paste the vendor serials,
@@ -123,13 +129,10 @@ export default async function ReceiptPage({ params }: PageProps<"/receiving/[id]
                     );
                   })}
                 </ActionForm>
-              </CardContent>
-            </Card>
+              </Section>
           ) : (
-            <Card>
-              <CardHeader><CardTitle>Lines</CardTitle></CardHeader>
-              <CardContent>
-                <div className="overflow-x-auto rounded-md border">
+            <Section title="Lines">
+                <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -168,24 +171,20 @@ export default async function ReceiptPage({ params }: PageProps<"/receiving/[id]
                   </Table>
                 </div>
                 {g.status === "pending_inspection" && <p className="mt-2 text-xs text-muted-foreground">Awaiting inspection by Warehouse. No stock exists yet.</p>}
-              </CardContent>
-            </Card>
+              </Section>
           )}
           <DocumentsPanel parentType="goods_receipt" parentId={id} pagePath={path} canAttach={hasAnyRole(user.roles, ["procurement", "warehouse"]) && g.status !== "voided"} />
         </div>
-        <div className="grid content-start gap-6">
+        <div className="grid min-w-0 content-start gap-10">
           {canVoid && (
-            <Card>
-              <CardHeader><CardTitle>Void receipt</CardTitle></CardHeader>
-              <CardContent>
+            <Section title="Void receipt">
                 <ActionForm action={voidReceipt.bind(null, id)} submitLabel="Void receipt" submitVariant="destructive" className="grid gap-2 text-sm">
                   <p className="text-muted-foreground">
                     For a wrong record. {g.status === "posted" && !service ? "Its stock is taken back out, so it must still be in the warehouse; its assets are retired." : "The quantity becomes open on the PO again."}
                   </p>
                   <Input name="reason" placeholder="Reason" aria-label="Reason for voiding" required />
                 </ActionForm>
-              </CardContent>
-            </Card>
+              </Section>
           )}
           <AuditHistory tables={["goods_receipts", "goods_receipt_items"]} recordId={id} />
         </div>

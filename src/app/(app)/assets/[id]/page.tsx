@@ -1,12 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
+import { ConfirmAction } from "@/components/confirm-action";
 import { AuditHistory } from "@/components/audit-history";
 import { DocumentsPanel } from "@/components/documents-panel";
 import { Field, SelectField, TextAreaField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { requireUser } from "@/lib/auth/current-user";
 import { CAN, hasAnyRole } from "@/lib/auth/permissions";
 import { formatDate, formatDateTime, formatQuantity } from "@/lib/format";
@@ -14,7 +16,13 @@ import { ASSET_STATUS, labelOf, MOVEMENT_TYPES, OWNERSHIP, REASON_CATEGORIES } f
 import { createClient } from "@/lib/supabase/server";
 import { moveAsset, updateAsset } from "../../inventory/actions";
 
-export const metadata = { title: "Asset · Procurement Hub" };
+/** The record's own name in the browser tab (audit #15); RLS decides whether it is found. */
+export async function generateMetadata({ params }: PageProps<"/assets/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase.from("assets").select("serial_number, products(name)").eq("id", id).maybeSingle();
+  return { title: data ? `${data.serial_number} · ${data.products?.name ?? "Asset"}` : "Asset" };
+}
 
 const IN_WAREHOUSE = ["in_stock", "allocated", "in_repair"];
 
@@ -51,8 +59,9 @@ export default async function AssetPage({ params }: PageProps<"/assets/[id]">) {
     <>
       <Link href="/assets" className="text-sm text-muted-foreground hover:underline">← Assets</Link>
       <PageHeader
-        title={`${a.products?.name} · ${a.serial_number}`}
-        description={[
+        code={a.serial_number}
+        title={a.products?.name ?? "Asset"}
+        meta={[
           `${a.serial_source === "vendor" ? "Vendor" : "Generated"} serial`,
           labelOf(OWNERSHIP, a.ownership),
           a.asset_tag && `tag ${a.asset_tag}`,
@@ -61,11 +70,9 @@ export default async function AssetPage({ params }: PageProps<"/assets/[id]">) {
         actions={<Status map={ASSET_STATUS} value={a.status} />}
       />
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_24rem]">
-        <div className="grid min-w-0 gap-6">
-          <Card>
-            <CardHeader><CardTitle>Overview</CardTitle></CardHeader>
-            <CardContent>
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid min-w-0 content-start gap-10">
+          <Section title="Overview">
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
                 <Fact label="Location">{a.inventory_locations ? `${a.inventory_locations.code} · ${a.inventory_locations.name}` : "—"}</Fact>
                 <Fact label="Project">{a.projects ? <Link href={`/projects/${a.projects.id}`} className="text-primary hover:underline">{a.projects.project_code} · {a.projects.name}</Link> : "—"}</Fact>
@@ -74,16 +81,13 @@ export default async function AssetPage({ params }: PageProps<"/assets/[id]">) {
                 <Fact label="Condition">{a.condition ?? "—"}</Fact>
                 <Fact label="Notes">{a.notes ? <span className="whitespace-pre-line">{a.notes}</span> : "—"}</Fact>
               </dl>
-            </CardContent>
-          </Card>
+            </Section>
 
-          <Card>
-            <CardHeader><CardTitle>Movements</CardTitle></CardHeader>
-            <CardContent>
+          <Section title="Movements">
               {!movements?.length ? <p className="text-sm text-muted-foreground">No movements.</p> : (
-                <ul className="divide-y rounded-md border text-sm">
+                <ul className="divide-y border-y text-sm">
                   {movements.map((m) => (
-                    <li key={m.id} className="flex flex-wrap justify-between gap-2 px-3 py-2">
+                    <li key={m.id} className="flex flex-wrap justify-between gap-2 py-2.5">
                       <span>
                         <span className="font-medium">{labelOf(MOVEMENT_TYPES, m.movement_type)}</span>{" "}
                         <span className="tabular">{Number(m.quantity_delta) > 0 ? "+" : ""}{formatQuantity(m.quantity_delta)}</span>{" "}
@@ -96,16 +100,13 @@ export default async function AssetPage({ params }: PageProps<"/assets/[id]">) {
                   ))}
                 </ul>
               )}
-            </CardContent>
-          </Card>
+            </Section>
           <DocumentsPanel parentType="asset" parentId={id} pagePath={`/assets/${id}`} canAttach={hasAnyRole(user.roles, ["procurement", "warehouse"])} />
         </div>
 
-        <div className="grid content-start gap-6">
+        <div className="grid min-w-0 content-start gap-10">
           {canMove && a.status !== "retired" && (
-            <Card>
-              <CardHeader><CardTitle>Stock actions</CardTitle></CardHeader>
-              <CardContent className="grid gap-3 text-sm">
+            <Section title="Stock actions"><div className="grid gap-3 text-sm">
                 {a.status === "deployed" ? (
                   <ActionForm action={moveAsset.bind(null, id, "return")} submitLabel="Return to stock" className="grid gap-3">
                     <p className="text-muted-foreground">Back from {a.projects?.project_code}.</p>
@@ -114,7 +115,7 @@ export default async function AssetPage({ params }: PageProps<"/assets/[id]">) {
                   </ActionForm>
                 ) : (
                   <>
-                    <details open className="rounded-md border px-3 py-2">
+                    <details open className="rounded-md border px-4 py-3">
                       <summary className="cursor-pointer font-medium">Issue to a project</summary>
                       <ActionForm action={moveAsset.bind(null, id, "issue")} submitLabel="Issue" className="mt-3 grid gap-3">
                         <SelectField label="Project" name="project_id" options={projectOptions} placeholder="Choose" defaultValue={a.project_id ?? ""} required />
@@ -122,29 +123,29 @@ export default async function AssetPage({ params }: PageProps<"/assets/[id]">) {
                         <TextAreaField label="Notes" name="notes" rows={2} />
                       </ActionForm>
                     </details>
-                    <details className="rounded-md border px-3 py-2">
+                    <details className="rounded-md border px-4 py-3">
                       <summary className="cursor-pointer font-medium">Transfer</summary>
                       <ActionForm action={moveAsset.bind(null, id, "transfer")} submitLabel="Transfer" className="mt-3 grid gap-3">
                         <SelectField label="To location" name="location_id" options={locationOptions.filter((l) => l.value !== a.location_id)} placeholder="Choose" required />
                         <TextAreaField label="Notes" name="notes" rows={2} />
                       </ActionForm>
                     </details>
-                    <details className="rounded-md border px-3 py-2">
-                      <summary className="cursor-pointer font-medium">Write off (retire)</summary>
-                      <ActionForm action={moveAsset.bind(null, id, "retire")} submitLabel="Write off" submitVariant="destructive" className="mt-3 grid gap-3">
-                        <SelectField label="Reason category" name="reason_category" options={REASON_CATEGORIES} placeholder="Choose" required />
-                        <Field label="Reason" name="reason" required />
-                      </ActionForm>
-                    </details>
+                    <ConfirmAction
+                      trigger="Write off…"
+                      title={`Write off ${a.serial_number ?? "this asset"}?`}
+                      consequence="The asset is marked retired. The write-off and your reason stay in its movement history."
+                      confirmLabel="Write off"
+                      action={moveAsset.bind(null, id, "retire")}
+                    >
+                      <SelectField label="Reason category" name="reason_category" options={REASON_CATEGORIES} placeholder="Choose" required />
+                      <Field label="Reason" name="reason" required />
+                    </ConfirmAction>
                   </>
                 )}
-              </CardContent>
-            </Card>
+              </div></Section>
           )}
           {canEdit && (
-            <Card>
-              <CardHeader><CardTitle>Details</CardTitle></CardHeader>
-              <CardContent>
+            <Section title="Details">
                 <ActionForm action={updateAsset.bind(null, id)} submitLabel="Save" className="grid gap-3 text-sm">
                   <Field label="Asset tag" name="asset_tag" defaultValue={a.asset_tag ?? ""} maxLength={60} />
                   <SelectField label="Ownership" name="ownership" options={OWNERSHIP} defaultValue={a.ownership} />
@@ -158,8 +159,7 @@ export default async function AssetPage({ params }: PageProps<"/assets/[id]">) {
                   <Field label="Condition" name="condition" defaultValue={a.condition ?? ""} />
                   <TextAreaField label="Notes" name="notes" defaultValue={a.notes ?? ""} />
                 </ActionForm>
-              </CardContent>
-            </Card>
+              </Section>
           )}
           <AuditHistory tables={["assets"]} recordId={id} />
         </div>

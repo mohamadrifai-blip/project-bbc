@@ -15,6 +15,8 @@ export function ActionForm({
   submitLabel,
   submitVariant,
   resetOnSuccess = false,
+  onSuccess,
+  extraActions,
   className,
 }: {
   action: Action;
@@ -22,6 +24,10 @@ export function ActionForm({
   submitLabel: string;
   submitVariant?: "default" | "outline" | "destructive";
   resetOnSuccess?: boolean;
+  /** Called once per successful result, e.g. to close the dialog holding the form. */
+  onSuccess?: () => void;
+  /** Rendered after the submit button, e.g. a Cancel button in a dialog. */
+  extraActions?: ReactNode;
   className?: string;
 }) {
   // Stamp each result so a repeated message re-enters instead of sitting still.
@@ -34,6 +40,19 @@ export function ActionForm({
   useEffect(() => {
     if (state?.ok && resetOnSuccess) formRef.current?.reset();
   }, [state, resetOnSuccess]);
+
+  // Once per result: a dialog closed on success must not close again when it is reopened.
+  const onSuccessRef = useRef(onSuccess);
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+  });
+  const handledAt = useRef<number | null>(null);
+  useEffect(() => {
+    if (state?.ok && handledAt.current !== state.at) {
+      handledAt.current = state.at;
+      onSuccessRef.current?.();
+    }
+  }, [state]);
 
   return (
     // Submitting through a transition (not the form's action) keeps what was typed when the
@@ -51,6 +70,7 @@ export function ActionForm({
       {children}
       <div className="flex items-center gap-3">
         <SubmitButton label={submitLabel} variant={submitVariant} pending={pending} />
+        {extraActions}
         {state && (
           <p
             key={state.at}

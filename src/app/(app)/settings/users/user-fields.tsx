@@ -1,3 +1,4 @@
+import { SelectField } from "@/components/form-fields";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,20 +22,13 @@ export function UserFields({
         <Label htmlFor="full_name">Full name</Label>
         <Input id="full_name" name="full_name" defaultValue={value?.full_name} required maxLength={120} />
       </div>
-      <div className="grid gap-2">
-        <Label htmlFor="department_id">Department</Label>
-        <select
-          id="department_id"
-          name="department_id"
-          defaultValue={value?.department_id ?? ""}
-          className="h-9 rounded-md border bg-transparent px-3 text-sm"
-        >
-          <option value="">No department</option>
-          {departments.map((d) => (
-            <option key={d.id} value={d.id}>{d.name}</option>
-          ))}
-        </select>
-      </div>
+      <SelectField
+        label="Department"
+        name="department_id"
+        placeholder="No department"
+        defaultValue={value?.department_id ?? ""}
+        options={departments.map((d) => ({ value: d.id, label: d.name }))}
+      />
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-sm font-medium">Roles</legend>
         {roles.map((r) => (

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { Code } from "@/components/code";
-import { ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
 import { PageHeader } from "@/components/page-header";
+import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { StatusBadge } from "@/components/status-badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/current-user";
 import { CAN, hasAnyRole, ROLES } from "@/lib/auth/permissions";
@@ -14,12 +15,13 @@ import { createClient } from "@/lib/supabase/server";
 import { createProduct } from "./actions";
 import { ProductFields } from "./product-fields";
 
-export const metadata = { title: "Products · Procurement Hub" };
+export const metadata = { title: "Products" };
 
 export default async function ProductsPage({ searchParams }: PageProps<"/products">) {
   const user = await requireRole(ROLES);
   const canEdit = hasAnyRole(user.roles, CAN.manageProducts);
   const sp = await searchParams;
+  const page = pageParam(sp.page);
   const q = param(sp.q);
   const category = param(sp.category);
   const tracking = param(sp.tracking);
@@ -27,13 +29,13 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
   const supabase = await createClient();
   let query = supabase
     .from("products")
-    .select("id, sku, name, brand, model, tracking_type, minimum_stock, is_active, categories(name), units(code)")
+    .select("id, sku, name, brand, model, tracking_type, minimum_stock, is_active, categories(name), units(code)", { count: "exact" })
     .order("name")
-    .limit(200);
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q) query = query.or(`name.ilike.${ilike(q)},sku.ilike.${ilike(q)},brand.ilike.${ilike(q)},part_number.ilike.${ilike(q)}`);
   if (category) query = query.eq("category_id", category);
   if (tracking) query = query.eq("tracking_type", tracking);
-  const [{ data: products }, { data: categories }, { data: units }] = await Promise.all([
+  const [{ data: products, count }, { data: categories }, { data: units }] = await Promise.all([
     query,
     supabase.from("categories").select("id, name").eq("is_active", true).order("name"),
     supabase.from("units").select("id, code, name").eq("is_active", true).order("code"),
@@ -51,9 +53,10 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
           { name: "tracking", value: tracking, options: TRACKING_TYPES, all: "All tracking" },
         ]}
       />
-      <div className={canEdit ? "grid gap-6 xl:grid-cols-[1fr_24rem]" : ""}>
-        <div className="self-start overflow-hidden rounded-lg border">
-          <Table>
+      <div className={canEdit ? "grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]" : ""}>
+        <div className="min-w-0 self-start rounded-lg border">
+          <div className="overflow-x-auto">
+<Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
@@ -80,16 +83,15 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
               ))}
             </TableBody>
           </Table>
+</div>
+          <Pagination page={page} total={count ?? 0} path="/products" searchParams={compact({ q, category, tracking })} />
         </div>
         {canEdit && (
-          <Card className="self-start">
-            <CardHeader><CardTitle>Add a product</CardTitle></CardHeader>
-            <CardContent>
+          <Section title="Add a product" className="self-start">
               <ActionForm action={createProduct} submitLabel="Add product" resetOnSuccess>
                 <ProductFields categories={categoryOptions} units={(units ?? []).map((u) => ({ value: u.id, label: `${u.code} · ${u.name}` }))} />
               </ActionForm>
-            </CardContent>
-          </Card>
+            </Section>
         )}
       </div>
     </>

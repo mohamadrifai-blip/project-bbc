@@ -1,19 +1,25 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
+import { ConfirmAction, ConfirmForm } from "@/components/confirm-action";
+import { NextSentence } from "@/components/next-step";
+import { StageLine } from "@/components/stage-line";
 import { Code } from "@/components/code";
 import { DocumentsPanel } from "@/components/documents-panel";
 import { Field, SelectField, TextAreaField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/current-user";
 import { canReadCommercial, hasAnyRole, ROLES } from "@/lib/auth/permissions";
 import { formatDate, formatDateTime, formatQuantity } from "@/lib/format";
+import { isMine, stageOfRequirement } from "@/lib/stage";
+import { loadRequirementFacts } from "@/lib/stage-data";
 import { PRIORITY, REQUIREMENT_STATUS } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -37,6 +43,14 @@ const REVIEW_POLICIES = [
   { value: "developer", label: "Developer" },
   { value: "both", label: "R&D and Developer" },
 ];
+
+/** The record's own name in the browser tab (audit #15); RLS decides whether it is found. */
+export async function generateMetadata({ params }: PageProps<"/requirements/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase.from("requirements").select("requirement_code, title").eq("id", id).maybeSingle();
+  return { title: data ? data.requirement_code ? `${data.requirement_code} · ${data.title}` : data.title : "Requirement" };
+}
 
 export default async function RequirementPage({ params }: PageProps<"/requirements/[id]">) {
   const user = await requireRole(ROLES);
@@ -71,31 +85,81 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
     .filter((b) => b.profiles?.is_active)
     .map((b) => ({ value: b.user_id, label: b.profiles?.full_name ?? "" }));
 
+  const facts = await loadRequirementFacts(supabase, [r], canReadCommercial(user.roles));
+  const progress = stageOfRequirement(facts.get(r.id) ?? { status: r.status });
+  const mine = !!progress.next && (isMine(progress.next.owner, user.roles) || (progress.next.owner === "Requester" && isRequester));
+
   return (
     <>
       <Link href="/requirements" className="text-sm text-muted-foreground hover:underline">← Requirements</Link>
       <PageHeader
+        code={r.requirement_code ?? "Draft requirement"}
         title={r.title}
-        description={
+        meta={
           <>
             {r.is_internal ? "Internal" : <Link href={`/projects/${r.projects?.id}`} className="hover:underline"><Code>{r.projects?.project_code}</Code> {r.projects?.name}</Link>}
             {" · requested by "}{r.requester?.full_name}
+            {" · needed by "}{formatDate(r.required_by_date)}
           </>
         }
         actions={
-          <div className="flex items-center gap-3">
-            {r.requirement_code && <Code>{r.requirement_code}</Code>}
+          <div className="flex flex-wrap items-center gap-2">
             <Status map={PRIORITY} value={r.priority} />
             <Status map={REQUIREMENT_STATUS} value={r.status} />
+            {canCancel && (
+              <ConfirmAction
+                trigger="Cancel…"
+                title={`Cancel ${r.requirement_code ?? "this draft requirement"}?`}
+                consequence="Work on it stops: open quotations and reviews stay in the record but nothing new can be added. The requester is told."
+                confirmLabel="Cancel requirement"
+                action={cancelRequirement.bind(null, r.id)}
+              >
+                <Input name="comment" placeholder="Reason" aria-label="Reason for cancelling" required />
+              </ConfirmAction>
+            )}
+            {isRequester && r.status === "draft" && (
+              <ConfirmForm
+                trigger="Delete draft…"
+                title="Delete this draft?"
+                consequence="The draft and its items are removed. This cannot be undone."
+                confirmLabel="Delete draft"
+                action={deleteDraft.bind(null, r.id)}
+              />
+            )}
           </div>
         }
+        stage={<StageLine stage={progress.stage} next={progress.next} variant="full" />}
+        next={<NextSentence step={progress.next} mine={mine} />}
       />
-      <div className="grid gap-6 xl:grid-cols-[1fr_24rem]">
-        <div className="grid min-w-0 gap-6">
-          <Card>
-            <CardHeader><CardTitle>Items</CardTitle></CardHeader>
-            <CardContent className="grid gap-4">
-              <div className="overflow-x-auto rounded-md border">
+      {r.decision_comment && ["rejected", "cancelled"].includes(r.status) && (
+        <p className="mb-6 text-sm text-muted-foreground">Reason: {r.decision_comment}</p>
+      )}
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid min-w-0 content-start gap-10">
+          {canEdit && r.status === "draft" && (
+            <Section title="Ready to submit?">
+              <ActionForm action={submitRequirement.bind(null, r.id)} submitLabel="Submit to Procurement" className="grid gap-2 text-sm">
+                <p className="text-muted-foreground">Procurement is notified and gives it a REQ number.</p>
+              </ActionForm>
+            </Section>
+          )}
+
+          {isProcurement && r.status === "submitted" && (
+            <Section title="Accept or reject">
+              <div className="grid gap-8 text-sm md:grid-cols-2">
+                <ActionForm action={acceptRequirement.bind(null, r.id)} submitLabel="Accept" className="grid content-start gap-3">
+                  <SelectField label="Technical review by" name="technical_review_policy" options={REVIEW_POLICIES} placeholder="Choose" required />
+                  <SelectField label="Procurement owner" name="procurement_owner_id" defaultValue={user.id} options={buyerOptions} />
+                </ActionForm>
+                <ActionForm action={rejectRequirement.bind(null, r.id)} submitLabel="Reject" submitVariant="outline" className="grid content-start gap-3 border-t pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-8">
+                  <Input name="comment" placeholder="Reason for rejecting" aria-label="Reason for rejecting" required />
+                </ActionForm>
+              </div>
+            </Section>
+          )}
+
+          <Section title="Items" count={items.length}><div className="grid gap-4">
+              <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -136,7 +200,7 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
                 </Table>
               </div>
               {canEdit && (
-                <details className="rounded-md border px-4 py-3" open={items.length === 0}>
+                <details className="rounded-md border px-4 py-3 open:pb-4" open={items.length === 0}>
                   <summary className="cursor-pointer text-sm font-medium">Add an item</summary>
                   <ActionForm action={addItem.bind(null, r.id)} submitLabel="Add item" resetOnSuccess className="mt-4 grid gap-4">
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -153,8 +217,7 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
                   </ActionForm>
                 </details>
               )}
-            </CardContent>
-          </Card>
+            </div></Section>
           {!open && r.status !== "rejected" && canReadCommercial(user.roles) && (
             <SourcingPanel requirementId={r.id} canSource={isProcurement && r.status === "in_progress"} />
           )}
@@ -162,9 +225,7 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
             <ReviewPanel requirementId={r.id} policy={r.technical_review_policy} status={r.status} roles={user.roles} />
           )}
           {!open && r.status !== "rejected" && <PurchaseOrdersPanel requirementId={r.id} />}
-          <Card>
-            <CardHeader><CardTitle>Details</CardTitle></CardHeader>
-            <CardContent>
+          <Section title="Details">
               {canEdit ? (
                 <ActionForm action={updateRequirement} submitLabel="Save changes">
                   <input type="hidden" name="id" value={r.id} />
@@ -176,66 +237,25 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
                   <Detail label="Department" value={r.departments?.name ?? "—"} />
                   <Detail label="Description" value={r.description ?? "—"} wide />
                   <Detail label="Justification" value={r.justification ?? "—"} wide />
+                  <Detail label="Submitted" value={r.submitted_at ? formatDateTime(r.submitted_at) : "Not yet"} />
+                  <Detail label="Procurement owner" value={r.owner?.full_name ?? "—"} />
+                  <Detail label="Technical review" value={REVIEW_POLICIES.find((p) => p.value === r.technical_review_policy)?.label ?? "—"} />
                 </dl>
               )}
-            </CardContent>
-          </Card>
+            </Section>
           <DocumentsPanel parentType="requirement" parentId={r.id} pagePath={path} canAttach={canEdit || isProcurement} />
         </div>
 
-        <div className="grid content-start gap-6">
-          <Card>
-            <CardHeader><CardTitle>Progress</CardTitle></CardHeader>
-            <CardContent className="grid gap-4 text-sm">
-              <dl className="grid gap-2">
-                <Detail label="Submitted" value={r.submitted_at ? formatDateTime(r.submitted_at) : "Not yet"} />
-                <Detail label="Procurement owner" value={r.owner?.full_name ?? "—"} />
-                <Detail label="Technical review" value={REVIEW_POLICIES.find((p) => p.value === r.technical_review_policy)?.label ?? "—"} />
-                {r.decision_comment && <Detail label="Reason" value={r.decision_comment} />}
-              </dl>
-
-              {canEdit && r.status === "draft" && (
-                <ActionForm action={submitRequirement.bind(null, r.id)} submitLabel="Submit to Procurement" className="grid gap-2 border-t pt-4">
-                  <p className="text-muted-foreground">Procurement is notified and gives it a REQ number.</p>
-                </ActionForm>
-              )}
-
-              {isProcurement && r.status === "submitted" && (
-                <>
-                  <ActionForm action={acceptRequirement.bind(null, r.id)} submitLabel="Accept" className="grid gap-3 border-t pt-4">
-                    <SelectField label="Technical review by" name="technical_review_policy" options={REVIEW_POLICIES} placeholder="Choose" required />
-                    <SelectField label="Procurement owner" name="procurement_owner_id" defaultValue={user.id} options={buyerOptions} />
-                  </ActionForm>
-                  <ActionForm action={rejectRequirement.bind(null, r.id)} submitLabel="Reject" submitVariant="outline" className="grid gap-3 border-t pt-4">
-                    <Input name="comment" placeholder="Reason for rejecting" aria-label="Reason for rejecting" required />
-                  </ActionForm>
-                </>
-              )}
-
-              {isProcurement && r.status === "in_progress" && (
-                <ActionForm action={completeRequirement.bind(null, r.id)} submitLabel="Mark completed" submitVariant="outline" className="grid gap-2 border-t pt-4">
-                  <p className="text-muted-foreground">Once purchase orders exist (Milestone 4), this happens when every item is received.</p>
-                </ActionForm>
-              )}
-
-              {canCancel && (
-                <details className="border-t pt-4">
-                  <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Cancel this requirement</summary>
-                  <ActionForm action={cancelRequirement.bind(null, r.id)} submitLabel="Cancel requirement" submitVariant="destructive" className="mt-3 grid gap-3">
-                    <Input name="comment" placeholder="Reason" aria-label="Reason for cancelling" required />
-                  </ActionForm>
-                </details>
-              )}
-
-              {isRequester && r.status === "draft" && (
-                <form action={deleteDraft.bind(null, r.id)} className="border-t pt-4">
-                  <Button type="submit" variant="ghost" size="sm" className="text-tone-danger-fg">Delete draft</Button>
-                </form>
-              )}
-            </CardContent>
-          </Card>
+        <aside className="grid min-w-0 content-start gap-10">
+          {isProcurement && r.status === "in_progress" && (
+            <Section title="Complete">
+              <ActionForm action={completeRequirement.bind(null, r.id)} submitLabel="Mark completed" submitVariant="outline" className="grid gap-2 text-sm">
+                <p className="text-muted-foreground">When everything needed has been bought and received.</p>
+              </ActionForm>
+            </Section>
+          )}
           <AuditHistory tables={["requirements", "requirement_items"]} recordId={r.id} />
-        </div>
+        </aside>
       </div>
     </>
   );

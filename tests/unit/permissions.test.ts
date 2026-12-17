@@ -9,12 +9,12 @@ describe("navigation by role", () => {
   const withLicenses = [...inventory, "Licenses"];
   const logistics = ["Shipments", "Receiving"];
   const master = ["Vendors", "Products", "Locations"];
-  const common = ["Home", "Notifications", "Requirements", ...work, ...withLicenses, "Reports", ...master];
-  const commercial = ["Home", "Management overview", "Notifications", "Requirements", "Purchase requests", "Purchase orders", ...work, ...logistics,
+  const common = ["Needs you", "Notifications", "Requirements", ...work, ...withLicenses, "Reports", ...master];
+  const commercial = ["Needs you", "Management overview", "Notifications", "Requirements", "Purchase requests", "Purchase orders", ...work, ...logistics,
     ...withLicenses, "Invoices", "Payments", "Reports", ...master];
-  const tracking = ["Home", "Notifications", "Requirements", "Purchase orders", ...work, ...logistics, ...inventory, "Reports", ...master];
+  const tracking = ["Needs you", "Notifications", "Requirements", "Purchase orders", ...work, ...logistics, ...inventory, "Reports", ...master];
   it("shows a user with no role only Home and Notifications", () => {
-    expect(labels([])).toEqual(["Home", "Notifications"]);
+    expect(labels([])).toEqual(["Needs you", "Notifications"]);
   });
   it("shows the admin every settings page", () => {
     expect(labels(["admin"])).toEqual([...commercial, "Users & roles", "Companies", "Lists", "Audit log"]);

@@ -3,7 +3,7 @@ import { ActionForm } from "@/components/action-form";
 import { PageHeader } from "@/components/page-header";
 import { ActiveBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { inviteUser } from "./actions";
 import { UserFields } from "./user-fields";
 
-export const metadata = { title: "Users & roles · Procurement Hub" };
+export const metadata = { title: "Users & roles" };
 
 export default async function UsersPage() {
   await requireRole(["admin"]);
@@ -27,7 +27,7 @@ export default async function UsersPage() {
   return (
     <>
       <PageHeader title="Users & roles" description="Access is by invitation only. Deactivate users instead of deleting them." />
-      <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="self-start overflow-hidden rounded-lg border">
           <Table>
             <TableHeader>
@@ -60,11 +60,7 @@ export default async function UsersPage() {
             </TableBody>
           </Table>
         </div>
-        <Card className="self-start">
-          <CardHeader>
-            <CardTitle>Invite a user</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <Section title="Invite a user" className="self-start">
             <ActionForm action={inviteUser} submitLabel="Send invitation" resetOnSuccess>
               <div className="grid gap-2">
                 <Label htmlFor="email">Email</Label>
@@ -72,8 +68,7 @@ export default async function UsersPage() {
               </div>
               <UserFields departments={departments ?? []} roles={roles ?? []} />
             </ActionForm>
-          </CardContent>
-        </Card>
+          </Section>
       </div>
     </>
   );

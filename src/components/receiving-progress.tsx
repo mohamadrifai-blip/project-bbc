@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Status } from "@/components/status";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section } from "@/components/section";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth/current-user";
 import { CAN, hasAnyRole } from "@/lib/auth/permissions";
-import { formatDateTime, formatQuantity } from "@/lib/format";
-import { RECEIPT_STATUS, RECEIVED_STATE } from "@/lib/status";
+import { formatDate, formatDateTime, formatQuantity } from "@/lib/format";
+import { RECEIPT_STATUS, RECEIVED_STATE, SHIPMENT_STATUS } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
 const SERVICE = ["non_stock", "license"];
@@ -33,10 +33,9 @@ export async function ReceivingProgress({ poId }: { poId: string }) {
   const receivable = (service: boolean) => issued && lines.some((l) => SERVICE.includes(l.tracking_type ?? "") === service && Number(l.quantity_receivable) > 0);
 
   return (
-    <Card>
-      <CardHeader><CardTitle>Shipping &amp; receiving</CardTitle></CardHeader>
-      <CardContent className="grid gap-4 text-sm">
-        <div className="overflow-x-auto rounded-md border">
+    <Section title="Shipping & receiving" count={lines.length}>
+      <div className="grid gap-5 text-sm">
+        <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -70,20 +69,23 @@ export async function ReceivingProgress({ poId }: { poId: string }) {
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <p className="mb-1 text-xs text-muted-foreground">Shipments</p>
+            <h3 className="mb-1.5 text-xs font-medium text-muted-foreground">Shipments</h3>
             {!shipments.length ? <p className="text-muted-foreground">None recorded.</p> : (
               <ul className="grid gap-1">
                 {shipments.map((s) => (
                   <li key={s.id} className="flex items-center justify-between gap-2">
                     <Link href={`/shipments/${s.id}`} className="text-primary hover:underline">{s.shipment_number}</Link>
-                    <span className="text-xs text-muted-foreground">{s.status.replace("_", " ")}{s.eta && ` · ETA ${s.eta}`}</span>
+                    <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                      {s.eta && <span className="tabular">ETA {formatDate(s.eta)}</span>}
+                      <Status map={SHIPMENT_STATUS} value={s.status} />
+                    </span>
                   </li>
                 ))}
               </ul>
             )}
           </div>
           <div>
-            <p className="mb-1 text-xs text-muted-foreground">Receipts</p>
+            <h3 className="mb-1.5 text-xs font-medium text-muted-foreground">Receipts</h3>
             {!receipts?.length ? <p className="text-muted-foreground">Nothing received yet.</p> : (
               <ul className="grid gap-1">
                 {receipts.map((g) => (
@@ -107,7 +109,7 @@ export async function ReceivingProgress({ poId }: { poId: string }) {
             <Link href={`/receiving/new?po=${poId}&type=service`} className={buttonVariants({ variant: "outline" })}>Accept services</Link>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }

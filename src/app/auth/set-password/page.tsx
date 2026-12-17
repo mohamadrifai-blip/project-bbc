@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { createClient } from "@/lib/supabase/server";
 import { setPassword } from "./actions";
 
-export const metadata = { title: "Set your password · Procurement Hub" };
+export const metadata = { title: "Set your password" };
 
 export default async function SetPasswordPage() {
   const supabase = await createClient();

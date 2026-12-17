@@ -6,7 +6,7 @@ import { formatDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { markAllRead } from "./actions";
 
-export const metadata = { title: "Notifications · Procurement Hub" };
+export const metadata = { title: "Notifications" };
 
 export default async function NotificationsPage() {
   await requireUser();
@@ -26,7 +26,7 @@ export default async function NotificationsPage() {
       {!items?.length ? (
         <p className="text-sm text-muted-foreground">No notifications yet.</p>
       ) : (
-        <ul className="divide-y rounded-md border">
+        <ul className="divide-y border-y">
           {items.map((n) => (
             <li key={n.id} className="p-4">
               <div className="flex items-baseline justify-between gap-4">

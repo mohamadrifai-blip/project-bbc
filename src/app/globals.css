@@ -55,6 +55,15 @@
   --color-tone-warning-fg: var(--tone-warning-fg);
   --color-tone-danger-bg: var(--tone-danger-bg);
   --color-tone-danger-fg: var(--tone-danger-fg);
+  --color-primary-hover: var(--primary-hover);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-row-hover: var(--row-hover);
+  --color-row-selected: var(--row-selected);
+  --color-stage-done: var(--stage-done);
+  --color-stage-current-halo: var(--stage-current-halo);
+  --color-stage-todo: var(--stage-todo);
+  --text-table: 0.8125rem;
+  --text-table--line-height: 1.125rem;
 }
 
 :root {
@@ -76,8 +85,15 @@
   --accent-foreground: oklch(0.21 0.01 260);
   --destructive: oklch(0.55 0.2 27);
   --border: oklch(0.915 0.005 260);
-  --input: oklch(0.885 0.006 260);
-  --ring: oklch(0.45 0.13 258 / 55%);
+  --input: oklch(0.62 0.012 260);
+  --ring: oklch(0.52 0.15 258);
+  --primary-hover: oklch(0.39 0.12 258);
+  --destructive-hover: oklch(0.5 0.17 27);
+  --row-hover: oklch(0.975 0.003 260);
+  --row-selected: oklch(0.965 0.018 258);
+  --stage-done: oklch(0.45 0.13 258);
+  --stage-current-halo: oklch(0.93 0.02 258);
+  --stage-todo: oklch(0.62 0.012 260);
   --chart-1: oklch(0.45 0.13 258);
   --chart-2: oklch(0.6 0.11 200);
   --chart-3: oklch(0.65 0.13 150);
@@ -146,7 +162,13 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
+  }
+  /* One visible focus ring for links and native controls (WCAG 2.4.7, 2.4.11). */
+  :focus-visible {
+    outline-width: 2px;
+    outline-style: solid;
+    outline-offset: 2px;
   }
   body {
     @apply bg-background text-foreground;

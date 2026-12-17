@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/page-header";
 import { requireUser } from "@/lib/auth/current-user";
 import { reportsFor } from "@/lib/reports";
 
-export const metadata = { title: "Reports · Procurement Hub" };
+export const metadata = { title: "Reports" };
 
 export default async function ReportsPage() {
   const user = await requireUser();

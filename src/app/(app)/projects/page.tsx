@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Code } from "@/components/code";
-import { ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
 import { PageHeader } from "@/components/page-header";
+import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -11,25 +12,26 @@ import { formatDate } from "@/lib/format";
 import { PROJECT_STATUS, toOptions } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Projects · Procurement Hub" };
+export const metadata = { title: "Projects" };
 
 const OPEN = ["draft", "submitted", "in_progress"];
 
 export default async function ProjectsPage({ searchParams }: PageProps<"/projects">) {
   const user = await requireRole(ROLES);
   const sp = await searchParams;
+  const page = pageParam(sp.page);
   const q = param(sp.q);
   const status = param(sp.status);
 
   const supabase = await createClient();
   let query = supabase
     .from("projects")
-    .select("id, project_code, name, client_name, status, target_end_date, manager:profiles!projects_project_manager_id_fkey(full_name), requirements(status)")
+    .select("id, project_code, name, client_name, status, target_end_date, manager:profiles!projects_project_manager_id_fkey(full_name), requirements(status)", { count: "exact" })
     .order("project_code")
-    .limit(200);
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q) query = query.or(`name.ilike.${ilike(q)},project_code.ilike.${ilike(q)},client_name.ilike.${ilike(q)}`);
   if (status) query = query.eq("status", status);
-  const { data: projects } = await query;
+  const { data: projects, count } = await query;
 
   return (
     <>
@@ -39,8 +41,9 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
         actions={hasAnyRole(user.roles, CAN.createProjects) && <Button asChild><Link href="/projects/new">New project</Link></Button>}
       />
       <ListToolbar q={q} placeholder="Code, name or client" filters={[{ name: "status", value: status, options: toOptions(PROJECT_STATUS), all: "All statuses" }]} />
-      <div className="overflow-hidden rounded-lg border">
-        <Table>
+      <div className="rounded-lg border">
+        <div className="overflow-x-auto">
+<Table>
           <TableHeader>
             <TableRow>
               <TableHead>Code</TableHead>
@@ -67,6 +70,8 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
             ))}
           </TableBody>
         </Table>
+</div>
+        <Pagination page={page} total={count ?? 0} path="/projects" searchParams={compact({ q, status })} />
       </div>
     </>
   );

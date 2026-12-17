@@ -13,7 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Procurement Hub",
+  // Pages give their own name; the product name follows (audit #15).
+  title: { template: "%s · Procurement Hub", default: "Procurement Hub" },
   description: "Internal procurement management system",
 };
 

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Code } from "@/components/code";
+import { EmptyState } from "@/components/empty-state";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { StatusBadge } from "@/components/status-badge";
@@ -10,7 +12,7 @@ import { formatDate, formatMoney, formatQuantity } from "@/lib/format";
 import { DEPARTMENTS, labelOf, REVIEW_STATUS, VENDOR_STATUS } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Compare quotations · Procurement Hub" };
+export const metadata = { title: "Compare quotations" };
 
 /**
  * Active quotations side by side, per requirement item. Each column stays in its own currency
@@ -46,6 +48,24 @@ export default async function ComparePage({ params }: PageProps<"/requirements/[
   const currencies = new Set(quotations.map((q) => q.currency_code));
   const items = r.requirement_items.filter((i) => !i.is_cancelled);
 
+  // "Lowest" is decided within one currency only; amounts in different currencies are never compared.
+  const lowestOf = (values: { id: string; currency: string; amount: number }[]) => {
+    const best = new Map<string, number>();
+    for (const v of values) if (!best.has(v.currency) || v.amount < best.get(v.currency)!) best.set(v.currency, v.amount);
+    const counts = new Map<string, number>();
+    for (const v of values) counts.set(v.currency, (counts.get(v.currency) ?? 0) + 1);
+    // Only meaningful when at least two quotations in that currency compete.
+    return new Set(values.filter((v) => (counts.get(v.currency) ?? 0) > 1 && v.amount === best.get(v.currency)).map((v) => v.id));
+  };
+  const lowestTotal = lowestOf(quotations.flatMap((q) => {
+    const t = totalOf.get(q.id)?.total;
+    return t === null || t === undefined ? [] : [{ id: q.id, currency: q.currency_code, amount: Number(t) }];
+  }));
+  const lowestLine = (itemId: string) =>
+    lowestOf(quotations.flatMap((q) => q.quotation_items
+      .filter((l) => l.requirement_item_id === itemId)
+      .map((l) => ({ id: l.id, currency: q.currency_code, amount: Number(l.unit_price) }))));
+
   // Latest review per department that covers this quotation (its own, or one for all quotations).
   const reviewsFor = (quotationId: string) =>
     DEPARTMENTS.map((d) => {
@@ -56,18 +76,29 @@ export default async function ComparePage({ params }: PageProps<"/requirements/[
   return (
     <>
       <Link href={`/requirements/${r.id}`} className="text-sm text-muted-foreground hover:underline">← <Code>{r.requirement_code}</Code> {r.title}</Link>
-      <PageHeader title="Compare quotations" description="Active revisions only, each in its own currency. Nothing is chosen here." />
+      <PageHeader
+        code={r.requirement_code}
+        title="Compare quotations"
+        meta={`${r.title} · ${quotations.length} active ${quotations.length === 1 ? "quotation" : "quotations"}`}
+        description="Active revisions only, each in its own currency. Nothing is chosen here: the choice is the purchase request you create."
+      />
       {currencies.size > 1 && (
-        <p className="mb-4 text-sm text-tone-warning-fg">These quotations are in different currencies ({[...currencies].join(", ")}). Totals are not converted, so compare them with care.</p>
+        <Alert className="mb-6 max-w-3xl">
+          <AlertDescription>
+            These quotations are in different currencies ({[...currencies].join(", ")}). Totals are not converted, so “Lowest” only compares quotations in the same currency.
+          </AlertDescription>
+        </Alert>
       )}
       {quotations.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No active quotations.</p>
+        <EmptyState action={<Link href={`/requirements/${r.id}`} className="font-medium text-primary hover:underline">Back to the requirement</Link>}>
+          No active quotations to compare yet.
+        </EmptyState>
       ) : (
         <div className="overflow-x-auto rounded-lg border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="min-w-56">Requirement item</TableHead>
+                <TableHead className="sticky left-0 z-10 min-w-56 bg-background">Requirement item</TableHead>
                 {quotations.map((q) => (
                   <TableHead key={q.id} className="min-w-52 align-bottom">
                     <Link href={`/quotations/${q.id}`} className="font-semibold text-primary hover:underline">{q.vendors?.name}</Link>
@@ -82,12 +113,13 @@ export default async function ComparePage({ params }: PageProps<"/requirements/[
             <TableBody>
               {items.map((i) => (
                 <TableRow key={i.id}>
-                  <TableCell className="whitespace-normal align-top">
+                  <TableCell className="sticky left-0 z-10 whitespace-normal bg-background align-top">
                     <span className="tabular text-muted-foreground">{i.line_no}.</span> <span className="font-medium">{i.description}</span>
                     <span className="block text-xs text-muted-foreground">{formatQuantity(i.quantity)} {i.units?.code}</span>
                   </TableCell>
                   {quotations.map((q) => {
                     const matched = q.quotation_items.filter((l) => l.requirement_item_id === i.id);
+                    const lowest = lowestLine(i.id);
                     return (
                       <TableCell key={q.id} className="whitespace-normal align-top">
                         {matched.length === 0 ? (
@@ -95,7 +127,10 @@ export default async function ComparePage({ params }: PageProps<"/requirements/[
                         ) : (
                           matched.map((l) => (
                             <div key={l.id} className="grid gap-0.5">
-                              <span className="tabular font-medium">{formatMoney(l.line_total)}</span>
+                              <span className="tabular font-medium">
+                                {formatMoney(l.line_total)}
+                                {lowest.has(l.id) && <Lowest />}
+                              </span>
                               <span className="tabular text-xs text-muted-foreground">
                                 {formatQuantity(l.quantity)} {l.units?.code} × {formatMoney(l.unit_price)}
                                 {Number(l.discount_amount) > 0 && ` − ${formatMoney(l.discount_amount)}`}
@@ -111,7 +146,7 @@ export default async function ComparePage({ params }: PageProps<"/requirements/[
                 </TableRow>
               ))}
               <TableRow>
-                <TableCell className="align-top font-medium">Extra or alternative lines</TableCell>
+                <TableCell className="sticky left-0 z-10 bg-background align-top font-medium">Extra or alternative lines</TableCell>
                 {quotations.map((q) => {
                   const extras = q.quotation_items.filter((l) => !l.requirement_item_id);
                   return (
@@ -123,13 +158,24 @@ export default async function ComparePage({ params }: PageProps<"/requirements/[
                   );
                 })}
               </TableRow>
-              <Summary label="Lines" quotations={quotations} render={(q) => formatMoney(totalOf.get(q.id)?.subtotal)} />
-              <Summary label="Discount, tax, shipping, other" quotations={quotations} render={(q) => (
-                <span className="text-xs">− {formatMoney(q.discount_amount)} + {formatMoney(q.tax_amount)} + {formatMoney(q.shipping_amount)} + {formatMoney(q.other_costs)}</span>
-              )} />
+              <Summary first label="Lines" quotations={quotations} render={(q) => formatMoney(totalOf.get(q.id)?.subtotal)} />
+              <Summary label="Discount, tax, shipping, other" quotations={quotations} render={(q) => {
+                const parts = [
+                  ["Discount", q.discount_amount, "−"],
+                  ["Tax", q.tax_amount, "+"],
+                  ["Shipping", q.shipping_amount, "+"],
+                  ["Other", q.other_costs, "+"],
+                ].filter(([, v]) => Number(v) > 0) as [string, number, string][];
+                return parts.length === 0 ? <span className="text-muted-foreground">None</span> : (
+                  <span className="grid gap-0.5 text-xs">
+                    {parts.map(([label, v, sign]) => <span key={label}>{label} {sign} {formatMoney(v)}</span>)}
+                  </span>
+                );
+              }} />
               <Summary label="Total" strong quotations={quotations} render={(q) => (
                 <>
                   {formatMoney(totalOf.get(q.id)?.total, q.currency_code)}
+                  {lowestTotal.has(q.id) && <Lowest />}
                   {totalOf.get(q.id)?.total_mismatch && <span className="block text-xs font-normal text-tone-warning-fg">Printed: {formatMoney(q.stated_total_amount)}</span>}
                 </>
               )} />
@@ -157,20 +203,28 @@ export default async function ComparePage({ params }: PageProps<"/requirements/[
   );
 }
 
+/** A marker in words, never colour alone (design system §1.6). */
+function Lowest() {
+  return <span className="ml-2 rounded-sm bg-tone-success-bg px-1.5 py-0.5 align-middle text-[11px] font-medium text-tone-success-fg">Lowest</span>;
+}
+
 function Summary<Q extends { id: string }>({
   label,
   quotations,
   render,
   strong,
+  first,
 }: {
   label: string;
   quotations: Q[];
   render: (q: Q) => React.ReactNode;
   strong?: boolean;
+  first?: boolean;
 }) {
+  const rule = first ? "border-t-2 border-t-foreground/15" : strong ? "border-t-[3px] border-double border-t-foreground/40" : "";
   return (
-    <TableRow className="bg-muted/30">
-      <TableCell className="align-top text-muted-foreground">{label}</TableCell>
+    <TableRow className={rule}>
+      <TableCell className="sticky left-0 z-10 bg-background align-top text-muted-foreground">{label}</TableCell>
       {quotations.map((q) => (
         <TableCell key={q.id} className={`whitespace-normal align-top tabular ${strong ? "text-base font-semibold" : ""}`}>{render(q)}</TableCell>
       ))}

@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { signIn } from "./actions";
 
-export const metadata = { title: "Sign in · Procurement Hub" };
+export const metadata = { title: "Sign in" };
 
 const NOTICES: Record<string, string> = {
   inactive: "Your account has been deactivated. Contact an administrator.",
