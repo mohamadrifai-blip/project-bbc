@@ -14,6 +14,7 @@ import { formatDate, formatDateTime, formatMoney, formatQuantity } from "@/lib/f
 import { describeFilters, FILTER_LABELS, filterOptions, reportById, runReport, type Cell, type Column, type FilterName, type Filters } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/server";
 import { PrintButton } from "../print-button";
+import { FilterForm } from "@/components/pending-navigation";
 
 export async function generateMetadata({ params }: PageProps<"/reports/[id]">) {
   const def = reportById((await params).id);
@@ -60,7 +61,7 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/r
           </span>
         }
       />
-      <form method="get" className="mb-4 flex flex-wrap items-end gap-3 print:hidden" aria-label="Filters">
+      <FilterForm className="mb-4 flex flex-wrap items-end gap-3 print:hidden" aria-label="Filters">
         {def.filters.map((f: FilterName) =>
           f === "from" || f === "to" ? (
             <div key={f} className="grid gap-1.5">
@@ -77,7 +78,7 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/r
         )}
         {!!def.filters.length && <Button type="submit" variant="outline">Apply</Button>}
         {!!query && <Link href={`/reports/${id}`} className={buttonVariants({ variant: "ghost" })}>Clear</Link>}
-      </form>
+      </FilterForm>
       <p className="mb-3 text-sm text-muted-foreground print:hidden">
         <span className="tabular">{report.rows.length}</span> rows{filterText && ` · ${filterText}`}
       </p>

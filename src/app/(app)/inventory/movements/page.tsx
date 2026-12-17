@@ -11,6 +11,7 @@ import { requireUser } from "@/lib/auth/current-user";
 import { formatDateTime, formatQuantity } from "@/lib/format";
 import { labelOf, MOVEMENT_TYPES, REASON_CATEGORIES } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
+import { FilterForm } from "@/components/pending-navigation";
 
 export const metadata = { title: "Stock movements" };
 
@@ -51,7 +52,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/invent
   return (
     <>
       <PageHeader title="Stock movements" description="Every change to stock, newest first. Movements are never edited; a correction is a new movement." />
-      <form method="get" className="mb-4 flex flex-wrap items-center gap-2 text-sm" role="search">
+      <FilterForm className="mb-4 flex flex-wrap items-center gap-2 text-sm" role="search">
         {[
           { name: "product", value: product, options: (products ?? []).map((p) => ({ value: p.id, label: p.name })), all: "All products" },
           { name: "location", value: location, options: (locations ?? []).map((l) => ({ value: l.id, label: l.code })), all: "All locations" },
@@ -63,7 +64,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/invent
         <Input type="date" name="from" defaultValue={from} aria-label="From date" className="w-auto" />
         <Input type="date" name="to" defaultValue={to} aria-label="To date" className="w-auto" />
         <Button type="submit" variant="outline">Apply</Button>
-      </form>
+      </FilterForm>
       <div className="rounded-lg border">
         <div className="overflow-x-auto">
 <Table>

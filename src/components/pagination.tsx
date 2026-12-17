@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { ResultsLink } from "@/components/pending-navigation";
 import { cn } from "@/lib/utils";
 
 export const PAGE_SIZE = 50;
@@ -47,7 +47,7 @@ function PageLink({ href, disabled, label, children }: { href: string; disabled:
   return disabled ? (
     <span aria-disabled className={cn(cls, "opacity-40")} aria-label={label}>{children}</span>
   ) : (
-    <Link href={href} aria-label={label} className={cn(cls, "hover:bg-accent")}>{children}</Link>
+    <ResultsLink href={href} aria-label={label} className={cn(cls, "pressable hover:bg-accent")}>{children}</ResultsLink>
   );
 }
 

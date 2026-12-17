@@ -1,10 +1,10 @@
 import { Search } from "lucide-react";
-import Link from "next/link";
 import { NativeSelect, type Option } from "@/components/form-fields";
 import { SubmitOnChange } from "@/components/submit-on-change";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { FilterForm, ResultsLink } from "@/components/pending-navigation";
 
 export type Chip = { label: string; href: string; count: number; active: boolean };
 
@@ -29,22 +29,22 @@ export function ListToolbar({
       {chips && (
         <nav aria-label="Views" className="flex flex-wrap gap-1.5">
           {chips.map((c) => (
-            <Link
+            <ResultsLink
               key={c.label}
               href={c.href}
               aria-current={c.active ? "page" : undefined}
               className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm",
+                "pressable inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm",
                 c.active ? "border-foreground bg-foreground text-background" : "bg-background hover:bg-accent",
               )}
             >
               {c.label}
               <span className={cn("tabular text-xs", c.active ? "text-background/80" : "text-muted-foreground")}>{c.count}</span>
-            </Link>
+            </ResultsLink>
           ))}
         </nav>
       )}
-    <form method="get" className="flex flex-wrap items-center gap-2" role="search">
+    <FilterForm className="flex flex-wrap items-center gap-2" role="search">
       {Object.entries(keep).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <div className="relative w-full sm:w-64">
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -55,7 +55,7 @@ export function ListToolbar({
       ))}
       {filters.length > 0 && <SubmitOnChange />}
       <Button type="submit" variant="outline">Search</Button>
-    </form>
+    </FilterForm>
     </div>
   );
 }

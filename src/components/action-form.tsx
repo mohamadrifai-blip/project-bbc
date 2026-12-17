@@ -98,6 +98,12 @@ function ResultMessage({ result }: { result: ActionResult }) {
   );
 }
 
+/**
+ * Submit with a pending state that never changes the button's width: the idle and saving faces share
+ * one grid cell, so the button is as wide as the wider of the two and nothing beside it moves
+ * (docs/motion/02_MOTION_SYSTEM.md §4.2). The button disables at once; the saving face appears only
+ * after --delay-pending, so a quick save shows no flicker.
+ */
 export function SubmitButton({
   label,
   icon,
@@ -112,10 +118,19 @@ export function SubmitButton({
   const status = useFormStatus();
   const pending = pendingProp ?? status.pending;
   const Saving = STATE_ICONS.saving;
+  const face = "col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition-opacity duration-(--duration-hover)";
   return (
-    <Button type="submit" disabled={pending} variant={variant}>
-      {pending ? <Saving className="motion-safe:animate-spin" /> : icon}
-      {pending ? "Saving…" : label}
+    <Button type="submit" disabled={pending} aria-busy={pending || undefined} variant={variant}>
+      <span className="grid">
+        <span aria-hidden={pending || undefined} className={cn(face, pending && "opacity-0 delay-(--delay-pending)")}>
+          {icon}
+          {label}
+        </span>
+        <span aria-hidden={!pending || undefined} className={cn(face, pending ? "delay-(--delay-pending)" : "opacity-0")}>
+          <Saving className={cn(pending && "motion-safe:animate-spin")} />
+          Saving…
+        </span>
+      </span>
     </Button>
   );
 }

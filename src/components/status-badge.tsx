@@ -15,7 +15,7 @@ export function StatusBadge({ tone, children, className }: { tone: Tone; childre
   return (
     <span
       className={cn(
-        "inline-flex h-5 items-center gap-1.5 rounded-full px-2 text-xs font-medium whitespace-nowrap",
+        "state-transition inline-flex h-5 items-center gap-1.5 rounded-full px-2 text-xs font-medium whitespace-nowrap",
         TONES[tone],
         className,
       )}

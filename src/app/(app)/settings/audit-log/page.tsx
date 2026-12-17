@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireRole } from "@/lib/auth/current-user";
 import { formatDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
+import { FilterForm } from "@/components/pending-navigation";
 
 export const metadata = { title: "Audit log" };
 
@@ -35,7 +36,7 @@ export default async function AuditLogPage({ searchParams }: PageProps<"/setting
   return (
     <>
       <PageHeader title="Audit log" description="Every change to audited records. Nobody can edit or delete these entries." />
-      <form className="mb-4 flex items-end gap-2" method="get">
+      <FilterForm className="mb-4 flex items-end gap-2">
         <label className="grid gap-1 text-sm">
           Table
           <NativeSelect
@@ -47,7 +48,7 @@ export default async function AuditLogPage({ searchParams }: PageProps<"/setting
           />
         </label>
         <Button type="submit" variant="outline">Filter</Button>
-      </form>
+      </FilterForm>
       <div className="overflow-hidden rounded-lg border">
         <Table>
           <TableHeader>

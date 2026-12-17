@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Bell, LogOut } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
+import { PendingMain } from "@/components/pending-navigation";
 import { MobileNav, SidebarNav } from "@/components/sidebar-nav";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/current-user";
@@ -45,7 +46,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             </form>
           </div>
         </header>
-        <main id="content" tabIndex={-1} className="w-full outline-none max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">{children}</main>
+        <PendingMain id="content" tabIndex={-1} className="w-full outline-none max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">{children}</PendingMain>
       </div>
     </div>
   );

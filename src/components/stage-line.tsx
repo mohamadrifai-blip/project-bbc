@@ -5,7 +5,7 @@ function dotClass(i: number, stage: Stage) {
   const done = stage.state === "complete" || i < stage.index;
   const current = stage.state !== "complete" && i === stage.index;
   return cn(
-    "relative size-[7px] shrink-0 rounded-full border-[1.5px] bg-background",
+    "state-transition relative size-[7px] shrink-0 rounded-full border-[1.5px] bg-background",
     done ? "border-stage-done bg-stage-done" : "border-stage-todo",
     current && stage.state === "active" && "border-stage-done ring-[3px] ring-stage-current-halo",
     current && stage.state === "failed" && "border-tone-danger-fg ring-[3px] ring-tone-danger-bg",
@@ -38,11 +38,11 @@ export function StageLine({ stage, next, variant = "compact" }: { stage: Stage; 
             return (
               <li key={name} className="relative pt-5 text-xs text-muted-foreground">
                 {i < STAGES.length - 1 && (
-                  <span className={cn("absolute top-[7px] right-0 left-3 h-0.5", done ? "bg-stage-done" : "bg-border")} />
+                  <span className={cn("state-transition absolute top-[7px] right-0 left-3 h-0.5", done ? "bg-stage-done" : "bg-border")} />
                 )}
                 <span
                   className={cn(
-                    "absolute top-0.5 left-0 size-3 rounded-full border-2 bg-background",
+                    "state-transition absolute top-0.5 left-0 size-3 rounded-full border-2 bg-background",
                     done ? "border-stage-done bg-stage-done" : "border-stage-todo",
                     current && stage.state === "active" && "border-stage-done ring-4 ring-stage-current-halo",
                     current && stage.state === "failed" && "border-tone-danger-fg ring-4 ring-tone-danger-bg",

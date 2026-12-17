@@ -12,6 +12,7 @@ import { OVERVIEW_ROLES } from "@/lib/auth/permissions";
 import { formatDateTime, formatMoney, todayJakarta } from "@/lib/format";
 import { labelOf, REASON_CATEGORIES } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
+import { FilterForm } from "@/components/pending-navigation";
 
 export const metadata = { title: "Management overview" };
 
@@ -131,7 +132,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
   return (
     <>
       <PageHeader title="Management overview" description="Read-only. Money is per currency, never added across currencies; the IDR figure uses recorded rates (D-44, Q-6). Every figure links to the list behind it." />
-      <form method="get" className="mb-6 flex flex-wrap items-end gap-3" aria-label="Filters">
+      <FilterForm className="mb-6 flex flex-wrap items-end gap-3" aria-label="Filters">
         <div className="grid gap-1.5"><Label htmlFor="from">From</Label><Input id="from" type="date" name="from" defaultValue={from} className="w-40" /></div>
         <div className="grid gap-1.5"><Label htmlFor="to">To</Label><Input id="to" type="date" name="to" defaultValue={to} className="w-40" /></div>
         <div className="grid gap-1.5">
@@ -145,7 +146,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
             options={(vendors ?? []).map((v) => ({ value: v.id, label: v.name }))} />
         </div>
         <Button type="submit" variant="outline">Apply</Button>
-      </form>
+      </FilterForm>
 
       <div className="grid gap-10">
         <Section title="Spend in the period"><div className="grid gap-6">

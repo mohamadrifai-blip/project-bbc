@@ -124,6 +124,21 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Durations (docs/motion/02_MOTION_SYSTEM.md §2). Nothing in the interface runs past 240ms. */
+  --duration-hover: 150ms;
+  --duration-press: 160ms;
+  --duration-enter: 180ms;
+  --duration-status: 200ms;
+  --duration-popover: 150ms;
+  --duration-popover-exit: 100ms;
+  --duration-dialog: 200ms;
+  --duration-dialog-exit: 150ms;
+  --duration-drawer: 240ms;
+  --duration-drawer-exit: 200ms;
+  /* Pending states wait this long, so fast operations show no loading state at all. */
+  --delay-pending: 150ms;
+  --delay-skeleton: 120ms;
 }
 
 .dark {
@@ -192,7 +207,7 @@
 /* Press feedback for anything pressable (docs/DESIGN.md §5). */
 @utility pressable {
   transition-property: transform, background-color, color, border-color, box-shadow;
-  transition-duration: 160ms, 150ms, 150ms, 150ms, 150ms;
+  transition-duration: var(--duration-press), var(--duration-hover), var(--duration-hover), var(--duration-hover), var(--duration-hover);
   transition-timing-function: var(--ease-out), ease, ease, ease, ease;
   &:active:not(:disabled) {
     transform: scale(0.97);
@@ -201,7 +216,7 @@
 
 /* A result message appears with a short fade and rise; reduced motion keeps only the fade. */
 @utility enter-rise {
-  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+  transition: opacity var(--duration-enter) var(--ease-out), transform var(--duration-enter) var(--ease-out);
   @starting-style {
     opacity: 0;
     transform: translateY(4px);
@@ -213,7 +228,7 @@
     transform: none;
   }
   .enter-rise {
-    transition: opacity 180ms ease;
+    transition: opacity var(--duration-enter) ease;
     @starting-style {
       transform: none;
     }
@@ -229,7 +244,7 @@ summary::-webkit-details-marker {
   display: none;
 }
 summary > .lucide-chevron-right {
-  transition: rotate 150ms ease-out;
+  transition: rotate var(--duration-hover) var(--ease-out);
 }
 details[open] > summary > .lucide-chevron-right {
   rotate: 90deg;
@@ -240,3 +255,115 @@ details[open] > summary > .lucide-chevron-right {
   }
 }
 
+
+/*
+ * Overlays (docs/motion/02_MOTION_SYSTEM.md §4.3). Radix sets data-state; it waits for the exit
+ * animation before unmounting. Movement comes from --motion-x/y/scale, so reduced motion can remove
+ * it in one place (below) and keep the fade.
+ */
+/* Not inherited: a sheet's -100% must not leak into what animates inside it. */
+@property --motion-x { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; }
+@property --motion-y { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; }
+@property --motion-scale { syntax: "<number>"; inherits: false; initial-value: 1; }
+
+@keyframes motion-enter {
+  from {
+    opacity: 0;
+    transform: translate(var(--motion-x, 0), var(--motion-y, 0)) scale(var(--motion-scale, 1));
+  }
+}
+@keyframes motion-exit {
+  to {
+    opacity: 0;
+    transform: translate(var(--motion-x, 0), var(--motion-y, 0)) scale(var(--motion-scale, 1));
+  }
+}
+
+/* Backdrop of a dialog or sheet; a sheet passes its own durations in --motion-in/--motion-out. */
+@utility motion-backdrop {
+  &[data-state="open"] {
+    animation: motion-enter var(--motion-in, var(--duration-dialog)) var(--ease-out);
+  }
+  &[data-state="closed"] {
+    animation: motion-exit var(--motion-out, var(--duration-dialog-exit)) var(--ease-out) forwards;
+  }
+}
+
+/* Dialog and alert dialog: fade and grow from 0.98 at the centre. */
+@utility motion-dialog {
+  --motion-scale: 0.98;
+  &[data-state="open"] {
+    animation: motion-enter var(--duration-dialog) var(--ease-out);
+  }
+  &[data-state="closed"] {
+    animation: motion-exit var(--duration-dialog-exit) var(--ease-out) forwards;
+  }
+}
+
+/* Sheet: slides from its edge; the side sets --motion-x or --motion-y to ±100%. */
+@utility motion-sheet {
+  &[data-state="open"] {
+    animation: motion-enter var(--duration-drawer) var(--ease-drawer);
+  }
+  &[data-state="closed"] {
+    animation: motion-exit var(--duration-drawer-exit) var(--ease-drawer) forwards;
+  }
+}
+
+/* Dropdown and tooltip: fade and 2px from the side they open on. Tooltips open as
+   "delayed-open" or "instant-open", so anything not closed counts as open. */
+@utility motion-popover {
+  &[data-side="bottom"] { --motion-y: -2px; }
+  &[data-side="top"] { --motion-y: 2px; }
+  &[data-side="left"] { --motion-x: 2px; }
+  &[data-side="right"] { --motion-x: -2px; }
+  &:not([data-state="closed"]) {
+    animation: motion-enter var(--duration-popover) var(--ease-out);
+  }
+  &[data-state="closed"] {
+    animation: motion-exit var(--duration-popover-exit) var(--ease-out) forwards;
+  }
+}
+
+/* A status badge or stage station changing state after an action: colour only, never movement. */
+@utility state-transition {
+  transition-property: color, background-color, border-color, box-shadow;
+  transition-duration: var(--duration-status);
+  transition-timing-function: ease;
+}
+
+/* Results being replaced by a pending navigation dim, but only if it takes longer than
+   --delay-pending; aria-busy carries the state for assistive tech. */
+@utility pending-dim {
+  transition: opacity var(--duration-hover) ease;
+  &[aria-busy="true"] {
+    opacity: 0.6;
+    transition-delay: var(--delay-pending);
+  }
+}
+
+/* Route skeletons appear only when loading takes longer than --delay-skeleton. */
+@utility fade-in-delayed {
+  animation: motion-enter var(--duration-enter) var(--ease-out) var(--delay-skeleton) backwards;
+}
+
+/*
+ * Reduced motion: remove movement, keep fades and colour (docs/motion/02_MOTION_SYSTEM.md §5).
+ * Unlayered, so it wins over the utilities layer, including tw-animate-css classes on overlays
+ * added later from shadcn.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    --motion-x: 0px !important;
+    --motion-y: 0px !important;
+    --motion-scale: 1 !important;
+    --tw-enter-scale: 1 !important;
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-exit-scale: 1 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+  }
+}

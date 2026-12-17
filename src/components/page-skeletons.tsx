@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 /*
  * Loading shapes for route `loading.tsx` files: the page's own layout at real heights, so nothing
- * jumps when content streams in. Each announces itself once to assistive tech.
+ * jumps when content streams in. They fade in only after --delay-skeleton, so fast loads show none. Each announces itself once to assistive tech.
  */
 
 function Heading({ label, code = false }: { label: string; code?: boolean }) {
@@ -19,7 +19,7 @@ function Heading({ label, code = false }: { label: string; code?: boolean }) {
 /** A list page: title, toolbar, and a framed table of five rows. */
 export function ListSkeleton({ label, chips = false }: { label: string; chips?: boolean }) {
   return (
-    <div className="grid gap-6">
+    <div className="fade-in-delayed grid gap-6">
       <Heading label={label} />
       <div className="flex flex-wrap gap-2">
         {chips
@@ -43,7 +43,7 @@ export function ListSkeleton({ label, chips = false }: { label: string; chips?: 
 /** A record page: code and name, optional stage line, main sections and the side column. */
 export function DetailSkeleton({ label, stage = false }: { label: string; stage?: boolean }) {
   return (
-    <div className="grid gap-8">
+    <div className="fade-in-delayed grid gap-8">
       <Heading label={label} code />
       {stage && <Skeleton className="hidden h-8 w-full lg:block" />}
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -63,7 +63,7 @@ export function DetailSkeleton({ label, stage = false }: { label: string; stage?
 /** A form page: title and a column of labelled fields. */
 export function FormSkeleton({ label }: { label: string }) {
   return (
-    <div className="grid max-w-3xl gap-6">
+    <div className="fade-in-delayed grid max-w-3xl gap-6">
       <Heading label={label} />
       {Array.from({ length: 4 }, (_, i) => (
         <div key={i} className="grid gap-1.5">
