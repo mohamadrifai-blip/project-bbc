@@ -1,14 +1,14 @@
-import { FileText } from "lucide-react";
+import { ChevronRight, ExternalLink, FileText, Link2 } from "lucide-react";
 import { ACTION_ICONS } from "@/components/icons";
 import { DocumentLink } from "@/components/document-link";
 import { ActionForm } from "@/components/action-form";
-import { NativeSelect } from "@/components/form-fields";
+import { Field, NativeSelect, SelectField } from "@/components/form-fields";
 import { StatusBadge } from "@/components/status-badge";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Section } from "@/components/section";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { uploadDocument, withdrawDocument, type ParentType } from "@/app/(app)/documents/actions";
+import { addLink, uploadDocument, withdrawDocument, type ParentType } from "@/app/(app)/documents/actions";
 import { requireUser } from "@/lib/auth/current-user";
 import { hasAnyRole, UPLOAD_CLASS_ROLES } from "@/lib/auth/permissions";
 import { formatDateTime } from "@/lib/format";
@@ -29,6 +29,7 @@ const COLUMN: Record<ParentType, `${ParentType}_id`> = {
   asset: "asset_id",
   license: "license_id",
   product: "product_id",
+  nda: "nda_id",
 };
 
 function size(bytes: number) {
@@ -54,15 +55,17 @@ export async function DocumentsPanel({
   const [{ data: docs }, { data: types }] = await Promise.all([
     supabase
       .from("documents")
-      .select("id, file_name, mime_type, file_size, access_class, created_at, created_by, document_types(name), uploader:profiles!documents_created_by_fkey(full_name)")
+      .select("id, file_name, mime_type, file_size, url, access_class, created_at, created_by, document_types(name), uploader:profiles!documents_created_by_fkey(full_name)")
       .eq(COLUMN[parentType], parentId)
       .eq("status", "active")
       .neq("document_type", "photo") // shown by PhotosPanel
       .order("created_at", { ascending: false }),
     supabase.from("document_types").select("code, name, default_access_class").order("name"),
   ]);
-  const uploadable = (types ?? []).filter((t) => t.code !== "photo" && hasAnyRole(user.roles, UPLOAD_CLASS_ROLES[t.default_access_class] ?? []));
+  const uploadable = (types ?? []).filter((t) => t.code !== "photo" && t.code !== "link" && hasAnyRole(user.roles, UPLOAD_CLASS_ROLES[t.default_access_class] ?? []));
+  const linkClasses = Object.keys(UPLOAD_CLASS_ROLES).filter((c) => hasAnyRole(user.roles, UPLOAD_CLASS_ROLES[c]));
   const isProcurement = user.roles.includes("procurement");
+  const isLegal = user.roles.includes("legal");
 
   const body = (
       <>
@@ -71,16 +74,25 @@ export async function DocumentsPanel({
         ) : (
           <ul className="divide-y text-sm">
             {docs.map((d) => {
-              const canWithdraw = isProcurement || (d.created_by === user.id && ["general", "technical", "logistics"].includes(d.access_class));
+              const canWithdraw = (d.access_class === "legal" ? isLegal : isProcurement) || (d.created_by === user.id && ["general", "technical", "logistics"].includes(d.access_class));
               return (
                 <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
-                    <DocumentLink id={d.id} fileName={d.file_name} mimeType={d.mime_type} className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline">
-                      <FileText className="size-4 shrink-0" />
-                      <span className="break-all">{d.file_name}</span>
-                    </DocumentLink>
+                    {d.url ? (
+                      <a href={d.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline">
+                        <Link2 aria-hidden className="size-4 shrink-0" />
+                        <span className="break-all">{d.file_name}</span>
+                        <ExternalLink aria-hidden className="size-3.5 shrink-0" />
+                        <span className="sr-only">(opens in a new tab)</span>
+                      </a>
+                    ) : (
+                      <DocumentLink id={d.id} fileName={d.file_name} mimeType={d.mime_type ?? ""} className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline">
+                        <FileText className="size-4 shrink-0" />
+                        <span className="break-all">{d.file_name}</span>
+                      </DocumentLink>
+                    )}
                     <p className="text-xs text-muted-foreground">
-                      {d.document_types?.name} · {size(d.file_size)} · {d.uploader?.full_name ?? "—"} · {formatDateTime(d.created_at)}
+                      {d.document_types?.name} · {d.url ? new URL(d.url).hostname : size(d.file_size ?? 0)} · {d.uploader?.full_name ?? "—"} · {formatDateTime(d.created_at)}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -110,6 +122,20 @@ export async function DocumentsPanel({
               <Input type="file" name="file" required aria-label="File" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.docx,.doc,.csv,.zip" />
             </div>
           </ActionForm>
+        )}
+        {canAttach && linkClasses.length > 0 && (
+          <details className="mt-3 rounded-md border px-4 py-3">
+            <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium"><ChevronRight className="size-4 shrink-0 text-muted-foreground" />Add a link</summary>
+            <ActionForm action={addLink.bind(null, parentType, parentId, pagePath)} submitLabel="Add link" submitVariant="outline" resetOnSuccess className="mt-3 grid gap-3 text-sm">
+              <Field label="Link" name="url" inputMode="url" placeholder="https://docs.google.com/…" required />
+              <Field label="Title (optional)" name="title" placeholder="Price comparison sheet" maxLength={200} />
+              {linkClasses.length > 1 ? (
+                <SelectField label="Visible to" name="access_class" options={linkClasses.map((c) => ({ value: c, label: c === "general" ? "Everyone who can see this record" : `${c[0].toUpperCase()}${c.slice(1)} access only` }))} />
+              ) : (
+                <input type="hidden" name="access_class" value={linkClasses[0]} />
+              )}
+            </ActionForm>
+          </details>
         )}
       </>
   );

@@ -4,6 +4,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { HistoryBackButton } from "@/components/history-back-button";
 import { PendingMain } from "@/components/pending-navigation";
 import { MobileNav, SidebarNav } from "@/components/sidebar-nav";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/current-user";
 import { navFor } from "@/lib/auth/permissions";
@@ -51,6 +52,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               <span className="sr-only">Profile settings: </span>
               <span className="max-sm:sr-only" data-testid="current-user">{user.fullName}</span>
             </Link>
+            <ThemeToggle />
             <form action="/auth/signout" method="post">
               <Button type="submit" variant="outline" size="sm"><LogOut />Sign out</Button>
             </form>

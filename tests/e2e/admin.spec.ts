@@ -1,3 +1,4 @@
+import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { signIn } from "./helpers";
 
@@ -15,7 +16,28 @@ test("the admin adds a company and the change is audited", async ({ page }) => {
   await expect(page.getByRole("link", { name: code })).toBeVisible();
 
   await page.goto("/settings/audit-log?table=companies");
-  await expect(page.getByRole("cell", { name: "Ari Admin" }).first()).toBeVisible();
+  // The seeded admin can rename themselves on /profile, so read the name rather than assume it.
+  const me = await page.getByTestId("current-user").innerText();
+  await expect(page.getByRole("cell", { name: me }).first()).toBeVisible();
+});
+
+test("the admin invites a user from the dialog", async ({ page }) => {
+  await signIn(page, "admin");
+  await page.goto("/settings/users");
+  await page.getByRole("button", { name: "Invite user" }).click();
+  const dialog = page.getByRole("dialog", { name: "Invite a user" });
+  const email = `invite-e2e-${Date.now()}@example.test`;
+  await dialog.getByLabel("Email").fill(email);
+  await dialog.getByLabel("Full name").fill("Invited E2E");
+  await dialog.getByRole("group").getByText("Warehouse", { exact: true }).click();
+  await dialog.getByRole("button", { name: "Send invitation" }).click();
+  await expect(dialog.getByRole("status")).toContainText(`Invitation sent to ${email}`);
+
+  process.loadEnvFile(".env.local");
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const { data } = await admin.from("profiles").select("id, user_roles(role_code)").eq("email", email).single();
+  expect(data?.user_roles).toEqual([{ role_code: "warehouse" }]);
+  await admin.auth.admin.deleteUser(data!.id);
 });
 
 test("a deactivated user cannot sign in until reactivated", async ({ page, browser }) => {
@@ -36,7 +58,10 @@ test("a deactivated user cannot sign in until reactivated", async ({ page, brows
   await expect(other.getByRole("alert").filter({ hasText: /./ })).toContainText("disabled");
 
   await active.check();
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByRole("status")).toContainText("Saved");
+  // "Saved" from the first save is still on screen, so wait for this save's own response.
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/settings/users/")),
+    page.getByRole("button", { name: "Save changes" }).click(),
+  ]);
   await signIn(other, "shipping");
 });

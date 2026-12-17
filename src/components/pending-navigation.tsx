@@ -17,7 +17,7 @@ const PendingContext = createContext<(pending: boolean) => void>(() => {});
 /** Table-first index pages use the full window width; forms and record pages keep <main>'s max width. */
 const LIST_PATHS = new Set([
   "/action-items", "/activities", "/assets", "/inventory", "/inventory/movements", "/invoices", "/licenses",
-  "/locations", "/payments", "/products", "/projects", "/purchase-orders", "/purchase-requests", "/receiving",
+  "/locations", "/notifications", "/payments", "/products", "/projects", "/purchase-orders", "/purchase-requests", "/receiving",
   "/requirements", "/settings/audit-log", "/settings/companies", "/settings/users", "/shipments", "/vendors",
 ]);
 

@@ -242,6 +242,25 @@ export const LICENSE_STATUS: StatusMap = {
   cancelled: { label: "Cancelled", tone: "neutral" },
 };
 
+export const NDA_DIRECTIONS = [
+  { value: "incoming", label: "Incoming (their paper)" },
+  { value: "outgoing", label: "Outgoing (our paper)" },
+];
+
+export const NDA_TYPES = [
+  { value: "mutual", label: "Mutual" },
+  { value: "one_way", label: "One-way" },
+];
+
+export const NDA_STATUS: StatusMap = {
+  draft: { label: "Draft", tone: "neutral" },
+  in_review: { label: "In legal review", tone: "info" },
+  awaiting_signature: { label: "Awaiting signature", tone: "warning" },
+  signed: { label: "Signed", tone: "success" },
+  terminated: { label: "Terminated", tone: "neutral" },
+  cancelled: { label: "Cancelled", tone: "neutral" },
+};
+
 /** license_overview.expiry_state (BR-54, D-25). */
 export const EXPIRY_STATE: StatusMap = {
   active: { label: "Current", tone: "success" },
@@ -251,4 +270,11 @@ export const EXPIRY_STATE: StatusMap = {
   expired: { label: "Expired", tone: "danger" },
   perpetual: { label: "Perpetual", tone: "neutral" },
   cancelled: { label: "Cancelled", tone: "neutral" },
+};
+
+/** ndaExpiry() states: the license windows, plus a signed NDA without an end date. */
+export const NDA_EXPIRY_STATE: StatusMap = {
+  ...EXPIRY_STATE,
+  active: { label: "In force", tone: "success" },
+  no_expiry: { label: "No end date", tone: "success" },
 };

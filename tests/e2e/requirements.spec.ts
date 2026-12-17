@@ -111,3 +111,27 @@ test("a file attached to a vendor can be downloaded and is hidden from roles out
   await page.goto(vendorUrl);
   await expect(page.getByRole("button", { name: `quote-${suffix}.pdf` })).toHaveCount(0);
 });
+
+test("an external link can be added to a vendor and removed again", async ({ page }) => {
+  await signIn(page, "procurement");
+  await page.goto(`/vendors?q=V${suffix}`);
+  await page.getByRole("link", { name: `V${suffix}` }).click();
+
+  await page.getByText("Add a link").click();
+  await page.getByLabel("Link", { exact: true }).fill("javascript:alert(1)");
+  await page.getByRole("button", { name: "Add link" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "web address" })).toBeVisible();
+
+  await page.getByLabel("Link", { exact: true }).fill("docs.google.com/spreadsheets/d/abc");
+  await page.getByLabel("Title (optional)").fill(`Price sheet ${suffix}`);
+  await page.getByRole("button", { name: "Add link" }).click();
+  const link = page.getByRole("link", { name: `Price sheet ${suffix}` });
+  await expect(link).toHaveAttribute("href", "https://docs.google.com/spreadsheets/d/abc");
+  await expect(link).toHaveAttribute("target", "_blank");
+
+  const row = page.getByRole("listitem").filter({ has: link });
+  await row.getByRole("button", { name: "Withdraw…" }).click();
+  await page.getByLabel("Reason for withdrawing").fill("e2e cleanup");
+  await page.getByRole("button", { name: "Withdraw document" }).click();
+  await expect(link).toHaveCount(0);
+});

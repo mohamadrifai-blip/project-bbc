@@ -11,7 +11,7 @@ describe("navigation by role", () => {
   const master = ["Vendors", "Products", "Locations"];
   const common = ["Needs you", "Notifications", "Requirements", ...work, ...withLicenses, "Reports", ...master];
   const commercial = ["Needs you", "Management overview", "Notifications", "Requirements", "Purchase requests", "Purchase orders", ...work, ...logistics,
-    ...withLicenses, "Invoices", "Payments", "Reports", ...master];
+    ...withLicenses, "NDAs", "Invoices", "Payments", "Reports", ...master];
   const tracking = ["Needs you", "Notifications", "Requirements", "Purchase orders", ...work, ...logistics, ...inventory, "Reports", ...master];
   it("shows a user with no role only Home and Notifications", () => {
     expect(labels([])).toEqual(["Needs you", "Notifications"]);
@@ -26,6 +26,9 @@ describe("navigation by role", () => {
     expect(labels(["project"])).toEqual(tracking.toSpliced(tracking.indexOf("Assets") + 1, 0, "Licenses"));
     expect(labels(["warehouse"])).toEqual(tracking);
     expect(labels(["rnd"])).toEqual(common);
+  });
+  it("shows Legal the NDA register on top of the common pages", () => {
+    expect(labels(["legal"])).toEqual(["Needs you", "Notifications", "Requirements", ...work, ...inventory, "NDAs", "Reports", ...master]);
   });
   it("combines roles", () => {
     expect(labels(["warehouse", "approver"])).toContain("Audit log");

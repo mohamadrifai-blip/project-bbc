@@ -51,7 +51,8 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
     .from("documents")
     .select("id, file_name, mime_type, payment_id")
     .in("payment_id", (payments ?? []).map((p) => p.id))
-    .eq("status", "active");
+    .eq("status", "active")
+    .is("url", null); // a link is not proof of payment
   const proofsOf = (paymentId: string) => (proofs ?? []).filter((d) => d.payment_id === paymentId);
   const isProcurement = user.roles.includes("procurement");
   const open = inv.status === "recorded";
@@ -128,7 +129,7 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
                   {p.status === "voided" && <p className="text-xs">Voided by {p.voider?.full_name} {formatDateTime(p.voided_at)}: {p.void_reason}</p>}
                   <div className="flex flex-wrap items-center gap-3 text-xs">
                     {proofsOf(p.id).map((d) => (
-                      <DocumentLink key={d.id} id={d.id} fileName={d.file_name} mimeType={d.mime_type} className="text-primary hover:underline" />
+                      <DocumentLink key={d.id} id={d.id} fileName={d.file_name} mimeType={d.mime_type ?? ""} className="text-primary hover:underline" />
                     ))}
                     {p.status === "posted" && proofsOf(p.id).length === 0 && <StatusBadge tone="warning">No proof attached</StatusBadge>}
                   </div>

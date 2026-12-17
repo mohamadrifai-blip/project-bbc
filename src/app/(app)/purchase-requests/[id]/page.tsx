@@ -134,7 +134,8 @@ export default async function PurchaseRequestPage({
         .select("id, file_name, mime_type")
         .eq("purchase_order_id", po.id)
         .eq("status", "active")
-      : Promise.resolve({ data: [] as { id: string; file_name: string; mime_type: string }[] }),
+        .is("url", null)
+      : Promise.resolve({ data: [] as { id: string; file_name: string; mime_type: string | null }[] }),
     loadPoFacts(supabase, po ? [{ id: po.id, status: po.status }] : []),
   ]);
 
@@ -500,7 +501,7 @@ export default async function PurchaseRequestPage({
                   <Status map={PO_STATUS} value={po.status} />
                 </p>
                 {(poDocs ?? []).map((d) => (
-                  <DocumentLink key={d.id} id={d.id} fileName={d.file_name} mimeType={d.mime_type} className="inline-flex items-center gap-1.5 text-primary hover:underline">
+                  <DocumentLink key={d.id} id={d.id} fileName={d.file_name} mimeType={d.mime_type ?? ""} className="inline-flex items-center gap-1.5 text-primary hover:underline">
                     <FileTextIcon className="size-4 shrink-0" />
                     {d.file_name}
                   </DocumentLink>

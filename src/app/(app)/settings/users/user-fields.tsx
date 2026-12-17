@@ -2,6 +2,7 @@ import { SelectField } from "@/components/form-fields";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 type Option = { id: string; name: string };
 type RoleOption = { code: string; name: string; description: string | null };
@@ -11,7 +12,10 @@ export function UserFields({
   departments,
   roles,
   value,
+  roleCards = false,
 }: {
+  /** Roles as selectable cards in a grid, for forms with the width for it. */
+  roleCards?: boolean;
   departments: Option[];
   roles: RoleOption[];
   value?: { full_name: string; department_id: string | null; roles: string[] };
@@ -31,8 +35,9 @@ export function UserFields({
       />
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-sm font-medium">Roles</legend>
+        <div className={roleCards ? "grid gap-2 sm:grid-cols-2 md:grid-cols-3" : "grid gap-2"}>
         {roles.map((r) => (
-          <label key={r.code} className="flex items-start gap-2 text-sm">
+          <label key={r.code} className={cn("flex items-start gap-2 text-sm", roleCards && "cursor-pointer rounded-lg border p-3 transition-colors hover:bg-muted/50 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5")}>
             <Checkbox name="roles" value={r.code} defaultChecked={value?.roles.includes(r.code)} className="mt-0.5" />
             <span>
               <span className="font-medium">{r.name}</span>
@@ -40,6 +45,7 @@ export function UserFields({
             </span>
           </label>
         ))}
+        </div>
       </fieldset>
     </>
   );

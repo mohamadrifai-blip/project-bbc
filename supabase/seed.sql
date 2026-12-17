@@ -16,7 +16,8 @@ begin
       ('project',     'Joko Project'),
       ('shipping',    'Sari Shipping'),
       ('warehouse',   'Wawan Warehouse'),
-      ('approver',    'Maya Management')
+      ('approver',    'Maya Management'),
+      ('legal',       'Lina Legal')
     ) as t(role_code, full_name)
   loop
     v_id := gen_random_uuid();
@@ -42,7 +43,7 @@ begin
 end $$;
 
 insert into public.departments (name) values
-  ('Procurement'), ('R&D'), ('Development'), ('Project'), ('Shipping'), ('Warehouse'), ('Management');
+  ('Procurement'), ('R&D'), ('Development'), ('Project'), ('Shipping'), ('Warehouse'), ('Management'), ('Legal');
 
 update public.profiles p set department_id = d.id
 from public.user_roles ur, public.departments d
@@ -50,7 +51,7 @@ where ur.user_id = p.id
   and d.name = case ur.role_code
     when 'admin' then 'Management' when 'procurement' then 'Procurement' when 'rnd' then 'R&D'
     when 'developer' then 'Development' when 'project' then 'Project' when 'shipping' then 'Shipping'
-    when 'warehouse' then 'Warehouse' when 'approver' then 'Management' end;
+    when 'warehouse' then 'Warehouse' when 'approver' then 'Management' when 'legal' then 'Legal' end;
 
 insert into public.units (code, name) values
   ('pcs', 'Pieces'), ('set', 'Set'), ('unit', 'Unit'), ('m', 'Metre'), ('kg', 'Kilogram'),

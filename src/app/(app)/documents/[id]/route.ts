@@ -10,7 +10,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/docum
   const { id } = await params;
   const supabase = await createClient();
   const { data: doc } = await supabase.from("documents").select("storage_path, file_name, mime_type").eq("id", id).maybeSingle();
-  if (!doc) return new NextResponse("Not found", { status: 404 });
+  if (!doc?.storage_path || !doc.mime_type) return new NextResponse("Not found", { status: 404 });
 
   const inline = request.nextUrl.searchParams.has("view") && isPreviewable(doc.mime_type);
   const { data, error } = await supabase.storage

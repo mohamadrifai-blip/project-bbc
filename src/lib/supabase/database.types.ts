@@ -445,14 +445,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "access_class": string,"activity_id": string | null,"asset_id": string | null,"created_at": string,"created_by": string | null,"document_date": string | null,"document_number": string | null,"document_type": string,"file_name": string,"file_size": number,"goods_receipt_id": string | null,"id": string,"invoice_id": string | null,"license_id": string | null,"mime_type": string,"payment_id": string | null,"product_id": string | null,"project_id": string | null,"purchase_order_id": string | null,"purchase_request_id": string | null,"quotation_id": string | null,"requirement_id": string | null,"shipment_id": string | null,"status": string,"storage_path": string,"supersedes_document_id": string | null,"vendor_id": string | null,"version": number,"withdraw_reason": string | null,"withdrawn_at": string | null,"withdrawn_by": string | null
+                    "access_class": string,"activity_id": string | null,"asset_id": string | null,"created_at": string,"created_by": string | null,"document_date": string | null,"document_number": string | null,"document_type": string,"file_name": string,"file_size": number | null,"goods_receipt_id": string | null,"id": string,"invoice_id": string | null,"license_id": string | null,"mime_type": string | null,"nda_id": string | null,"payment_id": string | null,"product_id": string | null,"project_id": string | null,"purchase_order_id": string | null,"purchase_request_id": string | null,"quotation_id": string | null,"requirement_id": string | null,"shipment_id": string | null,"status": string,"storage_path": string | null,"supersedes_document_id": string | null,"url": string | null,"vendor_id": string | null,"version": number,"withdraw_reason": string | null,"withdrawn_at": string | null,"withdrawn_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_class": string,"activity_id"?: string | null,"asset_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type": string,"file_name": string,"file_size": number,"goods_receipt_id"?: string | null,"id"?: string,"invoice_id"?: string | null,"license_id"?: string | null,"mime_type": string,"payment_id"?: string | null,"product_id"?: string | null,"project_id"?: string | null,"purchase_order_id"?: string | null,"purchase_request_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"shipment_id"?: string | null,"status"?: string,"storage_path": string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
+                    "access_class": string,"activity_id"?: string | null,"asset_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type": string,"file_name": string,"file_size"?: number | null,"goods_receipt_id"?: string | null,"id"?: string,"invoice_id"?: string | null,"license_id"?: string | null,"mime_type"?: string | null,"nda_id"?: string | null,"payment_id"?: string | null,"product_id"?: string | null,"project_id"?: string | null,"purchase_order_id"?: string | null,"purchase_request_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"shipment_id"?: string | null,"status"?: string,"storage_path"?: string | null,"supersedes_document_id"?: string | null,"url"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
                   }
                   Update: {
-                    "access_class"?: string,"activity_id"?: string | null,"asset_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type"?: string,"file_name"?: string,"file_size"?: number,"goods_receipt_id"?: string | null,"id"?: string,"invoice_id"?: string | null,"license_id"?: string | null,"mime_type"?: string,"payment_id"?: string | null,"product_id"?: string | null,"project_id"?: string | null,"purchase_order_id"?: string | null,"purchase_request_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"shipment_id"?: string | null,"status"?: string,"storage_path"?: string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
+                    "access_class"?: string,"activity_id"?: string | null,"asset_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type"?: string,"file_name"?: string,"file_size"?: number | null,"goods_receipt_id"?: string | null,"id"?: string,"invoice_id"?: string | null,"license_id"?: string | null,"mime_type"?: string | null,"nda_id"?: string | null,"payment_id"?: string | null,"product_id"?: string | null,"project_id"?: string | null,"purchase_order_id"?: string | null,"purchase_request_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"shipment_id"?: string | null,"status"?: string,"storage_path"?: string | null,"supersedes_document_id"?: string | null,"url"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -520,6 +520,12 @@ isOneToOne: false
       columns: ["license_id"]
 isOneToOne: false
       referencedRelation: "licenses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_nda_id_fkey"
+      columns: ["nda_id"]
+isOneToOne: false
+      referencedRelation: "ndas"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "documents_payment_id_fkey"
@@ -981,6 +987,56 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "licenses_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ndas": {
+                  Row: {
+                    "company_id": string,"confidentiality_months": number | null,"counterparty_contact": string | null,"counterparty_name": string,"counterparty_signatory": string | null,"created_at": string,"created_by": string | null,"direction": string,"effective_date": string | null,"expiry_date": string | null,"governing_law": string | null,"id": string,"nda_number": string,"nda_type": string,"notes": string | null,"our_signatory": string | null,"owner_id": string | null,"project_id": string | null,"purpose": string,"requested_by": string | null,"signed_date": string | null,"status": string,"termination_date": string | null,"updated_at": string | null,"updated_by": string | null,"vendor_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"confidentiality_months"?: number | null,"counterparty_contact"?: string | null,"counterparty_name": string,"counterparty_signatory"?: string | null,"created_at"?: string,"created_by"?: string | null,"direction": string,"effective_date"?: string | null,"expiry_date"?: string | null,"governing_law"?: string | null,"id"?: string,"nda_number"?: string,"nda_type": string,"notes"?: string | null,"our_signatory"?: string | null,"owner_id"?: string | null,"project_id"?: string | null,"purpose": string,"requested_by"?: string | null,"signed_date"?: string | null,"status"?: string,"termination_date"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string | null
+                  }
+                  Update: {
+                    "company_id"?: string,"confidentiality_months"?: number | null,"counterparty_contact"?: string | null,"counterparty_name"?: string,"counterparty_signatory"?: string | null,"created_at"?: string,"created_by"?: string | null,"direction"?: string,"effective_date"?: string | null,"expiry_date"?: string | null,"governing_law"?: string | null,"id"?: string,"nda_number"?: string,"nda_type"?: string,"notes"?: string | null,"our_signatory"?: string | null,"owner_id"?: string | null,"project_id"?: string | null,"purpose"?: string,"requested_by"?: string | null,"signed_date"?: string | null,"status"?: string,"termination_date"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ndas_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ndas_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ndas_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ndas_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ndas_requested_by_fkey"
+      columns: ["requested_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ndas_vendor_id_fkey"
       columns: ["vendor_id"]
 isOneToOne: false
       referencedRelation: "vendors"
@@ -2286,6 +2342,9 @@ isOneToOne: false
                            },
 "confirm_document_upload":
 { Args: { "p_document_id": string }; Returns: undefined
+                           },
+"create_document_link":
+{ Args: { "p_access_class": string,"p_parent_id": string,"p_parent_type": string,"p_title": string,"p_url": string }; Returns: string
                            },
 "create_document_upload":
 { Args: { "p_document_type": string,"p_file_name": string,"p_file_size": number,"p_mime_type": string,"p_parent_id": string,"p_parent_type": string }; Returns: {

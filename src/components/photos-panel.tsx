@@ -39,7 +39,7 @@ export async function PhotosPanel({
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {photos.map((p) => (
             <li key={p.id} className="grid content-start justify-items-start gap-1.5">
-              <DocumentLink id={p.id} fileName={p.file_name} mimeType={p.mime_type} className="w-full overflow-hidden rounded-md border bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <DocumentLink id={p.id} fileName={p.file_name} mimeType={p.mime_type ?? ""} className="w-full overflow-hidden rounded-md border bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL behind a permission check */}
                 <img src={`/documents/${p.id}?view=1`} alt={p.file_name} loading="lazy" className="aspect-square w-full object-cover" />
               </DocumentLink>

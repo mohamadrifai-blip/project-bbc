@@ -53,7 +53,7 @@ reset role;
 -- Active and inactive users ----------------------------------------------------
 select pg_temp.login('00000000-0000-0000-0000-0000000000a3');
 set local role authenticated;
-select is((select count(*) from public.roles), 8::bigint, 'an active user reads the roles');
+select is((select count(*) from public.roles), 9::bigint, 'an active user reads the roles');
 select is((select count(*) from public.audit_logs), 0::bigint, 'warehouse cannot read the audit log');
 select is((select count(*) from public.notifications), 1::bigint, 'a user sees only their own notifications');
 select throws_ok(

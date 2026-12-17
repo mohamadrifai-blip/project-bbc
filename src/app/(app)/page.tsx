@@ -13,7 +13,7 @@ import { requireUser } from "@/lib/auth/current-user";
 import { COMMERCIAL_READ_ROLES, hasAnyRole, LICENSE_ROLES, type Role } from "@/lib/auth/permissions";
 import { addDays, formatAge, formatDate, formatDateTime, formatMoney, formatQuantity, todayJakarta } from "@/lib/format";
 import { isMine, stageOfPurchaseRequest } from "@/lib/stage";
-import { DEPARTMENTS, EXPIRY_STATE, labelOf, RECEIPT_STATUS, SHIPMENT_STATUS } from "@/lib/status";
+import { DEPARTMENTS, EXPIRY_STATE, labelOf, NDA_STATUS, RECEIPT_STATUS, SHIPMENT_STATUS } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Needs you" };
@@ -27,6 +27,7 @@ const ROLE_NOTES: Record<Role, { title: string; body: string }> = {
   project: { title: "Projects", body: "Your projects, their requirements and purchase orders are under Projects. Each PO shows what has shipped and been received." },
   shipping: { title: "Shipments", body: "Create shipments, add PO lines, send the draft AWB sheet and record the forwarder's AWB number." },
   warehouse: { title: "Warehouse", body: "Record arrivals, complete inspections, and issue stock to projects." },
+  legal: { title: "NDAs", body: "Keep the NDA register: incoming and outgoing NDAs, their status, signed copies and expiry dates." },
   approver: { title: "Management overview", body: "Sign the paper PO; Procurement records it. Spend, obligations and supply are on the Management overview; all reports are under Reports." },
 };
 
@@ -44,6 +45,8 @@ const GROUP_MODULE: Record<string, string> = {
   "PO lines to receive": "/receiving",
   "low stock": "/inventory",
   "expiring licenses": "/licenses",
+  "NDAs in progress": "/ndas",
+  "expiring NDAs": "/ndas",
 };
 
 export default async function NeedsYouPage() {
@@ -77,6 +80,7 @@ export default async function NeedsYouPage() {
     { data: toReceive },
     { data: lowStock },
     { data: licenses },
+    { data: ndas },
   ] = await Promise.all([
     supabase.from("roles").select("code, name").order("sort_order"),
     isProcurement ? supabase.from("requirements").select(REQUIREMENT_ROW_SELECT).eq("status", "submitted").order("submitted_at") : none,
@@ -150,6 +154,14 @@ export default async function NeedsYouPage() {
           .limit(30)
       : none,
     hasAnyRole(user.roles, LICENSE_ROLES) ? licenseQuery : none,
+    user.roles.includes("legal")
+      ? supabase
+          .from("ndas")
+          .select("id, nda_number, counterparty_name, status, expiry_date, created_at")
+          .or(`status.in.(draft,in_review,awaiting_signature),and(status.eq.signed,expiry_date.lte.${addDays(today, 90)})`)
+          .order("created_at")
+          .limit(60)
+      : none,
   ]);
 
   const [{ data: dueBalances }, { data: licenseStates }] = await Promise.all([
@@ -376,6 +388,45 @@ export default async function NeedsYouPage() {
         </Rows>
       ),
     });
+
+  if (ndas) {
+    const open = ndas.filter((n) => n.status !== "signed");
+    const expiring = ndas.filter((n) => n.status === "signed").sort((a, b) => (a.expiry_date ?? "").localeCompare(b.expiry_date ?? ""));
+    groups.push({
+      name: "NDAs in progress",
+      title: "NDAs in progress",
+      href: "/ndas?status=open",
+      count: open.length,
+      body: (
+        <Rows>
+          {open.map((n) => (
+            <Row
+              key={n.id}
+              main={<Link href={`/ndas/${n.id}`} className="text-primary hover:underline">{n.nda_number} <span className="text-muted-foreground">· {n.counterparty_name}</span></Link>}
+              side={<span className="flex items-center gap-2"><span className="text-muted-foreground">{formatAge(n.created_at)}</span><Status map={NDA_STATUS} value={n.status} /></span>}
+            />
+          ))}
+        </Rows>
+      ),
+    });
+    groups.push({
+      name: "expiring NDAs",
+      title: "Signed NDAs expiring within 90 days",
+      href: "/ndas?state=expiring",
+      count: expiring.length,
+      body: (
+        <Rows>
+          {expiring.map((n) => (
+            <Row
+              key={n.id}
+              main={<Link href={`/ndas/${n.id}`} className="text-primary hover:underline">{n.nda_number} <span className="text-muted-foreground">· {n.counterparty_name}</span></Link>}
+              side={<span className="tabular">{formatDate(n.expiry_date)}</span>}
+            />
+          ))}
+        </Rows>
+      ),
+    });
+  }
 
   const waiting = groups.filter((g) => g.count > 0);
   const quiet = groups.filter((g) => g.count === 0).map((g) => g.name);

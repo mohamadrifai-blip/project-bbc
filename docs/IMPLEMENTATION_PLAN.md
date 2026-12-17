@@ -527,3 +527,13 @@ Built and tested locally: everything in M8 that does not need staging, productio
 ## Out of scope for this plan
 
 Everything in PRD §2.2 (non-goals), plus the deferrals in `REQUIREMENT_REVIEW.md` §8.
+
+## Addition: NDA register for Legal (17 Dec 2026)
+
+Requested after M8: "add feature for internal legal team to manage NDA letter, both from outside company or to inside company". Built on recommendation, to be refined with Legal.
+
+- New role `legal`. Migration `20261217000400_ndas.sql`: table `ndas` (number `NDA-YYYY-NNNN`, direction incoming/outgoing, mutual/one-way, our company, other party with optional vendor link, purpose, project, requester, owner, status draft → in review → awaiting signature → signed → terminated/cancelled, signing/effective/expiry/termination dates, confidentiality survival, governing law, signatories). Audited, never deleted.
+- Access: Legal writes; Procurement, Approver and Admin read; everyone else sees nothing. Files use a new `legal` access class (types NDA draft, Signed NDA), uploaded and withdrawn only by Legal.
+- Daily reminders (`nda-notifications` cron) 90/60/30 days before a signed NDA expires, to Legal and the owner. Home shows NDAs in progress and expiring.
+- Pages `/ndas`, `/ndas/new`, `/ndas/[id]`. Tests: `supabase/tests/130_ndas.test.sql` (20), `tests/unit/ndas.test.ts`, `tests/e2e/ndas.spec.ts`.
+- Open: who else should read NDAs (Project leads?), whether "inside company" also means NDAs signed by employees (supported today as an outgoing NDA with a person), and whether signing needs the signed copy attached first.

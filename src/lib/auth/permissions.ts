@@ -7,6 +7,7 @@ export const ROLES = [
   "shipping",
   "warehouse",
   "approver",
+  "legal",
 ] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -21,6 +22,9 @@ export const LOGISTICS_ROLES: readonly Role[] = PO_TRACKING_ROLES;
 
 /** Roles that see licenses (matrix row 20). Mirrors app.can_read_licenses(). */
 export const LICENSE_ROLES: readonly Role[] = ["admin", "procurement", "rnd", "developer", "project", "approver"];
+
+/** Roles that see the NDA register and its files. Mirrors app.can_read_ndas(). */
+export const NDA_ROLES: readonly Role[] = ["legal", "procurement", "approver", "admin"];
 
 /** Roles with the Management overview (matrix row 26). */
 export const OVERVIEW_ROLES: readonly Role[] = COMMERCIAL_READ_ROLES;
@@ -67,6 +71,10 @@ export const NAV: NavGroup[] = [
       { href: "/assets", label: "Assets", roles: ROLES },
       { href: "/licenses", label: "Licenses", roles: LICENSE_ROLES },
     ],
+  },
+  {
+    label: "Legal",
+    items: [{ href: "/ndas", label: "NDAs", roles: NDA_ROLES }],
   },
   {
     label: "Finance",
@@ -122,6 +130,7 @@ export const CAN = {
   editAssets: ["warehouse", "procurement"],
   manageLicenses: ["procurement"],
   revealCredentials: ["procurement", "admin"],
+  manageNdas: ["legal"],
 } as const satisfies Record<string, readonly Role[]>;
 
 /** Mirrors app.can_upload_access_class() (RLS_PERMISSION_MATRIX §4). */
@@ -131,6 +140,7 @@ export const UPLOAD_CLASS_ROLES: Record<string, readonly Role[]> = {
   commercial: ["procurement"],
   financial: ["procurement"],
   logistics: ["procurement", "shipping", "warehouse"],
+  legal: ["legal"],
 };
 
 export function canReadCommercial(userRoles: readonly Role[]) {

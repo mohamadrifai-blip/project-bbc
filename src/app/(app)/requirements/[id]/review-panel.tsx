@@ -109,7 +109,7 @@ async function TechnicalLines({ lines }: { lines: Line[] }) {
   const supabase = await createClient();
   const quoteIds = [...new Set(lines.map((l) => l.quotation_id).filter((id): id is string => !!id))];
   const { data: docs } = quoteIds.length
-    ? await supabase.from("documents").select("id, file_name, mime_type, quotation_id").in("quotation_id", quoteIds).eq("status", "active")
+    ? await supabase.from("documents").select("id, file_name, mime_type, quotation_id").in("quotation_id", quoteIds).eq("status", "active").is("url", null)
     : { data: [] };
   const groups = Map.groupBy(lines, (l) => l.quotation_id);
 
@@ -145,7 +145,7 @@ async function TechnicalLines({ lines }: { lines: Line[] }) {
               </Table>
             </div>
             {(docs ?? []).filter((d) => d.quotation_id === quoteId).map((d) => (
-              <DocumentLink key={d.id} id={d.id} fileName={d.file_name} mimeType={d.mime_type} className="text-sm text-primary hover:underline" />
+              <DocumentLink key={d.id} id={d.id} fileName={d.file_name} mimeType={d.mime_type ?? ""} className="text-sm text-primary hover:underline" />
             ))}
           </section>
         ))}

@@ -18,6 +18,9 @@ test("PO → arrival → inspection with serials → assets → issue one to the
   await page.getByLabel("Stock unit").selectOption({ label: "pcs · Pieces" });
   await page.getByLabel("Tracking", { exact: true }).selectOption("serial");
   await page.getByRole("button", { name: "Add product" }).click();
+  await expect(page.getByRole("status")).toContainText("added");
+  // The list is paged (50 a page) and earlier runs leave products behind, so find it by search.
+  await page.goto(`/products?q=${encodeURIComponent(product)}`);
   await expect(page.getByRole("link", { name: product })).toBeVisible();
   await page.goto("/locations");
   await page.getByLabel("Code", { exact: true }).fill(location);

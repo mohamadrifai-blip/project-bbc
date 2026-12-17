@@ -49,6 +49,16 @@ One page per role. Your Home page lists what is waiting for you. The menu shows 
 3. **Stock on hand:** issue to a project (with the person in charge), return, transfer, or adjust with a reason. Serial units move one by one from their asset page.
 4. Home lists receipts to inspect, PO lines still to receive, and low stock.
 
+## Legal
+
+- **NDAs** (sidebar, Legal): one record per NDA with an outside company or person.
+  - **Incoming:** the other party's NDA, received by us. **Outgoing:** our NDA, sent to them. Mutual or one-way.
+- **New NDA** when a request arrives: our company, the other party (link the vendor record if there is one), purpose, and the Legal owner.
+- Move the **status** along as you work: Draft → In legal review → Awaiting signature → Signed. A signed NDA needs its signing and effective dates; later it can be Terminated (with the date) or Cancelled.
+- Attach drafts as **NDA draft** and the final copy as **Signed NDA**. A signed NDA without a signed copy shows a warning.
+- Home lists NDAs in progress and signed NDAs expiring within 90 days. Legal and the owner get reminders 90, 60 and 30 days before expiry.
+- Procurement, Approver and Admin can read the register and its files; only Legal changes them.
+
 ## Admin
 
 - **Settings → Users & roles:** invite, assign roles, deactivate (never delete).

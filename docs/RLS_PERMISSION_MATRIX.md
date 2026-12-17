@@ -29,6 +29,7 @@
 | `shipping` | Shipping | Shipments and logistics documents | No |
 | `warehouse` | Warehouse | Receiving, stock movements, locations, assets | No |
 | `approver` | Management / Approver | PR decisions, management overview, all reports (read-only on operations) | **Yes** |
+| `legal` | Legal | NDA register: incoming and outgoing NDAs, their files and expiry. Added 17 Dec 2026 | No |
 
 "Commercial data" means:
 
@@ -103,6 +104,7 @@ Notes:
 - **Credentials (row 22):** reveal rights are an assumption (Q-8). The secret is never readable through a table or view.
 - **Inspection (row 17):** done by Warehouse [Assumption; Q-7].
 - **Report numbers** refer to the report table in `IMPROVED_IA.md` §4.14.
+- **NDAs (added 17 Dec 2026):** Legal creates and updates; Procurement, Approver and Admin read (`app.can_read_ndas()`); every other role sees nothing. Never deleted; a finished NDA is terminated or cancelled. Assumption, to confirm with Legal.
 
 ## 4. Document access by access class
 
@@ -115,6 +117,7 @@ Storage access is decided by the `documents` row, never by the folder path (PRD 
 | `commercial` | Procurement, Approver (D-27), Admin (D-28) | Procurement | Procurement |
 | `financial` | Procurement, Approver, Admin (D-28) | Procurement | Procurement |
 | `logistics` | Procurement, Shipping, Warehouse, Project, Approver | Shipping, Warehouse, Procurement | Uploader, or Procurement |
+| `legal` | Legal, Procurement, Approver, Admin (the NDA register's readers) | Legal | Legal (not Procurement) |
 
 The read rule also requires that the user can read the **parent** record. For example, a `general` document on a commercial activity is readable only by `COMMERCIAL_READ_ROLES`. This is implemented in `app.can_read_document(doc)`, which checks the access class first (cheap) and then the parent.
 

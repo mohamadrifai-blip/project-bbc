@@ -117,10 +117,10 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
   );
 }
 
-function ProductThumb({ photo }: { photo?: { id: string; file_name: string; mime_type: string } }) {
+function ProductThumb({ photo }: { photo?: { id: string; file_name: string; mime_type: string | null } }) {
   if (!photo) return <span aria-hidden className="size-10 shrink-0 rounded-md border bg-muted" />;
   return (
-    <DocumentLink id={photo.id} fileName={photo.file_name} mimeType={photo.mime_type} className="shrink-0 overflow-hidden rounded-md border outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <DocumentLink id={photo.id} fileName={photo.file_name} mimeType={photo.mime_type ?? ""} className="shrink-0 overflow-hidden rounded-md border outline-none focus-visible:ring-2 focus-visible:ring-ring">
       {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL behind a permission check */}
       <img src={`/documents/${photo.id}?view=1`} alt={photo.file_name} loading="lazy" className="size-10 object-cover" />
     </DocumentLink>
