@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { EmptyListRow } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Status } from "@/components/status";
@@ -17,6 +18,7 @@ export const metadata = { title: "Shipments" };
 export default async function ShipmentsPage({ searchParams }: PageProps<"/shipments">) {
   const user = await requireRole(LOGISTICS_ROLES);
   const sp = await searchParams;
+  const filtered = Object.entries(sp).some(([k, v]) => k !== "page" && !!v);
   const page = pageParam(sp.page);
   const q = param(sp.q);
   const status = param(sp.status);
@@ -70,7 +72,7 @@ export default async function ShipmentsPage({ searchParams }: PageProps<"/shipme
             </TableRow>
           </TableHeader>
           <TableBody>
-            {!shipments?.length && <TableRow><TableCell colSpan={8} className="text-muted-foreground">No shipments match.</TableCell></TableRow>}
+            {!shipments?.length && <EmptyListRow colSpan={8} noun="shipments" filtered={filtered} path="/shipments" />}
             {(shipments ?? []).map((s) => {
               const pos = posOf(s);
               const late = s.eta && s.eta < today && (s.status === "planned" || s.status === "in_transit");

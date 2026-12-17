@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
@@ -111,7 +112,7 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
                   </TableHeader>
                   <TableBody>
                     {q.quotation_items.length === 0 && (
-                      <TableRow><TableCell colSpan={8} className="text-muted-foreground">No lines.</TableCell></TableRow>
+                      <EmptyRow colSpan={8}>No lines.</EmptyRow>
                     )}
                     {q.quotation_items.map((l) => {
                       const answers = l.requirement_item_id ? reqItem.get(l.requirement_item_id) : null;

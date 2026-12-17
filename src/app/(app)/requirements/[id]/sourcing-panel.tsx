@@ -1,3 +1,4 @@
+import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { Code } from "@/components/code";
@@ -69,7 +70,7 @@ export async function SourcingPanel({ requirementId, canSource }: { requirementI
             </TableHeader>
             <TableBody>
               {(quotations ?? []).length === 0 && (
-                <TableRow><TableCell colSpan={7} className="text-muted-foreground">No quotations yet. A single quotation is allowed; an RFQ is optional.</TableCell></TableRow>
+                <EmptyRow colSpan={7}>No quotations yet. A single quotation is allowed; an RFQ is optional.</EmptyRow>
               )}
               {[...active, ...older].map((q) => {
                 const t = totalOf.get(q.id);

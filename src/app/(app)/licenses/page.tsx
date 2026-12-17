@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { EmptyListRow } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Status } from "@/components/status";
@@ -27,6 +28,7 @@ const STATE_FILTER = [
 export default async function LicensesPage({ searchParams }: PageProps<"/licenses">) {
   const user = await requireRole(LICENSE_ROLES);
   const sp = await searchParams;
+  const filtered = Object.entries(sp).some(([k, v]) => k !== "page" && !!v);
   const page = pageParam(sp.page);
   const q = param(sp.q);
   const state = param(sp.state);
@@ -78,7 +80,7 @@ export default async function LicensesPage({ searchParams }: PageProps<"/license
             </TableRow>
           </TableHeader>
           <TableBody>
-            {!rows.length && <TableRow><TableCell colSpan={8} className="text-muted-foreground">No licenses match.</TableCell></TableRow>}
+            {!rows.length && <EmptyListRow colSpan={8} noun="licenses" filtered={filtered} path="/licenses" />}
             {rows.map((l) => {
               const o = stateOf.get(l.id);
               return (

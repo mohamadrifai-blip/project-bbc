@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
@@ -173,7 +174,7 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
                   </TableHeader>
                   <TableBody>
                     {items.length === 0 && (
-                      <TableRow><TableCell colSpan={6} className="text-muted-foreground">No items yet. Add at least one before submitting.</TableCell></TableRow>
+                      <EmptyRow colSpan={6}>No items yet. Add at least one before submitting.</EmptyRow>
                     )}
                     {items.map((i) => (
                       <TableRow key={i.id}>

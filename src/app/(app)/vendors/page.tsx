@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Code } from "@/components/code";
-import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { compact, ilike, ListToolbar, param, statusChips } from "@/components/list-toolbar";
+import { EmptyListRow } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Status } from "@/components/status";
@@ -8,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/current-user";
 import { CAN, hasAnyRole, ROLES } from "@/lib/auth/permissions";
-import { labelOf, toOptions, VENDOR_STATUS, VENDOR_TYPES } from "@/lib/status";
+import { labelOf, VENDOR_STATUS, VENDOR_TYPES } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Vendors" };
@@ -16,6 +17,7 @@ export const metadata = { title: "Vendors" };
 export default async function VendorsPage({ searchParams }: PageProps<"/vendors">) {
   const user = await requireRole(ROLES);
   const sp = await searchParams;
+  const filtered = Object.entries(sp).some(([k, v]) => k !== "page" && !!v);
   const page = pageParam(sp.page);
   const q = param(sp.q);
   const status = param(sp.status);
@@ -26,7 +28,9 @@ export default async function VendorsPage({ searchParams }: PageProps<"/vendors"
   if (q) query = query.or(`name.ilike.${ilike(q)},vendor_code.ilike.${ilike(q)},legal_name.ilike.${ilike(q)}`);
   if (status) query = query.eq("status", status);
   if (type) query = query.eq("vendor_type", type);
-  const { data: vendors, count } = await query;
+  let counts = supabase.from("vendors").select("status");
+  if (type) counts = counts.eq("vendor_type", type);
+  const [{ data: vendors, count }, { data: all }] = await Promise.all([query, counts]);
 
   return (
     <>
@@ -38,10 +42,9 @@ export default async function VendorsPage({ searchParams }: PageProps<"/vendors"
       <ListToolbar
         q={q}
         placeholder="Name or code"
-        filters={[
-          { name: "status", value: status, options: toOptions(VENDOR_STATUS), all: "All statuses" },
-          { name: "type", value: type, options: VENDOR_TYPES, all: "All types" },
-        ]}
+        chips={statusChips({ path: "/vendors", statuses: (all ?? []).map((v) => v.status), map: VENDOR_STATUS, active: status, keep: compact({ type }) })}
+        keep={compact({ status })}
+        filters={[{ name: "type", value: type, options: VENDOR_TYPES, all: "All types" }]}
       />
       <div className="rounded-lg border">
         <div className="overflow-x-auto">
@@ -57,9 +60,7 @@ export default async function VendorsPage({ searchParams }: PageProps<"/vendors"
             </TableRow>
           </TableHeader>
           <TableBody>
-            {!vendors?.length && (
-              <TableRow><TableCell colSpan={6} className="text-muted-foreground">No vendors match.</TableCell></TableRow>
-            )}
+            {!vendors?.length && <EmptyListRow colSpan={6} noun="vendors" filtered={filtered} path="/vendors" />}
             {(vendors ?? []).map((v) => (
               <TableRow key={v.id}>
                 <TableCell><Link href={`/vendors/${v.id}`} className="text-primary hover:underline"><Code>{v.vendor_code}</Code></Link></TableCell>

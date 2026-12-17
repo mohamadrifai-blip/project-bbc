@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { compact, ilike, ListToolbar, param, statusChips } from "@/components/list-toolbar";
+import { EmptyListRow } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Status } from "@/components/status";
@@ -8,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireRole } from "@/lib/auth/current-user";
 import { CAN, hasAnyRole, LOGISTICS_ROLES } from "@/lib/auth/permissions";
 import { formatDateTime } from "@/lib/format";
-import { labelOf, RECEIPT_STATUS, RECEIPT_TYPES, toOptions } from "@/lib/status";
+import { labelOf, RECEIPT_STATUS, RECEIPT_TYPES } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Receiving" };
@@ -16,6 +17,7 @@ export const metadata = { title: "Receiving" };
 export default async function ReceivingPage({ searchParams }: PageProps<"/receiving">) {
   const user = await requireRole(LOGISTICS_ROLES);
   const sp = await searchParams;
+  const filtered = Object.entries(sp).some(([k, v]) => k !== "page" && !!v);
   const page = pageParam(sp.page);
   const q = param(sp.q);
   const status = param(sp.status);
@@ -29,7 +31,9 @@ export default async function ReceivingPage({ searchParams }: PageProps<"/receiv
   if (q) query = query.ilike("receipt_number", ilike(q));
   if (status) query = query.eq("status", status);
   if (type) query = query.eq("receipt_type", type);
-  const { data: receipts, count } = await query;
+  let counts = supabase.from("goods_receipts").select("status");
+  if (type) counts = counts.eq("receipt_type", type);
+  const [{ data: receipts, count }, { data: all }] = await Promise.all([query, counts]);
   const poIds = [...new Set((receipts ?? []).map((r) => r.purchase_order_id))];
   const { data: pos } = poIds.length
     ? await supabase.from("po_tracking").select("purchase_order_id, po_number, vendor_name").eq("line_no", 1).in("purchase_order_id", poIds)
@@ -51,10 +55,9 @@ export default async function ReceivingPage({ searchParams }: PageProps<"/receiv
       <ListToolbar
         q={q}
         placeholder="Receipt number"
-        filters={[
-          { name: "status", value: status, options: toOptions(RECEIPT_STATUS), all: "Any status" },
-          { name: "type", value: type, options: RECEIPT_TYPES, all: "Any type" },
-        ]}
+        chips={statusChips({ path: "/receiving", statuses: (all ?? []).map((r) => r.status), map: RECEIPT_STATUS, active: status, keep: compact({ type }) })}
+        keep={compact({ status })}
+        filters={[{ name: "type", value: type, options: RECEIPT_TYPES, all: "Any type" }]}
       />
       <div className="rounded-lg border">
         <div className="overflow-x-auto">
@@ -72,7 +75,7 @@ export default async function ReceivingPage({ searchParams }: PageProps<"/receiv
             </TableRow>
           </TableHeader>
           <TableBody>
-            {!receipts?.length && <TableRow><TableCell colSpan={8} className="text-muted-foreground">No receipts match.</TableCell></TableRow>}
+            {!receipts?.length && <EmptyListRow colSpan={8} noun="receipts" filtered={filtered} path="/receiving" />}
             {(receipts ?? []).map((r) => {
               const po = poOf.get(r.purchase_order_id);
               return (

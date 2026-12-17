@@ -1,3 +1,4 @@
+import { EmptyRow } from "@/components/empty-state";
 import { ActionForm } from "@/components/action-form";
 import { Code } from "@/components/code";
 import { Field } from "@/components/form-fields";
@@ -35,7 +36,7 @@ export default async function LocationsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {!locations?.length && <TableRow><TableCell colSpan={5} className="text-muted-foreground">No locations yet.</TableCell></TableRow>}
+              {!locations?.length && <EmptyRow colSpan={5}>No locations yet.</EmptyRow>}
               {(locations ?? []).map((l) => (
                 <TableRow key={l.id}>
                   <TableCell><Code>{l.code}</Code></TableCell>

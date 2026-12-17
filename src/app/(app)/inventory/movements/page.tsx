@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { NativeSelect } from "@/components/form-fields";
 import { compact, param } from "@/components/list-toolbar";
+import { EmptyListRow } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ export const metadata = { title: "Stock movements" };
 export default async function MovementsPage({ searchParams }: PageProps<"/inventory/movements">) {
   await requireUser();
   const sp = await searchParams;
+  const filtered = Object.entries(sp).some(([k, v]) => k !== "page" && !!v);
   const page = pageParam(sp.page);
   const product = param(sp.product);
   const location = param(sp.location);
@@ -77,7 +79,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/invent
             </TableRow>
           </TableHeader>
           <TableBody>
-            {!rows?.length && <TableRow><TableCell colSpan={7} className="text-muted-foreground">No movements match.</TableCell></TableRow>}
+            {!rows?.length && <EmptyListRow colSpan={7} noun="stock movements" filtered={filtered} path="/inventory/movements" />}
             {(rows ?? []).map((m) => (
               <TableRow key={m.id}>
                 <TableCell className="tabular">{formatDateTime(m.movement_date)}</TableCell>

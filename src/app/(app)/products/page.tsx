@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { Code } from "@/components/code";
 import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { EmptyListRow } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { StatusBadge } from "@/components/status-badge";
@@ -21,6 +22,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
   const user = await requireRole(ROLES);
   const canEdit = hasAnyRole(user.roles, CAN.manageProducts);
   const sp = await searchParams;
+  const filtered = Object.entries(sp).some(([k, v]) => k !== "page" && !!v);
   const page = pageParam(sp.page);
   const q = param(sp.q);
   const category = param(sp.category);
@@ -67,7 +69,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
               </TableRow>
             </TableHeader>
             <TableBody>
-              {!products?.length && <TableRow><TableCell colSpan={5} className="text-muted-foreground">No products match.</TableCell></TableRow>}
+              {!products?.length && <EmptyListRow colSpan={5} noun="products" filtered={filtered} path="/products" />}
               {(products ?? []).map((p) => (
                 <TableRow key={p.id}>
                   <TableCell>

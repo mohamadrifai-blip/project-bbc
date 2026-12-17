@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { EmptyListRow } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Status } from "@/components/status";
@@ -14,6 +15,7 @@ export const metadata = { title: "Assets" };
 export default async function AssetsPage({ searchParams }: PageProps<"/assets">) {
   await requireUser();
   const sp = await searchParams;
+  const filtered = Object.entries(sp).some(([k, v]) => k !== "page" && !!v);
   const page = pageParam(sp.page);
   const q = param(sp.q);
   const status = param(sp.status);
@@ -65,7 +67,7 @@ export default async function AssetsPage({ searchParams }: PageProps<"/assets">)
             </TableRow>
           </TableHeader>
           <TableBody>
-            {!assets?.length && <TableRow><TableCell colSpan={7} className="text-muted-foreground">No assets match.</TableCell></TableRow>}
+            {!assets?.length && <EmptyListRow colSpan={7} noun="assets" filtered={filtered} path="/assets" />}
             {(assets ?? []).map((a) => {
               const po = a.purchase_order_item_id ? poOf.get(a.purchase_order_item_id) : undefined;
               return (

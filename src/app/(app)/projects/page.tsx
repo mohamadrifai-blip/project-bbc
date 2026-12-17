@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Code } from "@/components/code";
-import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { compact, ilike, ListToolbar, param, statusChips } from "@/components/list-toolbar";
+import { EmptyListRow } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Status } from "@/components/status";
@@ -9,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireRole } from "@/lib/auth/current-user";
 import { CAN, hasAnyRole, ROLES } from "@/lib/auth/permissions";
 import { formatDate } from "@/lib/format";
-import { PROJECT_STATUS, toOptions } from "@/lib/status";
+import { PROJECT_STATUS } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Projects" };
@@ -19,6 +20,7 @@ const OPEN = ["draft", "submitted", "in_progress"];
 export default async function ProjectsPage({ searchParams }: PageProps<"/projects">) {
   const user = await requireRole(ROLES);
   const sp = await searchParams;
+  const filtered = Object.entries(sp).some(([k, v]) => k !== "page" && !!v);
   const page = pageParam(sp.page);
   const q = param(sp.q);
   const status = param(sp.status);
@@ -31,7 +33,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q) query = query.or(`name.ilike.${ilike(q)},project_code.ilike.${ilike(q)},client_name.ilike.${ilike(q)}`);
   if (status) query = query.eq("status", status);
-  const { data: projects, count } = await query;
+  const [{ data: projects, count }, { data: all }] = await Promise.all([query, supabase.from("projects").select("status")]);
 
   return (
     <>
@@ -40,7 +42,12 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
         description="Every user can see all projects. Only Procurement creates them."
         actions={hasAnyRole(user.roles, CAN.createProjects) && <Button asChild><Link href="/projects/new">New project</Link></Button>}
       />
-      <ListToolbar q={q} placeholder="Code, name or client" filters={[{ name: "status", value: status, options: toOptions(PROJECT_STATUS), all: "All statuses" }]} />
+      <ListToolbar
+        q={q}
+        placeholder="Code, name or client"
+        chips={statusChips({ path: "/projects", statuses: (all ?? []).map((p) => p.status), map: PROJECT_STATUS, active: status, hideEmpty: true })}
+        keep={compact({ status })}
+      />
       <div className="rounded-lg border">
         <div className="overflow-x-auto">
 <Table>
@@ -56,7 +63,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
             </TableRow>
           </TableHeader>
           <TableBody>
-            {!projects?.length && <TableRow><TableCell colSpan={7} className="text-muted-foreground">No projects match.</TableCell></TableRow>}
+            {!projects?.length && <EmptyListRow colSpan={7} noun="projects" filtered={filtered} path="/projects" />}
             {(projects ?? []).map((p) => (
               <TableRow key={p.id}>
                 <TableCell><Link href={`/projects/${p.id}`} className="text-primary hover:underline"><Code>{p.project_code}</Code></Link></TableCell>

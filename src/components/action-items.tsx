@@ -1,3 +1,4 @@
+import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { Field, SelectField, TextAreaField, type Option } from "@/components/form-fields";
@@ -33,7 +34,7 @@ export function ActionItemsTable({ rows }: { rows: ActionItemRow[] }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.length === 0 && <TableRow><TableCell colSpan={5} className="text-muted-foreground">No action items.</TableCell></TableRow>}
+          {rows.length === 0 && <EmptyRow colSpan={5}>No action items.</EmptyRow>}
           {rows.map((a) => {
             const overdue = a.due_date && a.due_date < today && ["open", "in_progress"].includes(a.status);
             return (

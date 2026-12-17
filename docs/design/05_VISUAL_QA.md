@@ -77,3 +77,18 @@ The pages are full-page captures. The sidebar is fixed to the window height, so 
   - Wide tables scroll inside their own frame, not the page.
   - Header actions wrap under the title.
   - The stage line compresses to "Stage n of 8 · Label" on phones, as specified.
+
+## Correction and follow-up check
+
+The first run was signed in as Procurement. That user can't open Settings, so the Settings → Companies, Settings → Users and audit-log captures showed "Page not found". The status was still 200, so they were counted as passing.
+
+A follow-up run, after the polish in the rollout report §6, checked these pages properly:
+
+- **Settings as admin:** Companies, Users, Audit log and Lists at all five widths. All four render, with 0px overflow. New captures are `settings-<page>-1440.png` and `-390.png`, which replace the earlier Companies and Users ones. The earlier `audit-log-1440.png` and `audit-log-390.png` still show the not-found page; the real page is `settings-audit-log-*`.
+- **Overflow:**
+  - The five lists with new chips, plus an empty filtered list, inventory and the four settings pages, at five widths: 60 checks, 0px overflow, no page errors.
+- **Chips:** a chip moves to its status and keeps the other filters (`/receiving?type=…&status=posted`). The active chip has `aria-current="page"`. Captured in `vendors-chips-1440.png`.
+- **Empty state:** a search with no results shows "Nothing matches these filters." under the table headers (`vendors-empty-1440.png`). "Show all" returns to the full list.
+- **Loading:** with the purchase-orders data request delayed by 2.5s, the list skeleton and its "Loading purchase orders…" status appear at once (`purchase-orders-loading-1440.png`).
+- **Tests:** unit 72/72 and e2e 17/17 after the polish.
+

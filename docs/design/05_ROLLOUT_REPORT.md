@@ -92,9 +92,24 @@ The brief asks for these to be kept apart. These changes affect behaviour, not o
 
 Everything else is visual: layout, spacing, sections, headers, dialogs in place of disclosures, stage lines, money formatting and the stock meter.
 
-## 6. Not done in this phase
+## 6. Follow-up polish (after Phase 5)
 
-- **Status chips** are only on Requirements and Purchase requests. Vendors, projects and the other lists keep their dropdown filters.
-- **Empty states:** lists still show an empty-table row ("No shipments match.") rather than the `EmptyState` component. Requirements, purchase requests and project requirements use the component.
-- **Loading skeletons:** `loading.tsx` exists only for purchase requests, from the pilot.
-- **Invoices list and payments list** got pagination and spacing, but no Where it is / Next column. Invoice state is already a single badge there.
+Done after the Phase 5 report, on `main`:
+
+- **Status chips with live counts** on Vendors, Projects, Purchase orders, Payments and Receiving, as well as Requirements and Purchase requests.
+  - The counts respect the list's other filters, such as vendor type or receipt type, and RLS.
+  - On Purchase orders they come from the same source as the view the user sees: the PO table for commercial roles, one tracking row per PO for the others.
+  - Lists whose default is a subset keep their dropdown: Shipments ("Open"), Assets ("Not retired"), Action items ("Open and in progress") and Licenses ("Not cancelled"), as in §4.2.
+- **Empty states everywhere:**
+  - On 13 lists, `EmptyListRow` reads "No vendors yet." when the list is unfiltered. Filtered, it reads "Nothing matches these filters." with a "Show all" link.
+  - On 9 tables inside pages (items, quotations, PO invoices and others), `EmptyRow` keeps the existing sentence in the shared empty-state style.
+  - The table headers stay in both cases, so the page doesn't change shape.
+- **Loading skeletons:**
+  - 36 route `loading.tsx` files use three shared shapes from `src/components/page-skeletons.tsx`: `ListSkeleton`, `DetailSkeleton` and `FormSkeleton`.
+  - Lists, records and "New …" forms each get their own. Otherwise a list skeleton would flash before a form, because `loading.tsx` wraps every route below it.
+  - Overview, Reports and Settings keep the app-wide "Loading…" line.
+
+Still not done:
+
+- **Invoices list and payments list** have no Where it is / Next column. Invoice state is already a single badge there.
+- **Duplicate `id="notes"`** in `form-fields.tsx`: see the visual QA report, V3.

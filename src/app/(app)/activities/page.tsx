@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { EmptyListRow } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { StatusBadge } from "@/components/status-badge";
@@ -16,6 +17,7 @@ export const metadata = { title: "Activities" };
 export default async function ActivitiesPage({ searchParams }: PageProps<"/activities">) {
   await requireRole(ROLES);
   const sp = await searchParams;
+  const filtered = Object.entries(sp).some(([k, v]) => k !== "page" && !!v);
   const page = pageParam(sp.page);
   const q = param(sp.q);
   const type = param(sp.type);
@@ -50,7 +52,7 @@ export default async function ActivitiesPage({ searchParams }: PageProps<"/activ
             </TableRow>
           </TableHeader>
           <TableBody>
-            {!rows?.length && <TableRow><TableCell colSpan={5} className="text-muted-foreground">No activities match.</TableCell></TableRow>}
+            {!rows?.length && <EmptyListRow colSpan={5} noun="activities" filtered={filtered} path="/activities" />}
             {(rows ?? []).map((a) => (
               <TableRow key={a.id}>
                 <TableCell className="tabular">{formatDateTime(a.occurred_at)}</TableCell>

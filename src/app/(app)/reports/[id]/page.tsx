@@ -1,3 +1,4 @@
+import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { NativeSelect } from "@/components/form-fields";
@@ -88,7 +89,7 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/r
           </TableHeader>
           <TableBody>
             {!report.rows.length && (
-              <TableRow><TableCell colSpan={report.columns.length} className="text-muted-foreground">No rows match.</TableCell></TableRow>
+              <EmptyRow colSpan={report.columns.length}>No rows match.</EmptyRow>
             )}
             {report.rows.map((r, i) => (
               <TableRow key={i}>

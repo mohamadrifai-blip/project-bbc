@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Code } from "@/components/code";
-import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { compact, ilike, ListToolbar, param, statusChips } from "@/components/list-toolbar";
 import { NextStep } from "@/components/next-step";
 import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { StageLine } from "@/components/stage-line";
+import { EmptyListRow } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -12,7 +13,7 @@ import { canReadCommercial, PO_TRACKING_ROLES, type Role } from "@/lib/auth/perm
 import { formatDate, formatMoney } from "@/lib/format";
 import { isMine, stageOfPurchaseOrder } from "@/lib/stage";
 import { loadPoFacts } from "@/lib/stage-data";
-import { PO_STATUS, toOptions } from "@/lib/status";
+import { PO_STATUS } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Purchase orders" };
@@ -25,6 +26,11 @@ export default async function PurchaseOrdersPage({ searchParams }: PageProps<"/p
   const page = pageParam(sp.page);
   const commercial = canReadCommercial(user.roles);
   const list = { q, status, page, roles: user.roles };
+  // Chip counts come from the same source each view lists: the PO table, or one tracking row per PO.
+  const supabase = await createClient();
+  const { data: all } = commercial
+    ? await supabase.from("purchase_orders").select("status")
+    : await supabase.from("po_tracking").select("status").eq("line_no", 1);
 
   return (
     <>
@@ -32,7 +38,12 @@ export default async function PurchaseOrdersPage({ searchParams }: PageProps<"/p
         title="Purchase orders"
         description={commercial ? "Issued when Procurement records the signed PO. Invoices and payments are recorded on each PO." : "Ordered items and their status. Prices are not shown."}
       />
-      <ListToolbar q={q} placeholder="PO number" filters={[{ name: "status", value: status, options: toOptions(PO_STATUS), all: "All statuses" }]} />
+      <ListToolbar
+        q={q}
+        placeholder="PO number"
+        chips={statusChips({ path: "/purchase-orders", statuses: (all ?? []).flatMap((r) => (r.status ? [r.status] : [])), map: PO_STATUS, active: status })}
+        keep={compact({ status })}
+      />
       {commercial ? <CommercialList {...list} /> : <TrackingList {...list} />}
     </>
   );
@@ -72,7 +83,7 @@ async function CommercialList({ q, status, page, roles }: ListProps) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {!rows?.length && <TableRow><TableCell colSpan={7} className="text-muted-foreground">No purchase orders match.</TableCell></TableRow>}
+          {!rows?.length && <EmptyListRow colSpan={7} noun="purchase orders" filtered={!!(q || status)} path="/purchase-orders" />}
           {(rows ?? []).map((r) => {
             const s = sumOf.get(r.id);
             const req = r.purchase_requests?.requirements;
@@ -136,7 +147,7 @@ async function TrackingList({ q, status, page, roles }: ListProps) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {!rows?.length && <TableRow><TableCell colSpan={7} className="text-muted-foreground">No purchase orders match.</TableCell></TableRow>}
+          {!rows?.length && <EmptyListRow colSpan={7} noun="purchase orders" filtered={!!(q || status)} path="/purchase-orders" />}
           {(rows ?? []).map((r) => {
             const f = r.purchase_order_id ? facts.get(r.purchase_order_id) : undefined;
             const progress = f ? stageOfPurchaseOrder(f) : null;

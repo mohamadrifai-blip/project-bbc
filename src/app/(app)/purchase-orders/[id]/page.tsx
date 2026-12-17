@@ -1,3 +1,4 @@
+import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
@@ -165,7 +166,7 @@ async function CommercialView({ id, isProcurement }: { id: string; isProcurement
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {(invoices ?? []).length === 0 && <TableRow><TableCell colSpan={6} className="text-muted-foreground">No invoices yet.</TableCell></TableRow>}
+                    {(invoices ?? []).length === 0 && <EmptyRow colSpan={6}>No invoices yet.</EmptyRow>}
                     {(invoices ?? []).map((i) => {
                       const b = balanceOf.get(i.id);
                       return (

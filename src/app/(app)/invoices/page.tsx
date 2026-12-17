@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { EmptyListRow } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Status } from "@/components/status";
@@ -22,6 +23,7 @@ const WHEN = [
 export default async function InvoicesPage({ searchParams }: PageProps<"/invoices">) {
   await requireRole(COMMERCIAL_READ_ROLES);
   const sp = await searchParams;
+  const filtered = Object.entries(sp).some(([k, v]) => k !== "page" && !!v);
   const page = pageParam(sp.page);
   const q = param(sp.q);
   const state = param(sp.state);
@@ -76,7 +78,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/invoice
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.length === 0 && <TableRow><TableCell colSpan={9} className="text-muted-foreground">No invoices match.</TableCell></TableRow>}
+            {rows.length === 0 && <EmptyListRow colSpan={9} noun="invoices" filtered={filtered} path="/invoices" />}
             {rows.map((i) => {
               const b = balanceOf.get(i.id);
               return (

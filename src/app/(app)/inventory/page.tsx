@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { Field, SelectField, TextAreaField, type Option } from "@/components/form-fields";
 import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { EmptyListRow } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { StockMeter } from "@/components/stock-meter";
@@ -22,6 +23,7 @@ const LOW = [{ value: "low", label: "Low stock only" }];
 export default async function StockPage({ searchParams }: PageProps<"/inventory">) {
   const user = await requireUser();
   const sp = await searchParams;
+  const filtered = Object.entries(sp).some(([k, v]) => k !== "page" && !!v);
   const page = pageParam(sp.page);
   const q = param(sp.q);
   const location = param(sp.location);
@@ -82,7 +84,7 @@ export default async function StockPage({ searchParams }: PageProps<"/inventory"
             </TableRow>
           </TableHeader>
           <TableBody>
-            {!rows?.length && <TableRow><TableCell colSpan={6} className="text-muted-foreground">No stock matches.</TableCell></TableRow>}
+            {!rows?.length && <EmptyListRow colSpan={6} noun="stock" filtered={filtered} path="/inventory" />}
             {(rows ?? []).map((r) => (
               <TableRow key={`${r.product_id}-${r.location_id}`} className={Number(r.on_hand) === 0 ? "text-muted-foreground" : undefined}>
                 <TableCell>

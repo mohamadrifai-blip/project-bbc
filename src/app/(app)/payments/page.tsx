@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
+import { compact, ilike, ListToolbar, param, statusChips } from "@/components/list-toolbar";
+import { EmptyListRow } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PAGE_SIZE, Pagination, pageParam } from "@/components/pagination";
 import { Status } from "@/components/status";
@@ -7,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireRole } from "@/lib/auth/current-user";
 import { COMMERCIAL_READ_ROLES } from "@/lib/auth/permissions";
 import { formatDate, formatMoney } from "@/lib/format";
-import { labelOf, PAYMENT_METHODS, PAYMENT_STATUS, toOptions } from "@/lib/status";
+import { labelOf, PAYMENT_METHODS, PAYMENT_STATUS } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Payments" };
@@ -15,6 +16,7 @@ export const metadata = { title: "Payments" };
 export default async function PaymentsPage({ searchParams }: PageProps<"/payments">) {
   await requireRole(COMMERCIAL_READ_ROLES);
   const sp = await searchParams;
+  const filtered = Object.entries(sp).some(([k, v]) => k !== "page" && !!v);
   const page = pageParam(sp.page);
   const q = param(sp.q);
   const status = param(sp.status);
@@ -26,12 +28,17 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/payment
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q) query = query.ilike("invoices.vendor_invoice_number", ilike(q));
   if (status) query = query.eq("status", status);
-  const { data: rows, count } = await query;
+  const [{ data: rows, count }, { data: all }] = await Promise.all([query, supabase.from("payments").select("status")]);
 
   return (
     <>
       <PageHeader title="Payments" description="Recorded from each invoice. A wrong payment is voided with a reason, never edited." />
-      <ListToolbar q={q} placeholder="Vendor invoice number" filters={[{ name: "status", value: status, options: toOptions(PAYMENT_STATUS), all: "All" }]} />
+      <ListToolbar
+        q={q}
+        placeholder="Vendor invoice number"
+        chips={statusChips({ path: "/payments", statuses: (all ?? []).map((p) => p.status), map: PAYMENT_STATUS, active: status })}
+        keep={compact({ status })}
+      />
       <div className="rounded-lg border">
         <div className="overflow-x-auto">
 <Table>
@@ -47,7 +54,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/payment
             </TableRow>
           </TableHeader>
           <TableBody>
-            {!rows?.length && <TableRow><TableCell colSpan={7} className="text-muted-foreground">No payments match.</TableCell></TableRow>}
+            {!rows?.length && <EmptyListRow colSpan={7} noun="payments" filtered={filtered} path="/payments" />}
             {(rows ?? []).map((p) => (
               <TableRow key={p.id} className={p.status === "voided" ? "text-muted-foreground" : undefined}>
                 <TableCell className="tabular">{formatDate(p.payment_date)}</TableCell>

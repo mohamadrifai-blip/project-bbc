@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
@@ -109,7 +110,7 @@ export default async function ShipmentPage({ params }: PageProps<"/shipments/[id
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {rows.length === 0 && <TableRow><TableCell colSpan={6} className="text-muted-foreground">No PO lines on this shipment yet.</TableCell></TableRow>}
+                    {rows.length === 0 && <EmptyRow colSpan={6}>No PO lines on this shipment yet.</EmptyRow>}
                     {rows.map((r) => (
                       <TableRow key={r.id}>
                         <TableCell>{r.line && <Link href={`/purchase-orders/${r.line.purchase_order_id}`} className="hover:underline">{r.line.po_number}</Link>}</TableCell>

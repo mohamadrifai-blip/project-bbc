@@ -1,3 +1,4 @@
+import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { PageHeader } from "@/components/page-header";
@@ -36,9 +37,7 @@ export default async function CompaniesPage() {
             </TableHeader>
             <TableBody>
               {!companies?.length && (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground">No companies yet. Add the first one.</TableCell>
-                </TableRow>
+                <EmptyRow colSpan={5}>No companies yet. Add the first one.</EmptyRow>
               )}
               {(companies ?? []).map((c) => (
                 <TableRow key={c.id}>
