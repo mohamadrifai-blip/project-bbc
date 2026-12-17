@@ -1,3 +1,4 @@
+import { DocumentLink } from "@/components/document-link";
 import { ActionForm } from "@/components/action-form";
 import { SelectField, TextAreaField } from "@/components/form-fields";
 import { Status } from "@/components/status";
@@ -108,7 +109,7 @@ async function TechnicalLines({ lines }: { lines: Line[] }) {
   const supabase = await createClient();
   const quoteIds = [...new Set(lines.map((l) => l.quotation_id).filter((id): id is string => !!id))];
   const { data: docs } = quoteIds.length
-    ? await supabase.from("documents").select("id, file_name, quotation_id").in("quotation_id", quoteIds).eq("status", "active")
+    ? await supabase.from("documents").select("id, file_name, mime_type, quotation_id").in("quotation_id", quoteIds).eq("status", "active")
     : { data: [] };
   const groups = Map.groupBy(lines, (l) => l.quotation_id);
 
@@ -144,7 +145,7 @@ async function TechnicalLines({ lines }: { lines: Line[] }) {
               </Table>
             </div>
             {(docs ?? []).filter((d) => d.quotation_id === quoteId).map((d) => (
-              <a key={d.id} href={`/documents/${d.id}`} className="text-sm text-primary hover:underline">{d.file_name}</a>
+              <DocumentLink key={d.id} id={d.id} fileName={d.file_name} mimeType={d.mime_type} className="text-sm text-primary hover:underline" />
             ))}
           </section>
         ))}

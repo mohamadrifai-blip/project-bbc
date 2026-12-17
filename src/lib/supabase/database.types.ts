@@ -445,14 +445,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "access_class": string,"activity_id": string | null,"asset_id": string | null,"created_at": string,"created_by": string | null,"document_date": string | null,"document_number": string | null,"document_type": string,"file_name": string,"file_size": number,"goods_receipt_id": string | null,"id": string,"invoice_id": string | null,"license_id": string | null,"mime_type": string,"payment_id": string | null,"project_id": string | null,"purchase_order_id": string | null,"purchase_request_id": string | null,"quotation_id": string | null,"requirement_id": string | null,"shipment_id": string | null,"status": string,"storage_path": string,"supersedes_document_id": string | null,"vendor_id": string | null,"version": number,"withdraw_reason": string | null,"withdrawn_at": string | null,"withdrawn_by": string | null
+                    "access_class": string,"activity_id": string | null,"asset_id": string | null,"created_at": string,"created_by": string | null,"document_date": string | null,"document_number": string | null,"document_type": string,"file_name": string,"file_size": number,"goods_receipt_id": string | null,"id": string,"invoice_id": string | null,"license_id": string | null,"mime_type": string,"payment_id": string | null,"product_id": string | null,"project_id": string | null,"purchase_order_id": string | null,"purchase_request_id": string | null,"quotation_id": string | null,"requirement_id": string | null,"shipment_id": string | null,"status": string,"storage_path": string,"supersedes_document_id": string | null,"vendor_id": string | null,"version": number,"withdraw_reason": string | null,"withdrawn_at": string | null,"withdrawn_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_class": string,"activity_id"?: string | null,"asset_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type": string,"file_name": string,"file_size": number,"goods_receipt_id"?: string | null,"id"?: string,"invoice_id"?: string | null,"license_id"?: string | null,"mime_type": string,"payment_id"?: string | null,"project_id"?: string | null,"purchase_order_id"?: string | null,"purchase_request_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"shipment_id"?: string | null,"status"?: string,"storage_path": string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
+                    "access_class": string,"activity_id"?: string | null,"asset_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type": string,"file_name": string,"file_size": number,"goods_receipt_id"?: string | null,"id"?: string,"invoice_id"?: string | null,"license_id"?: string | null,"mime_type": string,"payment_id"?: string | null,"product_id"?: string | null,"project_id"?: string | null,"purchase_order_id"?: string | null,"purchase_request_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"shipment_id"?: string | null,"status"?: string,"storage_path": string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
                   }
                   Update: {
-                    "access_class"?: string,"activity_id"?: string | null,"asset_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type"?: string,"file_name"?: string,"file_size"?: number,"goods_receipt_id"?: string | null,"id"?: string,"invoice_id"?: string | null,"license_id"?: string | null,"mime_type"?: string,"payment_id"?: string | null,"project_id"?: string | null,"purchase_order_id"?: string | null,"purchase_request_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"shipment_id"?: string | null,"status"?: string,"storage_path"?: string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
+                    "access_class"?: string,"activity_id"?: string | null,"asset_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_date"?: string | null,"document_number"?: string | null,"document_type"?: string,"file_name"?: string,"file_size"?: number,"goods_receipt_id"?: string | null,"id"?: string,"invoice_id"?: string | null,"license_id"?: string | null,"mime_type"?: string,"payment_id"?: string | null,"product_id"?: string | null,"project_id"?: string | null,"purchase_order_id"?: string | null,"purchase_request_id"?: string | null,"quotation_id"?: string | null,"requirement_id"?: string | null,"shipment_id"?: string | null,"status"?: string,"storage_path"?: string,"supersedes_document_id"?: string | null,"vendor_id"?: string | null,"version"?: number,"withdraw_reason"?: string | null,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -533,6 +533,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "spend_paid"
       referencedColumns: ["payment_id"]
+    },{
+      foreignKeyName: "documents_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "documents_project_id_fkey"
       columns: ["project_id"]
@@ -2300,6 +2306,9 @@ isOneToOne: false
               "id": string,"name": string,"score": number,"vendor_code": string
             }[]
                            },
+"import_batch":
+{ Args: { "p_apply"?: boolean,"p_files": Json }; Returns: Json
+                           },
 "issue_stock":
 { Args: { "p_asset_ids": (string)[],"p_location_id": string,"p_notes": string,"p_pic_name": string,"p_product_id": string,"p_project_id": string,"p_quantity": number }; Returns: undefined
                            },
@@ -2371,6 +2380,9 @@ isOneToOne: false
                            },
 "transfer_stock":
 { Args: { "p_asset_ids": (string)[],"p_from_location_id": string,"p_notes": string,"p_product_id": string,"p_quantity": number,"p_to_location_id": string }; Returns: undefined
+                           },
+"update_my_name":
+{ Args: { "p_full_name": string }; Returns: undefined
                            },
 "void_goods_receipt":
 { Args: { "p_id": string,"p_reason": string }; Returns: undefined

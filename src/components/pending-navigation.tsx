@@ -14,13 +14,22 @@ import { cn } from "@/lib/utils";
 
 const PendingContext = createContext<(pending: boolean) => void>(() => {});
 
+/** Table-first index pages use the full window width; forms and record pages keep <main>'s max width. */
+const LIST_PATHS = new Set([
+  "/action-items", "/activities", "/assets", "/inventory", "/inventory/movements", "/invoices", "/licenses",
+  "/locations", "/payments", "/products", "/projects", "/purchase-orders", "/purchase-requests", "/receiving",
+  "/requirements", "/settings/audit-log", "/settings/companies", "/settings/users", "/shipments", "/vendors",
+]);
+
 /** The page's <main>, dimmed while a results navigation started inside it is pending. */
 export function PendingMain({ className, children, ...props }: ComponentProps<"main">) {
   const [count, setCount] = useState(0);
+  const pathname = usePathname();
+  const isList = LIST_PATHS.has(pathname) || /^\/reports\/[^/]+$/.test(pathname); // each report is one table
   const report = useCallback((pending: boolean) => setCount((c) => Math.max(0, c + (pending ? 1 : -1))), []);
   return (
     <PendingContext.Provider value={report}>
-      <main {...props} aria-busy={count > 0 || undefined} className={cn(className, "pending-dim")}>
+      <main {...props} aria-busy={count > 0 || undefined} className={cn(className, isList && "max-w-none", "pending-dim")}>
         {children}
       </main>
     </PendingContext.Provider>

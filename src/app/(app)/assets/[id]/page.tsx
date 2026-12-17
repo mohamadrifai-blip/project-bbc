@@ -9,6 +9,7 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { AuditHistory } from "@/components/audit-history";
 import { DocumentsPanel } from "@/components/documents-panel";
 import { Field, SelectField, TextAreaField } from "@/components/form-fields";
+import { PhotosPanel } from "@/components/photos-panel";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { Section } from "@/components/section";
@@ -104,6 +105,7 @@ export default async function AssetPage({ params }: PageProps<"/assets/[id]">) {
                 </ul>
               )}
             </Section>
+          <PhotosPanel parentType="asset" parentId={id} pagePath={`/assets/${id}`} canAttach={hasAnyRole(user.roles, ["procurement", "warehouse"])} />
           <DocumentsPanel parentType="asset" parentId={id} pagePath={`/assets/${id}`} canAttach={hasAnyRole(user.roles, ["procurement", "warehouse"])} />
         </div>
 

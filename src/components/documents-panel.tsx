@@ -1,5 +1,6 @@
 import { FileText } from "lucide-react";
 import { ACTION_ICONS } from "@/components/icons";
+import { DocumentLink } from "@/components/document-link";
 import { ActionForm } from "@/components/action-form";
 import { NativeSelect } from "@/components/form-fields";
 import { StatusBadge } from "@/components/status-badge";
@@ -27,6 +28,7 @@ const COLUMN: Record<ParentType, `${ParentType}_id`> = {
   goods_receipt: "goods_receipt_id",
   asset: "asset_id",
   license: "license_id",
+  product: "product_id",
 };
 
 function size(bytes: number) {
@@ -52,13 +54,14 @@ export async function DocumentsPanel({
   const [{ data: docs }, { data: types }] = await Promise.all([
     supabase
       .from("documents")
-      .select("id, file_name, file_size, access_class, created_at, created_by, document_types(name), uploader:profiles!documents_created_by_fkey(full_name)")
+      .select("id, file_name, mime_type, file_size, access_class, created_at, created_by, document_types(name), uploader:profiles!documents_created_by_fkey(full_name)")
       .eq(COLUMN[parentType], parentId)
       .eq("status", "active")
+      .neq("document_type", "photo") // shown by PhotosPanel
       .order("created_at", { ascending: false }),
     supabase.from("document_types").select("code, name, default_access_class").order("name"),
   ]);
-  const uploadable = (types ?? []).filter((t) => hasAnyRole(user.roles, UPLOAD_CLASS_ROLES[t.default_access_class] ?? []));
+  const uploadable = (types ?? []).filter((t) => t.code !== "photo" && hasAnyRole(user.roles, UPLOAD_CLASS_ROLES[t.default_access_class] ?? []));
   const isProcurement = user.roles.includes("procurement");
 
   const body = (
@@ -72,10 +75,10 @@ export async function DocumentsPanel({
               return (
                 <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
-                    <a href={`/documents/${d.id}`} className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline">
+                    <DocumentLink id={d.id} fileName={d.file_name} mimeType={d.mime_type} className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline">
                       <FileText className="size-4 shrink-0" />
                       <span className="break-all">{d.file_name}</span>
-                    </a>
+                    </DocumentLink>
                     <p className="text-xs text-muted-foreground">
                       {d.document_types?.name} · {size(d.file_size)} · {d.uploader?.full_name ?? "—"} · {formatDateTime(d.created_at)}
                     </p>

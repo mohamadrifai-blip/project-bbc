@@ -5,6 +5,7 @@ import { ActionForm } from "@/components/action-form";
 import type { Metadata } from "next";
 import { AuditHistory } from "@/components/audit-history";
 import { ConfirmAction } from "@/components/confirm-action";
+import { DocumentLink } from "@/components/document-link";
 import { DocumentsPanel } from "@/components/documents-panel";
 import { Field, SelectField, TextAreaField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
@@ -48,7 +49,7 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
   ]);
   const { data: proofs } = await supabase
     .from("documents")
-    .select("id, file_name, payment_id")
+    .select("id, file_name, mime_type, payment_id")
     .in("payment_id", (payments ?? []).map((p) => p.id))
     .eq("status", "active");
   const proofsOf = (paymentId: string) => (proofs ?? []).filter((d) => d.payment_id === paymentId);
@@ -127,7 +128,7 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
                   {p.status === "voided" && <p className="text-xs">Voided by {p.voider?.full_name} {formatDateTime(p.voided_at)}: {p.void_reason}</p>}
                   <div className="flex flex-wrap items-center gap-3 text-xs">
                     {proofsOf(p.id).map((d) => (
-                      <a key={d.id} href={`/documents/${d.id}`} className="text-primary hover:underline">{d.file_name}</a>
+                      <DocumentLink key={d.id} id={d.id} fileName={d.file_name} mimeType={d.mime_type} className="text-primary hover:underline" />
                     ))}
                     {p.status === "posted" && proofsOf(p.id).length === 0 && <StatusBadge tone="warning">No proof attached</StatusBadge>}
                   </div>

@@ -22,7 +22,7 @@ test("PO → invoice → two partial payments → paid", async ({ page }) => {
   await page.getByRole("button", { name: "Record invoice" }).click();
   await expect(page.getByRole("heading", { name: new RegExp(`^Invoice INV-${suffix}`) })).toBeVisible();
   const invoiceUrl = page.url();
-  await expect(page.getByRole("link", { name: "invoice.pdf" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "invoice.pdf" })).toBeVisible();
   await expect(page.getByText("Unpaid", { exact: true })).toBeVisible();
 
   // Overpayment is refused; then two partial payments, the first with its proof.
@@ -36,7 +36,7 @@ test("PO → invoice → two partial payments → paid", async ({ page }) => {
   await page.getByLabel("Proof of payment").setInputFiles(pdf("proof-1.pdf"));
   await page.getByRole("button", { name: "Record payment" }).click();
   await expect(page.getByText("Partially paid", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "proof-1.pdf" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "proof-1.pdf" })).toBeVisible();
   await expect(page.getByLabel("Amount")).toHaveValue("800");
   await page.getByRole("button", { name: "Record payment" }).click();
   await expect(page.getByText("Paid", { exact: true })).toBeVisible();

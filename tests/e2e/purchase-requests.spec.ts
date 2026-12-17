@@ -110,7 +110,7 @@ test("reject → revise → approve records each revision and issues the PO", as
   await expect(page.getByText("Approved · PO issued")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Purchase order" })).toBeVisible();
   await expect(page.getByText(`PO-${suffix}`).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "signed-po.pdf" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "signed-po.pdf" })).toBeVisible();
   // Both revisions stay in the history, each with its own decision.
   await expect(page.getByText(/^Revision 2 · USD 1,600.00$/)).toBeVisible();
   await expect(page.getByText(/^Revision 1 · USD 2,000.00$/)).toBeVisible();

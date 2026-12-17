@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export type ParentType =
   | "vendor" | "project" | "requirement" | "quotation" | "activity" | "purchase_request" | "purchase_order" | "invoice" | "payment"
-  | "shipment" | "goods_receipt" | "asset" | "license";
+  | "shipment" | "goods_receipt" | "asset" | "license" | "product";
 
 const MAX_BYTES = 25 * 1024 * 1024;
 

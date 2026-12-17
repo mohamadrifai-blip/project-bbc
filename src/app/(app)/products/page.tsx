@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DocumentLink } from "@/components/document-link";
 import { ActionForm } from "@/components/action-form";
 import { Code } from "@/components/code";
 import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
@@ -42,6 +43,17 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
     supabase.from("categories").select("id, name").eq("is_active", true).order("name"),
     supabase.from("units").select("id, code, name").eq("is_active", true).order("code"),
   ]);
+  const { data: photos } = products?.length
+    ? await supabase
+        .from("documents")
+        .select("id, file_name, mime_type, product_id")
+        .in("product_id", products.map((p) => p.id))
+        .eq("document_type", "photo")
+        .eq("status", "active")
+        .order("created_at", { ascending: false })
+    : { data: [] };
+  // Newest photo per product.
+  const photoOf = new Map((photos ?? []).toReversed().map((d) => [d.product_id, d]));
   const categoryOptions = (categories ?? []).map((c) => ({ value: c.id, label: c.name }));
 
   return (
@@ -73,9 +85,14 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
               {(products ?? []).map((p) => (
                 <TableRow key={p.id}>
                   <TableCell>
+                    <div className="flex items-center gap-3">
+                    <ProductThumb photo={photoOf.get(p.id)} />
+                    <div className="min-w-0">
                     {canEdit ? <Link href={`/products/${p.id}`} className="font-medium text-primary hover:underline">{p.name}</Link> : <span className="font-medium">{p.name}</span>}
                     {!p.is_active && <StatusBadge tone="neutral" className="ml-2">Inactive</StatusBadge>}
                     <span className="block text-xs text-muted-foreground">{[p.brand, p.model].filter(Boolean).join(" ")}</span>
+                    </div>
+                    </div>
                   </TableCell>
                   <TableCell>{p.sku ? <Code>{p.sku}</Code> : "—"}</TableCell>
                   <TableCell>{p.categories?.name}</TableCell>
@@ -97,5 +114,15 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
         )}
       </div>
     </>
+  );
+}
+
+function ProductThumb({ photo }: { photo?: { id: string; file_name: string; mime_type: string } }) {
+  if (!photo) return <span aria-hidden className="size-10 shrink-0 rounded-md border bg-muted" />;
+  return (
+    <DocumentLink id={photo.id} fileName={photo.file_name} mimeType={photo.mime_type} className="shrink-0 overflow-hidden rounded-md border outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL behind a permission check */}
+      <img src={`/documents/${photo.id}?view=1`} alt={photo.file_name} loading="lazy" className="size-10 object-cover" />
+    </DocumentLink>
   );
 }

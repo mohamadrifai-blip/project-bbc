@@ -3,6 +3,7 @@ import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
+import { PhotosPanel } from "@/components/photos-panel";
 import { PageHeader } from "@/components/page-header";
 import { Checkbox } from "@/components/ui/checkbox";
 import { requireRole } from "@/lib/auth/current-user";
@@ -35,7 +36,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
       <BackLink href="/products">Products</BackLink>
       <PageHeader title={product.name} />
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="max-w-3xl">
+        <div className="grid min-w-0 max-w-3xl content-start gap-10">
             <ActionForm action={updateProduct} submitLabel="Save changes">
               <input type="hidden" name="id" value={product.id} />
               <ProductFields
@@ -45,6 +46,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
               />
               <label className="flex items-center gap-2 text-sm"><Checkbox name="is_active" defaultChecked={product.is_active} /> Active (can be chosen on new requirements)</label>
             </ActionForm>
+            <PhotosPanel parentType="product" parentId={product.id} pagePath={`/products/${product.id}`} canAttach />
           </div>
         <AuditHistory tables={["products"]} recordId={product.id} />
       </div>

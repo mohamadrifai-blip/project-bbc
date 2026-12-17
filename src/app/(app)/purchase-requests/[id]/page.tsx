@@ -13,6 +13,7 @@ import { NextSentence } from "@/components/next-step";
 import { Facts, Section } from "@/components/section";
 import { StageLine } from "@/components/stage-line";
 import { Code } from "@/components/code";
+import { DocumentLink } from "@/components/document-link";
 import { DocumentsPanel } from "@/components/documents-panel";
 import { Field, SelectField, TextAreaField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
@@ -130,10 +131,10 @@ export default async function PurchaseRequestPage({
     po
       ? supabase
         .from("documents")
-        .select("id, file_name")
+        .select("id, file_name, mime_type")
         .eq("purchase_order_id", po.id)
         .eq("status", "active")
-      : Promise.resolve({ data: [] as { id: string; file_name: string }[] }),
+      : Promise.resolve({ data: [] as { id: string; file_name: string; mime_type: string }[] }),
     loadPoFacts(supabase, po ? [{ id: po.id, status: po.status }] : []),
   ]);
 
@@ -499,10 +500,10 @@ export default async function PurchaseRequestPage({
                   <Status map={PO_STATUS} value={po.status} />
                 </p>
                 {(poDocs ?? []).map((d) => (
-                  <a key={d.id} href={`/documents/${d.id}`} className="inline-flex items-center gap-1.5 text-primary hover:underline">
+                  <DocumentLink key={d.id} id={d.id} fileName={d.file_name} mimeType={d.mime_type} className="inline-flex items-center gap-1.5 text-primary hover:underline">
                     <FileTextIcon className="size-4 shrink-0" />
                     {d.file_name}
-                  </a>
+                  </DocumentLink>
                 ))}
                 <p className="text-xs text-muted-foreground">Invoices and payments are recorded on the PO.</p>
               </div>

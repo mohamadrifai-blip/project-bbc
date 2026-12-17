@@ -93,8 +93,14 @@ test("a file attached to a vendor can be downloaded and is hidden from roles out
   await page.getByLabel("File").setInputFiles({ name: `quote-${suffix}.pdf`, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") });
   await page.getByRole("button", { name: "Upload" }).click();
   await expect(page.getByRole("status")).toContainText("uploaded");
-  const link = page.getByRole("link", { name: `quote-${suffix}.pdf` });
-  await expect(link).toBeVisible();
+  // A PDF opens in the in-app preview; the download link lives in that dialog.
+  await page.getByRole("button", { name: `quote-${suffix}.pdf` }).click();
+  const dialog = page.getByRole("dialog", { name: `quote-${suffix}.pdf` });
+  await expect(dialog.locator("iframe")).toHaveAttribute("src", /\/documents\/.+\?view=1$/);
+  const view = await page.request.get((await dialog.locator("iframe").getAttribute("src"))!, { maxRedirects: 0 });
+  expect(view.status()).toBe(307);
+  expect(view.headers().location).not.toContain("download=");
+  const link = dialog.getByRole("link", { name: "Download" });
 
   const response = await page.request.get((await link.getAttribute("href"))!, { maxRedirects: 0 });
   expect(response.status()).toBe(307);
@@ -103,5 +109,5 @@ test("a file attached to a vendor can be downloaded and is hidden from roles out
   // A commercial quotation is not visible to the warehouse.
   await signIn(page, "warehouse");
   await page.goto(vendorUrl);
-  await expect(page.getByRole("link", { name: `quote-${suffix}.pdf` })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: `quote-${suffix}.pdf` })).toHaveCount(0);
 });

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { ArrowLeftRight, Boxes, ChartColumn, Columns3, FolderKanban, HardDrive, KeyRound, type LucideIcon, Receipt, ShoppingCart, Store } from "lucide-react";
 import { COMMERCIAL_READ_ROLES, hasAnyRole, ROLES, type Role } from "@/lib/auth/permissions";
 import { ASSET_STATUS, EXPIRY_STATE, MOVEMENT_TYPES, OWNERSHIP, PAYMENT_STATE, PO_STATUS, QUOTATION_STATUS, toOptions } from "@/lib/status";
 import type { Database } from "@/lib/supabase/database.types";
@@ -18,10 +19,15 @@ export type Filters = Partial<Record<FilterName, string>>;
 export type ReportResult = { columns: Column[]; rows: Row[]; totals: { currency: string; values: Record<string, number> }[] };
 
 type Context = { client: Client; roles: readonly Role[]; filters: Filters; commercial: boolean };
+export const REPORT_CATEGORIES = ["Finance", "Sourcing", "Inventory"] as const;
 export type ReportDef = {
   id: string;
   title: string;
   description: string;
+  /** How the Reports index shows it: section, icon and a short form of the measure. */
+  category: (typeof REPORT_CATEGORIES)[number];
+  icon: LucideIcon;
+  tag: string;
   measure: (filters: Filters) => string;
   roles: readonly Role[];
   filters: FilterName[];
@@ -86,6 +92,9 @@ export const REPORTS: ReportDef[] = [
     id: "spending",
     title: "Procurement spending",
     description: "Each purchase order, invoice or payment in the period, in its own currency, with its IDR figure where a rate was recorded.",
+    category: "Finance",
+    icon: ChartColumn,
+    tag: "Committed, invoiced, paid",
     measure: (f) => MEASURES.find((m) => m.value === (f.measure || "committed"))?.label ?? "",
     roles: COMMERCIAL_READ_ROLES,
     filters: ["measure", "from", "to", "company", "vendor", "project"],
@@ -132,6 +141,9 @@ export const REPORTS: ReportDef[] = [
     id: "quotations",
     title: "Quotation comparison",
     description: "Active and superseded quotations per requirement, with their totals and validity.",
+    category: "Sourcing",
+    icon: Columns3,
+    tag: "Quoted totals",
     measure: () => "Quoted totals, per requirement",
     roles: COMMERCIAL_READ_ROLES,
     filters: ["from", "to", "vendor", "project", "status"],
@@ -186,6 +198,9 @@ export const REPORTS: ReportDef[] = [
     id: "purchase-orders",
     title: "Purchase orders",
     description: "Each PO with its total, how much is invoiced and paid, and what is still outstanding.",
+    category: "Finance",
+    icon: ShoppingCart,
+    tag: "Committed",
     measure: () => "Committed (PO total, by PO date)",
     roles: COMMERCIAL_READ_ROLES,
     filters: ["from", "to", "company", "vendor", "project", "status"],
@@ -250,6 +265,9 @@ export const REPORTS: ReportDef[] = [
     id: "invoices",
     title: "Invoices & payments",
     description: "Recorded invoices with paid and outstanding amounts, and the age of what is overdue.",
+    category: "Finance",
+    icon: Receipt,
+    tag: "Invoiced, paid",
     measure: () => "Invoiced (by invoice date) and paid",
     roles: COMMERCIAL_READ_ROLES,
     filters: ["from", "to", "company", "vendor", "state"],
@@ -316,6 +334,9 @@ export const REPORTS: ReportDef[] = [
     id: "vendors",
     title: "Vendor purchase history",
     description: "Issued purchase orders per vendor and currency in the period.",
+    category: "Sourcing",
+    icon: Store,
+    tag: "Committed",
     measure: () => "Committed (issued POs, by PO date)",
     roles: COMMERCIAL_READ_ROLES,
     filters: ["from", "to", "company", "vendor"],
@@ -359,6 +380,9 @@ export const REPORTS: ReportDef[] = [
     id: "inventory",
     title: "Inventory on hand",
     description: "Stock per product and location: on hand, reserved and available.",
+    category: "Inventory",
+    icon: Boxes,
+    tag: "Quantity",
     measure: () => "Quantity",
     roles: ALL_OPERATIONAL,
     filters: ["location", "state"],
@@ -389,6 +413,9 @@ export const REPORTS: ReportDef[] = [
     id: "movements",
     title: "Stock movements",
     description: "The stock ledger in the period, including adjustments with their reasons.",
+    category: "Inventory",
+    icon: ArrowLeftRight,
+    tag: "Quantity",
     measure: () => "Quantity",
     roles: [...COMMERCIAL_READ_ROLES, "warehouse"],
     filters: ["from", "to", "location", "type", "project"],
@@ -426,6 +453,9 @@ export const REPORTS: ReportDef[] = [
     id: "assets",
     title: "Asset register",
     description: "Every serial unit with its ownership, status and placement.",
+    category: "Inventory",
+    icon: HardDrive,
+    tag: "Units",
     measure: () => "—",
     roles: ["admin", "procurement", "rnd", "developer", "project", "warehouse", "approver"],
     filters: ["state", "ownership", "location", "project"],
@@ -459,6 +489,9 @@ export const REPORTS: ReportDef[] = [
     id: "licenses",
     title: "License register & expiry",
     description: "Every license with its derived expiry state. Commercial roles also see the latest renewal cost.",
+    category: "Inventory",
+    icon: KeyRound,
+    tag: "Expiry",
     measure: () => "— (renewal cost for commercial roles)",
     roles: ["admin", "procurement", "rnd", "developer", "project", "approver"],
     filters: ["state", "project", "vendor"],
@@ -509,6 +542,9 @@ export const REPORTS: ReportDef[] = [
     id: "projects",
     title: "Project procurement status",
     description: "Per project: purchase orders, PO lines and how many are fully received. Commercial roles also see committed and paid, per currency.",
+    category: "Sourcing",
+    icon: FolderKanban,
+    tag: "Lines, stages",
     measure: () => "Lines and stages; committed and paid for commercial roles",
     roles: [...COMMERCIAL_READ_ROLES, "project", "shipping"],
     filters: ["project"],
