@@ -1,4 +1,6 @@
+import { ACTION_ICONS } from "@/components/icons";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { Field, SelectField, TextAreaField } from "@/components/form-fields";
@@ -38,7 +40,7 @@ export default async function RecordArrivalPage({ searchParams }: PageProps<"/re
     const pos = [...new Map((lines ?? []).filter(forType).map((l) => [l.purchase_order_id, l])).values()];
     return (
       <>
-        <Link href="/receiving" className="text-sm text-muted-foreground hover:underline">← Receiving</Link>
+        <BackLink href="/receiving">Receiving</BackLink>
         <PageHeader title={service ? "Accept a service" : "Record arrival"} description="Choose the purchase order. To receive a shipment, open it and record the arrival per PO." />
         <div className="max-w-3xl">
             {!pos.length ? <p className="text-sm text-muted-foreground">No issued purchase order has {service ? "services" : "goods"} left to receive.</p> : (
@@ -75,7 +77,7 @@ export default async function RecordArrivalPage({ searchParams }: PageProps<"/re
 
   return (
     <>
-      <Link href={`/purchase-orders/${poId}`} className="text-sm text-muted-foreground hover:underline">← PO {head.po_number}</Link>
+      <BackLink href={`/purchase-orders/${poId}`}>PO {head.po_number}</BackLink>
       <PageHeader
         title={service ? `Accept services on ${head.po_number}` : `Record arrival on ${head.po_number}`}
         description={service
@@ -85,7 +87,7 @@ export default async function RecordArrivalPage({ searchParams }: PageProps<"/re
       {head.po_status !== "issued" ? <p className="text-sm text-muted-foreground">Only an issued purchase order can be received.</p> : !lines.length ? (
         <p className="text-sm text-muted-foreground">Nothing is left to {service ? "accept" : "receive"} on this purchase order.</p>
       ) : (
-        <ActionForm action={recordArrival.bind(null, poId, service ? "service_acceptance" : "warehouse")} submitLabel={service ? "Accept services" : "Record arrival"} className="grid max-w-5xl gap-6">
+        <ActionForm action={recordArrival.bind(null, poId, service ? "service_acceptance" : "warehouse")} submitIcon={service ? <ACTION_ICONS.inspect /> : <ACTION_ICONS.receive />} submitLabel={service ? "Accept services" : "Record arrival"} className="grid max-w-5xl gap-6">
           <Section title="Lines">
               <div className="overflow-x-auto">
                 <Table>

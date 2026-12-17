@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { ACTION_ICONS } from "@/components/icons";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { SelectField } from "@/components/form-fields";
@@ -43,7 +44,7 @@ export default async function NewPurchaseRequestPage({ params }: PageProps<"/quo
 
   return (
     <>
-      <Link href={`/quotations/${q.id}`} className="text-sm text-muted-foreground hover:underline">← {q.vendors?.name} quotation</Link>
+      <BackLink href={`/quotations/${q.id}`}>{q.vendors?.name} quotation</BackLink>
       <PageHeader
         code={q.requirements?.requirement_code}
         title="New purchase request"
@@ -53,7 +54,7 @@ export default async function NewPurchaseRequestPage({ params }: PageProps<"/quo
       {blocked ? (
         <p className="text-sm text-muted-foreground">A purchase request needs the active quotation of a requirement in progress.</p>
       ) : (
-        <ActionForm action={createPurchaseRequest.bind(null, q.id)} submitLabel="Create draft" className="grid max-w-4xl gap-8">
+        <ActionForm action={createPurchaseRequest.bind(null, q.id)} submitLabel="Create draft" submitIcon={<ACTION_ICONS.purchaseRequest />} className="grid max-w-4xl gap-8">
           <Section title="1. Lines" count={q.quotation_items.length} aside="Untick a line, or lower its quantity, to buy part of the quotation">
               <div className="-mx-4 overflow-x-auto sm:mx-0">
                 <Table>

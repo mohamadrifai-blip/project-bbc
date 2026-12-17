@@ -1,3 +1,4 @@
+import { ACTION_ICONS } from "@/components/icons";
 import Link from "next/link";
 import { Status } from "@/components/status";
 import { buttonVariants } from "@/components/ui/button";
@@ -103,7 +104,7 @@ export async function ReceivingProgress({ poId }: { poId: string }) {
         </div>
         <div className="flex flex-wrap gap-2">
           {receivable(false) && hasAnyRole(user.roles, CAN.receiveGoods) && (
-            <Link href={`/receiving/new?po=${poId}`} className={buttonVariants({ variant: "outline" })}>Record arrival</Link>
+            <Link href={`/receiving/new?po=${poId}`} className={buttonVariants({ variant: "outline" })}><ACTION_ICONS.receive />Record arrival</Link>
           )}
           {receivable(true) && hasAnyRole(user.roles, CAN.acceptServices) && (
             <Link href={`/receiving/new?po=${poId}&type=service`} className={buttonVariants({ variant: "outline" })}>Accept services</Link>

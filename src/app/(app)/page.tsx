@@ -5,6 +5,7 @@ import { Code } from "@/components/code";
 import { NextStep } from "@/components/next-step";
 import { PageHeader } from "@/components/page-header";
 import { REQUIREMENT_ROW_SELECT, RequirementsTable } from "@/components/requirements-table";
+import { MODULE_ICONS } from "@/components/icons";
 import { Section } from "@/components/section";
 import { StageLine } from "@/components/stage-line";
 import { Status } from "@/components/status";
@@ -30,6 +31,20 @@ const ROLE_NOTES: Record<Role, { title: string; body: string }> = {
 };
 
 type Group = { name: string; title: string; href?: string; count: number; body: ReactNode };
+
+/** Each group shows the icon of the module its work lives in, as in the sidebar. */
+const GROUP_MODULE: Record<string, string> = {
+  "technical reviews": "#technical-reviews",
+  "requirements to accept": "/requirements",
+  "purchase requests": "/purchase-requests",
+  payments: "/payments",
+  "action items": "/action-items",
+  "incoming shipments": "/shipments",
+  inspections: "/receiving",
+  "PO lines to receive": "/receiving",
+  "low stock": "/inventory",
+  "expiring licenses": "/licenses",
+};
 
 export default async function NeedsYouPage() {
   const user = await requireUser();
@@ -396,6 +411,7 @@ export default async function NeedsYouPage() {
             <Section
               key={g.title}
               title={g.title}
+              icon={MODULE_ICONS[GROUP_MODULE[g.name]]}
               count={g.count}
               aside={g.href && <Link href={g.href} className="text-primary hover:underline">View all</Link>}
             >
@@ -412,6 +428,7 @@ export default async function NeedsYouPage() {
           {mine && mine.length > 0 && (
             <Section
               title="My open requirements"
+              icon={MODULE_ICONS["/requirements"]}
               count={mine.length}
               aside={<Link href="/requirements?scope=mine" className="text-primary hover:underline">View all</Link>}
             >

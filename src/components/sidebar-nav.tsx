@@ -4,6 +4,7 @@ import { MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { MODULE_ICONS } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { NavGroup } from "@/lib/auth/permissions";
@@ -20,16 +21,18 @@ export function SidebarNav({ groups }: { groups: NavGroup[] }) {
           )}
           {group.items.map((item) => {
             const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+            const Icon = MODULE_ICONS[item.href];
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-md px-3 py-1.5 text-sm text-sidebar-foreground hover:bg-sidebar-border/60",
+                  "group/nav flex items-center gap-2.5 rounded-md px-3 py-1.5 text-sm text-sidebar-foreground hover:bg-sidebar-border/60",
                   active && "bg-sidebar-accent font-medium text-sidebar-accent-foreground hover:bg-sidebar-accent",
                 )}
               >
+                {Icon && <Icon className={cn("size-4 shrink-0", active ? "text-current" : "text-muted-foreground group-hover/nav:text-current")} />}
                 {item.label}
               </Link>
             );

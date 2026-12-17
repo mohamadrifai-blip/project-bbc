@@ -1,3 +1,4 @@
+import { ACTION_ICONS } from "@/components/icons";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { compact, ilike, ListToolbar, param, statusChips } from "@/components/list-toolbar";
@@ -55,7 +56,7 @@ export default async function RequirementsPage({ searchParams }: PageProps<"/req
       <PageHeader
         title="Requirements"
         description="What the teams need bought. Anyone can raise one; Procurement accepts it and takes it to quotations."
-        actions={<Button asChild><Link href="/requirements/new">New requirement</Link></Button>}
+        actions={<Button asChild><Link href="/requirements/new"><ACTION_ICONS.create />New requirement</Link></Button>}
       />
       <ListToolbar
         q={q}

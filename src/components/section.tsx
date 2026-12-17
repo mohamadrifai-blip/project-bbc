@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -12,8 +13,11 @@ export function Section({
   aside,
   children,
   className,
+  icon: Icon,
 }: {
   title: string;
+  /** Only where the section stands for a module, e.g. the dashboard groups (ICON_GUIDELINES.md §7). */
+  icon?: LucideIcon;
   count?: number;
   aside?: ReactNode;
   children: ReactNode;
@@ -22,7 +26,8 @@ export function Section({
   return (
     <section className={cn("grid min-w-0 content-start gap-3", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-2">
-        <h2 className="text-sm font-semibold">
+        <h2 className={cn("text-sm font-semibold", Icon && "flex items-center gap-2")}>
+          {Icon && <Icon className="size-4 shrink-0 text-muted-foreground" />}
           {title}
           {count !== undefined && <span className="tabular ml-1.5 font-normal text-muted-foreground">{count}</span>}
         </h2>

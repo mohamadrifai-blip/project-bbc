@@ -1,3 +1,5 @@
+import { ACTION_ICONS } from "@/components/icons";
+import { ChevronRight } from "lucide-react";
 import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
@@ -49,8 +51,8 @@ export async function SourcingPanel({ requirementId, canSource }: { requirementI
       count={(quotations ?? []).length}
       aside={
         <div className="flex gap-2">
-          {active.length > 0 && <Button asChild variant="outline" size="sm"><Link href={`/requirements/${requirementId}/compare`}>Compare</Link></Button>}
-          {canSource && <Button asChild size="sm"><Link href={`/requirements/${requirementId}/quotations/new`}>Record quotation</Link></Button>}
+          {active.length > 0 && <Button asChild variant="outline" size="sm"><Link href={`/requirements/${requirementId}/compare`}><ACTION_ICONS.compare />Compare</Link></Button>}
+          {canSource && <Button asChild size="sm"><Link href={`/requirements/${requirementId}/quotations/new`}><ACTION_ICONS.create />Record quotation</Link></Button>}
         </div>
       }
     >
@@ -154,7 +156,7 @@ export async function SourcingPanel({ requirementId, canSource }: { requirementI
           </ul>
           {canSource && (
             <details className="rounded-md border px-4 py-3">
-              <summary className="cursor-pointer text-sm font-medium">Add an RFQ</summary>
+              <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium"><ChevronRight className="size-4 shrink-0 text-muted-foreground" />Add an RFQ</summary>
               <ActionForm action={addRfq.bind(null, requirementId)} submitLabel="Add RFQ" resetOnSuccess className="mt-4 grid gap-4 sm:grid-cols-3">
                 <SelectField label="Vendor" name="vendor_id" id="rfq-vendor" options={(vendors ?? []).map((v) => ({ value: v.id, label: `${v.name} (${v.vendor_code})` }))} placeholder="Choose" required />
                 <Field label="Reply by" name="response_due_at" type="date" />

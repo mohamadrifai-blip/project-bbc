@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth/current-user";
 import { LOGISTICS_ROLES } from "@/lib/auth/permissions";
@@ -44,7 +44,7 @@ export default async function DraftAwbPage({ params }: PageProps<"/shipments/[id
   return (
     <div className="mx-auto max-w-3xl print:max-w-none">
       <div className="mb-6 flex items-center justify-between print:hidden">
-        <Link href={`/shipments/${id}`} className="text-sm text-muted-foreground hover:underline">← Shipment {s.shipment_number}</Link>
+        <BackLink href={`/shipments/${id}`}>Shipment {s.shipment_number}</BackLink>
         <p className="text-sm text-muted-foreground">Use your browser&apos;s Print to save or send this sheet.</p>
       </div>
       <article className="rounded-lg border bg-card p-8 text-sm print:border-0 print:p-0">

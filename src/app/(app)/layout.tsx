@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bell, LogOut } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { MobileNav, SidebarNav } from "@/components/sidebar-nav";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </div>
           <div className="ml-auto flex items-center gap-4 text-sm">
             <Link href="/notifications" className="hidden items-center gap-1.5 text-muted-foreground hover:text-foreground sm:flex">
+              <Bell className="size-4 shrink-0" />
               Notifications
               {unread ? (
                 <span className="tabular rounded-full bg-primary px-1.5 text-[11px] font-medium leading-4 text-primary-foreground">{unread}</span>
@@ -39,7 +41,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             </Link>
             <span className="hidden font-medium sm:inline" data-testid="current-user">{user.fullName}</span>
             <form action="/auth/signout" method="post">
-              <Button type="submit" variant="outline" size="sm">Sign out</Button>
+              <Button type="submit" variant="outline" size="sm"><LogOut />Sign out</Button>
             </form>
           </div>
         </header>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { Code } from "@/components/code";
@@ -46,7 +46,7 @@ export default async function NewQuotationPage({ params, searchParams }: PagePro
 
   return (
     <>
-      <Link href={`/requirements/${r.id}`} className="text-sm text-muted-foreground hover:underline">← <Code>{r.requirement_code}</Code> {r.title}</Link>
+      <BackLink href={`/requirements/${r.id}`}><Code>{r.requirement_code}</Code> {r.title}</BackLink>
       <PageHeader title="Record quotation" description="Type it as the vendor wrote it, in the vendor's currency. Lines the vendor added beyond the requirement can be added after saving." />
       <ActionForm action={createQuotation.bind(null, r.id)} submitLabel="Save quotation" className="grid gap-6">
         <Section title="Quotation"><div className="grid gap-4">

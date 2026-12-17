@@ -1,3 +1,4 @@
+import { ACTION_ICONS } from "@/components/icons";
 import Link from "next/link";
 import { compact, ilike, ListToolbar, param, statusChips } from "@/components/list-toolbar";
 import { EmptyListRow } from "@/components/empty-state";
@@ -47,8 +48,8 @@ export default async function ReceivingPage({ searchParams }: PageProps<"/receiv
         description="Goods are received in two steps: record the arrival, then complete the inspection. Stock exists only after inspection."
         actions={
           <div className="flex gap-2">
-            {hasAnyRole(user.roles, CAN.receiveGoods) && <Link href="/receiving/new" className={buttonVariants()}>Record arrival</Link>}
-            {hasAnyRole(user.roles, CAN.acceptServices) && <Link href="/receiving/new?type=service" className={buttonVariants({ variant: "outline" })}>Accept a service</Link>}
+            {hasAnyRole(user.roles, CAN.receiveGoods) && <Link href="/receiving/new" className={buttonVariants()}><ACTION_ICONS.receive />Record arrival</Link>}
+            {hasAnyRole(user.roles, CAN.acceptServices) && <Link href="/receiving/new?type=service" className={buttonVariants({ variant: "outline" })}><ACTION_ICONS.inspect />Accept a service</Link>}
           </div>
         }
       />

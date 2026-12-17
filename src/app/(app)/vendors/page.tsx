@@ -1,3 +1,4 @@
+import { ACTION_ICONS } from "@/components/icons";
 import Link from "next/link";
 import { Code } from "@/components/code";
 import { compact, ilike, ListToolbar, param, statusChips } from "@/components/list-toolbar";
@@ -37,7 +38,7 @@ export default async function VendorsPage({ searchParams }: PageProps<"/vendors"
       <PageHeader
         title="Vendors"
         description="Principals, distributors, service providers and forwarders."
-        actions={hasAnyRole(user.roles, CAN.manageVendors) && <Button asChild><Link href="/vendors/new">New vendor</Link></Button>}
+        actions={hasAnyRole(user.roles, CAN.manageVendors) && <Button asChild><Link href="/vendors/new"><ACTION_ICONS.create />New vendor</Link></Button>}
       />
       <ListToolbar
         q={q}

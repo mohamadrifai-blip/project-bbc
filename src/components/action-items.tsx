@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
@@ -84,7 +85,7 @@ export function NewActionItem({
 }) {
   return (
     <details className="rounded-md border px-4 py-3">
-      <summary className="cursor-pointer text-sm font-medium">Add an action item</summary>
+      <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium"><ChevronRight className="size-4 shrink-0 text-muted-foreground" />Add an action item</summary>
       <ActionForm action={createActionItem.bind(null, links, backTo)} submitLabel="Add action item" resetOnSuccess className="mt-4 grid gap-4">
         <ActionItemFields people={people} />
       </ActionForm>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
@@ -18,7 +18,7 @@ export default async function EditCompanyPage({ params }: PageProps<"/settings/c
 
   return (
     <>
-      <Link href="/settings/companies" className="text-sm text-muted-foreground hover:underline">← Companies</Link>
+      <BackLink href="/settings/companies">Companies</BackLink>
       <PageHeader title={company.code} description="The code cannot change once records use it." />
       <div className="grid gap-6 xl:grid-cols-[28rem_1fr]">
         <div className="max-w-3xl">

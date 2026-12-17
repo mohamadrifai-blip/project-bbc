@@ -1,3 +1,4 @@
+import { ACTION_ICONS } from "@/components/icons";
 import Link from "next/link";
 import { Code } from "@/components/code";
 import { compact, ilike, ListToolbar, param, statusChips } from "@/components/list-toolbar";
@@ -40,7 +41,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
       <PageHeader
         title="Projects"
         description="Every user can see all projects. Only Procurement creates them."
-        actions={hasAnyRole(user.roles, CAN.createProjects) && <Button asChild><Link href="/projects/new">New project</Link></Button>}
+        actions={hasAnyRole(user.roles, CAN.createProjects) && <Button asChild><Link href="/projects/new"><ACTION_ICONS.create />New project</Link></Button>}
       />
       <ListToolbar
         q={q}

@@ -1,5 +1,7 @@
+import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
@@ -58,7 +60,7 @@ export default async function LicensePage({ params }: PageProps<"/licenses/[id]"
 
   return (
     <>
-      <Link href="/licenses" className="text-sm text-muted-foreground hover:underline">← Licenses</Link>
+      <BackLink href="/licenses">Licenses</BackLink>
       <PageHeader
         code={l.license_reference ?? undefined}
         title={l.products?.name ?? "License"}
@@ -138,7 +140,7 @@ export default async function LicensePage({ params }: PageProps<"/licenses/[id]"
                         </div>
                         {canManage && (
                           <details>
-                            <summary className="cursor-pointer text-xs text-muted-foreground">Edit</summary>
+                            <summary className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground"><ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />Edit</summary>
                             <ActionForm action={saveCredential.bind(null, id, c.id)} submitLabel="Save credential" className="mt-2 grid gap-3 sm:grid-cols-3">
                               <Field label="Label" name="label" defaultValue={c.label} required maxLength={200} />
                               <Field label="Username" name="username" defaultValue={c.username ?? ""} maxLength={200} />
@@ -152,7 +154,7 @@ export default async function LicensePage({ params }: PageProps<"/licenses/[id]"
                 )}
                 {canManage && (
                   <details className="rounded-md border px-4 py-3">
-                    <summary className="cursor-pointer font-medium">Store a credential</summary>
+                    <summary className="flex cursor-pointer items-center gap-1.5 font-medium"><ChevronRight className="size-4 shrink-0 text-muted-foreground" />Store a credential</summary>
                     <ActionForm action={saveCredential.bind(null, id, null)} submitLabel="Store credential" resetOnSuccess className="mt-3 grid gap-3 sm:grid-cols-3">
                       <Field label="Label" name="label" required maxLength={200} placeholder="Admin console login" />
                       <Field label="Username" name="username" maxLength={200} />
@@ -174,7 +176,7 @@ export default async function LicensePage({ params }: PageProps<"/licenses/[id]"
                   <ActionForm action={startRenewal.bind(null, id)} submitLabel="Start renewal" submitVariant="outline" className="flex"><span /></ActionForm>
                 </div>
                 <details className="rounded-md border px-4 py-3" open={!!overview?.expiry_state?.startsWith("expir")}>
-                  <summary className="cursor-pointer font-medium">Record renewal</summary>
+                  <summary className="flex cursor-pointer items-center gap-1.5 font-medium"><ChevronRight className="size-4 shrink-0 text-muted-foreground" />Record renewal</summary>
                   <ActionForm action={renewLicense.bind(null, id)} submitLabel="Record renewal" className="mt-3 grid gap-3">
                     <Field label="New expiry date" name="new_expiry_date" type="date" required defaultValue={suggestedExpiry}
                       min={l.expiry_date ? addDays(l.expiry_date, 1) : undefined} />

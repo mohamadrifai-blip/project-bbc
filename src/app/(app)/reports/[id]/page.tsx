@@ -1,5 +1,6 @@
 import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { NativeSelect } from "@/components/form-fields";
 import { param } from "@/components/list-toolbar";
@@ -48,7 +49,7 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/r
 
   return (
     <>
-      <Link href="/reports" className="text-sm text-muted-foreground hover:underline print:hidden">← Reports</Link>
+      <BackLink href="/reports" className="print:hidden">Reports</BackLink>
       <PageHeader
         title={def.title}
         description={<>Measure: {def.measure(report.filters)}<span className="hidden print:inline"> · Filters: {filterText || "none"} · Generated {generatedAt}</span></>}

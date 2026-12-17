@@ -1,6 +1,9 @@
+import { ACTION_ICONS } from "@/components/icons";
+import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -74,7 +77,7 @@ export default async function ShipmentPage({ params }: PageProps<"/shipments/[id
 
   return (
     <>
-      <Link href="/shipments" className="text-sm text-muted-foreground hover:underline">← Shipments</Link>
+      <BackLink href="/shipments">Shipments</BackLink>
       <PageHeader
         code={s.shipment_number}
         title={s.forwarder?.name ?? s.courier_or_forwarder ?? "Shipment"}
@@ -224,7 +227,7 @@ async function AddItem({ shipmentId, exclude }: { shipmentId: string; exclude: s
   if (!options.length) return <p className="text-sm text-muted-foreground">No other open lines on issued POs.</p>;
   return (
     <details className="text-sm" open={exclude.length === 0}>
-      <summary className="cursor-pointer font-medium">Add a PO line</summary>
+      <summary className="flex cursor-pointer items-center gap-1.5 font-medium"><ChevronRight className="size-4 shrink-0 text-muted-foreground" />Add a PO line</summary>
       <ActionForm action={addShipmentItem.bind(null, shipmentId)} submitLabel="Add line" resetOnSuccess className="mt-3 grid gap-3 sm:grid-cols-[1fr_8rem] sm:items-end">
         <SelectField label="PO line" name="purchase_order_item_id" options={options} placeholder="Choose" required />
         <Field label="Quantity" name="quantity_shipped" type="number" min={0.001} step="any" required />
@@ -263,8 +266,8 @@ async function ForwarderInvoices({ shipmentId, canRecord }: { shipmentId: string
         )}
         {canRecord && (
           <details>
-            <summary className="cursor-pointer font-medium">Record a forwarder invoice</summary>
-            <ActionForm action={recordForwarderInvoice.bind(null, shipmentId)} submitLabel="Record invoice" className="mt-3 grid gap-3 sm:grid-cols-2">
+            <summary className="flex cursor-pointer items-center gap-1.5 font-medium"><ChevronRight className="size-4 shrink-0 text-muted-foreground" />Record a forwarder invoice</summary>
+            <ActionForm action={recordForwarderInvoice.bind(null, shipmentId)} submitLabel="Record invoice" submitIcon={<ACTION_ICONS.invoice />} className="mt-3 grid gap-3 sm:grid-cols-2">
               <Field label="Invoice number" name="vendor_invoice_number" required maxLength={100} />
               <SelectField label="Billed company" name="company_id" options={(companies ?? []).map((c) => ({ value: c.id, label: `${c.code} · ${c.legal_name}` }))} required />
               <SelectField label="Currency" name="currency_code" options={(currencies ?? []).map((c) => ({ value: c.code, label: `${c.code} · ${c.name}` }))} defaultValue="IDR" required />

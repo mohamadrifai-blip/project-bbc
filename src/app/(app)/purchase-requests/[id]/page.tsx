@@ -1,7 +1,9 @@
+import { ACTION_ICONS } from "@/components/icons";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
-import { FileTextIcon } from "lucide-react";
+import { ChevronRight, FileTextIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { AuditHistory } from "@/components/audit-history";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -162,12 +164,7 @@ export default async function PurchaseRequestPage({
 
   return (
     <>
-      <Link
-        href={`/requirements/${pr.requirement_id}`}
-        className="text-sm text-muted-foreground hover:underline"
-      >
-        ← <Code>{pr.requirements?.requirement_code}</Code> {pr.requirements?.title}
-      </Link>
+      <BackLink href={`/requirements/${pr.requirement_id}`}><Code>{pr.requirements?.requirement_code}</Code> {pr.requirements?.title}</BackLink>
       <PageHeader
         code={pr.pr_number ?? "Draft purchase request"}
         title={pr.vendors?.name ?? "—"}
@@ -208,7 +205,7 @@ export default async function PurchaseRequestPage({
               )}
               <ActionForm
                 action={submitPurchaseRequest.bind(null, id)}
-                submitLabel="Submit for signature"
+                submitLabel="Submit for signature" submitIcon={<ACTION_ICONS.submit />}
                 className="grid gap-2"
               >
                 <p className="text-sm text-muted-foreground">
@@ -223,7 +220,7 @@ export default async function PurchaseRequestPage({
               <div className="grid gap-8 text-sm md:grid-cols-2">
                 <ActionForm
                   action={recordSignedPo.bind(null, id)}
-                  submitLabel="Record signed PO"
+                  submitLabel="Record signed PO" submitIcon={<ACTION_ICONS.accept />}
                   className="grid content-start gap-3"
                 >
                   <p className="font-medium">Signed</p>
@@ -259,7 +256,7 @@ export default async function PurchaseRequestPage({
                 </ActionForm>
                 <ActionForm
                   action={recordRejection.bind(null, id)}
-                  submitLabel="Record rejection"
+                  submitLabel="Record rejection" submitIcon={<ACTION_ICONS.reject />}
                   submitVariant="outline"
                   className="grid content-start gap-3 border-t pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-8"
                 >
@@ -503,7 +500,7 @@ export default async function PurchaseRequestPage({
                 </p>
                 {(poDocs ?? []).map((d) => (
                   <a key={d.id} href={`/documents/${d.id}`} className="inline-flex items-center gap-1.5 text-primary hover:underline">
-                    <FileTextIcon className="size-4" aria-hidden />
+                    <FileTextIcon className="size-4 shrink-0" />
                     {d.file_name}
                   </a>
                 ))}
@@ -537,7 +534,7 @@ export default async function PurchaseRequestPage({
                       </p>
                       {a.comment && <p className="col-span-2">Reason: {a.comment}</p>}
                       <details className="col-span-2">
-                        <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
+                        <summary className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"><ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
                           What was submitted
                         </summary>
                         <ul className="mt-2 grid gap-1 text-xs">

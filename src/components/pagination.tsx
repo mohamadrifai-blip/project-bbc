@@ -1,3 +1,5 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -31,16 +33,16 @@ export function Pagination({
       <span className="tabular">{from}–{to} of {total}</span>
       {pages > 1 && (
         <span className="flex items-center gap-1">
-          <PageLink href={href(page - 1)} disabled={page <= 1} label="Previous page">‹</PageLink>
+          <PageLink href={href(page - 1)} disabled={page <= 1} label="Previous page"><ChevronLeft className="size-4" /></PageLink>
           <span className="tabular px-2">Page {page} of {pages}</span>
-          <PageLink href={href(page + 1)} disabled={page >= pages} label="Next page">›</PageLink>
+          <PageLink href={href(page + 1)} disabled={page >= pages} label="Next page"><ChevronRight className="size-4" /></PageLink>
         </span>
       )}
     </nav>
   );
 }
 
-function PageLink({ href, disabled, label, children }: { href: string; disabled: boolean; label: string; children: string }) {
+function PageLink({ href, disabled, label, children }: { href: string; disabled: boolean; label: string; children: ReactNode }) {
   const cls = "inline-flex size-8 items-center justify-center rounded-md border text-sm";
   return disabled ? (
     <span aria-disabled className={cn(cls, "opacity-40")} aria-label={label}>{children}</span>

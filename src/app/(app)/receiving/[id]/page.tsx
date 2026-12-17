@@ -1,5 +1,7 @@
+import { ACTION_ICONS } from "@/components/icons";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
@@ -57,7 +59,7 @@ export default async function ReceiptPage({ params }: PageProps<"/receiving/[id]
 
   return (
     <>
-      <Link href="/receiving" className="text-sm text-muted-foreground hover:underline">← Receiving</Link>
+      <BackLink href="/receiving">Receiving</BackLink>
       <PageHeader
         code={g.receipt_number}
         title={service ? "Service acceptance" : "Receipt"}
@@ -78,7 +80,7 @@ export default async function ReceiptPage({ params }: PageProps<"/receiving/[id]
         <div className="grid min-w-0 content-start gap-10">
           {canInspect ? (
             <Section title="Complete inspection">
-                <ActionForm action={completeInspection.bind(null, id)} submitLabel="Complete inspection and post stock" className="grid gap-4">
+                <ActionForm action={completeInspection.bind(null, id)} submitLabel="Complete inspection and post stock" submitIcon={<ACTION_ICONS.inspect />} className="grid gap-4">
                   <p className="text-sm text-muted-foreground">
                     Accepted quantity goes into stock at the chosen location; rejected quantity stays open on the PO. For serial products, paste the vendor serials,
                     one per line, or leave the box empty and the system generates them (D-19).

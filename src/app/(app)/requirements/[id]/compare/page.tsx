@@ -1,4 +1,6 @@
+import { Info } from "lucide-react";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { Code } from "@/components/code";
 import { EmptyState } from "@/components/empty-state";
@@ -75,7 +77,7 @@ export default async function ComparePage({ params }: PageProps<"/requirements/[
 
   return (
     <>
-      <Link href={`/requirements/${r.id}`} className="text-sm text-muted-foreground hover:underline">← <Code>{r.requirement_code}</Code> {r.title}</Link>
+      <BackLink href={`/requirements/${r.id}`}><Code>{r.requirement_code}</Code> {r.title}</BackLink>
       <PageHeader
         code={r.requirement_code}
         title="Compare quotations"
@@ -84,6 +86,7 @@ export default async function ComparePage({ params }: PageProps<"/requirements/[
       />
       {currencies.size > 1 && (
         <Alert className="mb-6 max-w-3xl">
+          <Info />
           <AlertDescription>
             These quotations are in different currencies ({[...currencies].join(", ")}). Totals are not converted, so “Lowest” only compares quotations in the same currency.
           </AlertDescription>

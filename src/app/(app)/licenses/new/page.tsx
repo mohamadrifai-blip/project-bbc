@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { ActionForm } from "@/components/action-form";
 import { PageHeader } from "@/components/page-header";
 import { requireRole } from "@/lib/auth/current-user";
@@ -14,7 +15,7 @@ export default async function NewLicensePage() {
   const options = await licenseOptions(await createClient());
   return (
     <>
-      <Link href="/licenses" className="text-sm text-muted-foreground hover:underline">← Licenses</Link>
+      <BackLink href="/licenses">Licenses</BackLink>
       <PageHeader title="New license" description="For a product tracked as a license. A perpetual license has no expiry date; any other type needs one." />
       <div className="max-w-3xl">
           {!options.products.length && (

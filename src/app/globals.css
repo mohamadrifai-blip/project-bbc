@@ -219,3 +219,24 @@
     }
   }
 }
+
+/* Disclosures: Lucide's chevron replaces the browser's marker and turns down when open
+   (docs/design/ICON_GUIDELINES.md §5). */
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary > .lucide-chevron-right {
+  transition: rotate 150ms ease-out;
+}
+details[open] > summary > .lucide-chevron-right {
+  rotate: 90deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  summary > .lucide-chevron-right {
+    transition: none;
+  }
+}
+

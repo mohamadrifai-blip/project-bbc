@@ -1,3 +1,5 @@
+import { PasswordInput } from "@/components/password-input";
+import { STATE_ICONS } from "@/components/icons";
 import { ActionForm } from "@/components/action-form";
 import { BrandMark } from "@/components/brand-mark";
 import { Input } from "@/components/ui/input";
@@ -26,7 +28,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <CardDescription>Sign in with the account your administrator created for you.</CardDescription>
         </CardHeader>
         <CardContent>
-          {noticeText && <p className="mb-4 rounded-md bg-tone-info-bg p-3 text-sm text-tone-info-fg">{noticeText}</p>}
+          {noticeText && (
+            <p className="mb-4 flex items-start gap-2 rounded-md bg-tone-info-bg p-3 text-sm text-tone-info-fg">
+              <STATE_ICONS.info className="mt-0.5 size-4 shrink-0" />
+              <span>{noticeText}</span>
+            </p>
+          )}
           <ActionForm action={signIn} submitLabel="Sign in">
             <input type="hidden" name="next" value={typeof next === "string" ? next : "/"} />
             <div className="grid gap-2">
@@ -35,7 +42,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" name="password" type="password" autoComplete="current-password" required />
+              <PasswordInput id="password" name="password" autoComplete="current-password" required />
             </div>
           </ActionForm>
         </CardContent>

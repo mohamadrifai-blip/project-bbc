@@ -1,3 +1,5 @@
+import { FileText } from "lucide-react";
+import { ACTION_ICONS } from "@/components/icons";
 import { ActionForm } from "@/components/action-form";
 import { NativeSelect } from "@/components/form-fields";
 import { StatusBadge } from "@/components/status-badge";
@@ -70,7 +72,10 @@ export async function DocumentsPanel({
               return (
                 <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
-                    <a href={`/documents/${d.id}`} className="font-medium text-primary hover:underline">{d.file_name}</a>
+                    <a href={`/documents/${d.id}`} className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline">
+                      <FileText className="size-4 shrink-0" />
+                      <span className="break-all">{d.file_name}</span>
+                    </a>
                     <p className="text-xs text-muted-foreground">
                       {d.document_types?.name} · {size(d.file_size)} · {d.uploader?.full_name ?? "—"} · {formatDateTime(d.created_at)}
                     </p>
@@ -96,7 +101,7 @@ export async function DocumentsPanel({
           </ul>
         )}
         {canAttach && uploadable.length > 0 && (
-          <ActionForm action={uploadDocument.bind(null, parentType, parentId, pagePath)} submitLabel="Upload" submitVariant="outline" resetOnSuccess className="grid gap-3">
+          <ActionForm action={uploadDocument.bind(null, parentType, parentId, pagePath)} submitLabel="Upload" submitIcon={<ACTION_ICONS.upload />} submitVariant="outline" resetOnSuccess className="grid gap-3">
             <div className="grid gap-3 sm:grid-cols-[14rem_1fr]">
               <NativeSelect name="document_type" options={uploadable.map((t) => ({ value: t.code, label: t.name }))} placeholder="Document type" aria-label="Document type" required />
               <Input type="file" name="file" required aria-label="File" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.docx,.doc,.csv,.zip" />

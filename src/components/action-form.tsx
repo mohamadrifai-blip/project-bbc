@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { STATE_ICONS } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/lib/errors";
@@ -13,6 +14,7 @@ export function ActionForm({
   action,
   children,
   submitLabel,
+  submitIcon,
   submitVariant,
   resetOnSuccess = false,
   onSuccess,
@@ -22,6 +24,11 @@ export function ActionForm({
   action: Action;
   children: ReactNode;
   submitLabel: string;
+  /**
+   * A workflow step's icon from ACTION_ICONS, as an element (`<ACTION_ICONS.submit />`): server pages
+   * cannot pass a component to this client form. Generic saves stay text only (ICON_GUIDELINES.md §7).
+   */
+  submitIcon?: ReactNode;
   submitVariant?: "default" | "outline" | "destructive";
   resetOnSuccess?: boolean;
   /** Called once per successful result, e.g. to close the dialog holding the form. */
@@ -69,35 +76,45 @@ export function ActionForm({
     >
       {children}
       <div className="flex items-center gap-3">
-        <SubmitButton label={submitLabel} variant={submitVariant} pending={pending} />
+        <SubmitButton label={submitLabel} icon={submitIcon} variant={submitVariant} pending={pending} />
         {extraActions}
-        {state && (
-          <p
-            key={state.at}
-            role={state.ok ? "status" : "alert"}
-            className={cn("enter-rise text-sm", state.ok ? "text-tone-success-fg" : "text-tone-danger-fg")}
-          >
-            {state.ok ? (state.message ?? "Saved.") : state.error}
-          </p>
-        )}
+        {state && <ResultMessage key={state.at} result={state} />}
       </div>
     </form>
   );
 }
 
+/** The result of a save, marked by icon and wording as well as colour. */
+function ResultMessage({ result }: { result: ActionResult }) {
+  const Icon = result.ok ? STATE_ICONS.success : STATE_ICONS.error;
+  return (
+    <p
+      role={result.ok ? "status" : "alert"}
+      className={cn("enter-rise flex items-start gap-1.5 text-sm", result.ok ? "text-tone-success-fg" : "text-tone-danger-fg")}
+    >
+      <Icon className="mt-0.5 size-4 shrink-0" />
+      <span>{result.ok ? (result.message ?? "Saved.") : result.error}</span>
+    </p>
+  );
+}
+
 export function SubmitButton({
   label,
+  icon,
   variant,
   pending: pendingProp,
 }: {
   label: string;
+  icon?: ReactNode;
   variant?: "default" | "outline" | "destructive";
   pending?: boolean;
 }) {
   const status = useFormStatus();
   const pending = pendingProp ?? status.pending;
+  const Saving = STATE_ICONS.saving;
   return (
     <Button type="submit" disabled={pending} variant={variant}>
+      {pending ? <Saving className="motion-safe:animate-spin" /> : icon}
       {pending ? "Saving…" : label}
     </Button>
   );

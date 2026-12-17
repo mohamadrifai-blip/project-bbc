@@ -1,0 +1,113 @@
+import {
+  ArrowLeftRight,
+  Banknote,
+  Bell,
+  Boxes,
+  Building2,
+  ChartColumn,
+  Check,
+  CheckCheck,
+  CircleAlert,
+  CircleCheck,
+  ClipboardCheck,
+  ClipboardList,
+  Columns3,
+  FileSignature,
+  FolderKanban,
+  Gauge,
+  HardDrive,
+  History,
+  Inbox,
+  Info,
+  KeyRound,
+  ListChecks,
+  ListTodo,
+  LoaderCircle,
+  LogOut,
+  type LucideIcon,
+  MessageSquareText,
+  Package,
+  PackageCheck,
+  PackageOpen,
+  Plus,
+  Printer,
+  Receipt,
+  SearchCheck,
+  Send,
+  ShoppingCart,
+  Store,
+  Trash2,
+  TriangleAlert,
+  Truck,
+  Upload,
+  Users,
+  Warehouse,
+  X,
+} from "lucide-react";
+
+/*
+ * One icon per meaning, so a module or workflow step looks the same in the sidebar, on the
+ * dashboard and on its buttons (docs/design/ICON_GUIDELINES.md §8). Plain data: safe to import
+ * from server and client components alike.
+ */
+
+/** Module icons, keyed by the route the sidebar links to. */
+export const MODULE_ICONS: Record<string, LucideIcon> = {
+  "/": Inbox,
+  "/overview": Gauge,
+  "/notifications": Bell,
+  "/requirements": ClipboardList,
+  "/purchase-requests": FileSignature,
+  "/purchase-orders": ShoppingCart,
+  "/projects": FolderKanban,
+  "/activities": MessageSquareText,
+  "/action-items": ListTodo,
+  "/shipments": Truck,
+  "/receiving": PackageCheck,
+  "/inventory": Boxes,
+  "/inventory/movements": ArrowLeftRight,
+  "/assets": HardDrive,
+  "/licenses": KeyRound,
+  "/invoices": Receipt,
+  "/payments": Banknote,
+  "/reports": ChartColumn,
+  "/vendors": Store,
+  "/products": Package,
+  "/locations": Warehouse,
+  "/settings/users": Users,
+  "/settings/companies": Building2,
+  "/settings/lists": ListChecks,
+  "/settings/audit-log": History,
+  /** Not a page of its own: the technical-review queue on the dashboard. */
+  "#technical-reviews": SearchCheck,
+};
+
+/** Workflow steps and common actions. */
+export const ACTION_ICONS = {
+  create: Plus,
+  submit: Send,
+  accept: Check,
+  reject: X,
+  compare: Columns3,
+  purchaseRequest: FileSignature,
+  invoice: Receipt,
+  payment: Banknote,
+  receive: PackageCheck,
+  inspect: ClipboardCheck,
+  issue: PackageOpen,
+  transfer: ArrowLeftRight,
+  delete: Trash2,
+  upload: Upload,
+  print: Printer,
+  markAllRead: CheckCheck,
+  signOut: LogOut,
+} satisfies Record<string, LucideIcon>;
+
+/** Feedback states. */
+export const STATE_ICONS = {
+  success: CircleCheck,
+  error: CircleAlert,
+  info: Info,
+  warning: TriangleAlert,
+  saving: LoaderCircle,
+} satisfies Record<string, LucideIcon>;

@@ -1,3 +1,5 @@
+import { ChevronRight } from "lucide-react";
+import { ACTION_ICONS } from "@/components/icons";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { Field, SelectField, TextAreaField, type Option } from "@/components/form-fields";
@@ -141,7 +143,7 @@ export default async function StockPage({ searchParams }: PageProps<"/inventory"
 
         {canMove && (
           <Section title="Stock actions"><div className="grid gap-3 text-sm">
-              <StockAction title="Issue to a project" action={moveStock.bind(null, "issue")} submitLabel="Issue">
+              <StockAction title="Issue to a project" action={moveStock.bind(null, "issue")} submitLabel="Issue" submitIcon={<ACTION_ICONS.issue />}>
                 <ProductLocation products={bulk} locations={locationOptions} />
                 <SelectField label="Project" name="project_id" options={projectOptions} placeholder="Choose" required />
                 <Field label="Quantity" name="quantity" type="number" min={0.001} step="any" required />
@@ -154,7 +156,7 @@ export default async function StockPage({ searchParams }: PageProps<"/inventory"
                 <Field label="Quantity" name="quantity" type="number" min={0.001} step="any" required />
                 <TextAreaField label="Notes" name="notes" className="sm:col-span-2" rows={2} />
               </StockAction>
-              <StockAction title="Transfer between locations" action={moveStock.bind(null, "transfer")} submitLabel="Transfer">
+              <StockAction title="Transfer between locations" action={moveStock.bind(null, "transfer")} submitLabel="Transfer" submitIcon={<ACTION_ICONS.transfer />}>
                 <SelectField label="Product" name="product_id" options={bulk} placeholder="Choose" required />
                 <Field label="Quantity" name="quantity" type="number" min={0.001} step="any" required />
                 <SelectField label="From" name="location_id" options={locationOptions} placeholder="Choose" required />
@@ -187,13 +189,13 @@ function ProductLocation({ products, locations }: { products: Option[]; location
   );
 }
 
-function StockAction({ title, action, submitLabel, children }: {
-  title: string; action: Parameters<typeof ActionForm>[0]["action"]; submitLabel: string; children: React.ReactNode;
+function StockAction({ title, action, submitLabel, submitIcon, children }: {
+  title: string; action: Parameters<typeof ActionForm>[0]["action"]; submitLabel: string; submitIcon?: React.ReactNode; children: React.ReactNode;
 }) {
   return (
     <details className="rounded-md border px-4 py-3">
-      <summary className="cursor-pointer font-medium">{title}</summary>
-      <ActionForm action={action} submitLabel={submitLabel} resetOnSuccess className="mt-3 grid gap-3 sm:grid-cols-2">
+      <summary className="flex cursor-pointer items-center gap-1.5 font-medium"><ChevronRight className="size-4 shrink-0 text-muted-foreground" />{title}</summary>
+      <ActionForm action={action} submitLabel={submitLabel} submitIcon={submitIcon} resetOnSuccess className="mt-3 grid gap-3 sm:grid-cols-2">
         {children}
       </ActionForm>
     </details>

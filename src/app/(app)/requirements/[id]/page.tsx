@@ -1,6 +1,9 @@
+import { ACTION_ICONS } from "@/components/icons";
+import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
@@ -92,7 +95,7 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
 
   return (
     <>
-      <Link href="/requirements" className="text-sm text-muted-foreground hover:underline">← Requirements</Link>
+      <BackLink href="/requirements">Requirements</BackLink>
       <PageHeader
         code={r.requirement_code ?? "Draft requirement"}
         title={r.title}
@@ -139,7 +142,7 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
         <div className="grid min-w-0 content-start gap-10">
           {canEdit && r.status === "draft" && (
             <Section title="Ready to submit?">
-              <ActionForm action={submitRequirement.bind(null, r.id)} submitLabel="Submit to Procurement" className="grid gap-2 text-sm">
+              <ActionForm action={submitRequirement.bind(null, r.id)} submitLabel="Submit to Procurement" submitIcon={<ACTION_ICONS.submit />} className="grid gap-2 text-sm">
                 <p className="text-muted-foreground">Procurement is notified and gives it a REQ number.</p>
               </ActionForm>
             </Section>
@@ -148,11 +151,11 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
           {isProcurement && r.status === "submitted" && (
             <Section title="Accept or reject">
               <div className="grid gap-8 text-sm md:grid-cols-2">
-                <ActionForm action={acceptRequirement.bind(null, r.id)} submitLabel="Accept" className="grid content-start gap-3">
+                <ActionForm action={acceptRequirement.bind(null, r.id)} submitLabel="Accept" submitIcon={<ACTION_ICONS.accept />} className="grid content-start gap-3">
                   <SelectField label="Technical review by" name="technical_review_policy" options={REVIEW_POLICIES} placeholder="Choose" required />
                   <SelectField label="Procurement owner" name="procurement_owner_id" defaultValue={user.id} options={buyerOptions} />
                 </ActionForm>
-                <ActionForm action={rejectRequirement.bind(null, r.id)} submitLabel="Reject" submitVariant="outline" className="grid content-start gap-3 border-t pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-8">
+                <ActionForm action={rejectRequirement.bind(null, r.id)} submitLabel="Reject" submitIcon={<ACTION_ICONS.reject />} submitVariant="outline" className="grid content-start gap-3 border-t pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-8">
                   <Input name="comment" placeholder="Reason for rejecting" aria-label="Reason for rejecting" required />
                 </ActionForm>
               </div>
@@ -202,7 +205,7 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
               </div>
               {canEdit && (
                 <details className="rounded-md border px-4 py-3 open:pb-4" open={items.length === 0}>
-                  <summary className="cursor-pointer text-sm font-medium">Add an item</summary>
+                  <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium"><ChevronRight className="size-4 shrink-0 text-muted-foreground" />Add an item</summary>
                   <ActionForm action={addItem.bind(null, r.id)} submitLabel="Add item" resetOnSuccess className="mt-4 grid gap-4">
                     <div className="grid gap-4 sm:grid-cols-2">
                       <Field label="Description" name="description" id="item-description" required maxLength={500} className="sm:col-span-2" />
@@ -250,7 +253,7 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
         <aside className="grid min-w-0 content-start gap-10">
           {isProcurement && r.status === "in_progress" && (
             <Section title="Complete">
-              <ActionForm action={completeRequirement.bind(null, r.id)} submitLabel="Mark completed" submitVariant="outline" className="grid gap-2 text-sm">
+              <ActionForm action={completeRequirement.bind(null, r.id)} submitLabel="Mark completed" submitIcon={<ACTION_ICONS.accept />} submitVariant="outline" className="grid gap-2 text-sm">
                 <p className="text-muted-foreground">When everything needed has been bought and received.</p>
               </ActionForm>
             </Section>

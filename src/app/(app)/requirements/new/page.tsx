@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { ActionForm } from "@/components/action-form";
 import { SelectField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
@@ -21,7 +21,7 @@ export default async function NewRequirementPage({ searchParams }: PageProps<"/r
 
   return (
     <>
-      <Link href="/requirements" className="text-sm text-muted-foreground hover:underline">← Requirements</Link>
+      <BackLink href="/requirements">Requirements</BackLink>
       <PageHeader title="New requirement" description="Save it as a draft, add the items, then submit it to Procurement." />
       <div className="max-w-3xl">
           <ActionForm action={createRequirement} submitLabel="Save draft">

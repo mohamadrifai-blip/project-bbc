@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
@@ -17,7 +17,7 @@ export default async function NewProjectPage() {
 
   return (
     <>
-      <Link href="/projects" className="text-sm text-muted-foreground hover:underline">← Projects</Link>
+      <BackLink href="/projects">Projects</BackLink>
       <PageHeader title="New project" description="Use the project ID the company already uses, e.g. BPH25." />
       <div className="max-w-3xl">
           <ActionForm action={createProject} submitLabel="Create project">

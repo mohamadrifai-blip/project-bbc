@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { ActionForm } from "@/components/action-form";
 import { PageHeader } from "@/components/page-header";
 import { requireRole } from "@/lib/auth/current-user";
@@ -19,7 +19,7 @@ export default async function NewActivityPage({ searchParams }: PageProps<"/acti
 
   return (
     <>
-      <Link href="/activities" className="text-sm text-muted-foreground hover:underline">← Activities</Link>
+      <BackLink href="/activities">Activities</BackLink>
       <PageHeader title="Log activity" description="Participants and action items are added after saving." />
       <div className="max-w-3xl">
           <ActionForm action={createActivity} submitLabel="Save activity">

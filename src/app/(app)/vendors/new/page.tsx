@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
@@ -18,7 +18,7 @@ export default async function NewVendorPage() {
 
   return (
     <>
-      <Link href="/vendors" className="text-sm text-muted-foreground hover:underline">← Vendors</Link>
+      <BackLink href="/vendors">Vendors</BackLink>
       <PageHeader title="New vendor" description="Before saving, similar names are checked so the same vendor is not added twice." />
       <div className="max-w-3xl">
           <ActionForm action={createVendor} submitLabel="Create vendor">

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
@@ -32,7 +32,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
 
   return (
     <>
-      <Link href="/products" className="text-sm text-muted-foreground hover:underline">← Products</Link>
+      <BackLink href="/products">Products</BackLink>
       <PageHeader title={product.name} />
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="max-w-3xl">

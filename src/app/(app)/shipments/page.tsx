@@ -1,3 +1,4 @@
+import { ACTION_ICONS } from "@/components/icons";
 import Link from "next/link";
 import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
 import { EmptyListRow } from "@/components/empty-state";
@@ -53,7 +54,7 @@ export default async function ShipmentsPage({ searchParams }: PageProps<"/shipme
       <PageHeader
         title="Shipments"
         description="Inbound shipments from vendors. One shipment can carry lines of several POs."
-        actions={hasAnyRole(user.roles, CAN.manageShipments) && <Link href="/shipments/new" className={buttonVariants()}>New shipment</Link>}
+        actions={hasAnyRole(user.roles, CAN.manageShipments) && <Link href="/shipments/new" className={buttonVariants()}><ACTION_ICONS.create />New shipment</Link>}
       />
       <ListToolbar q={q} placeholder="Shipment or AWB number" filters={[{ name: "status", value: status, options: toOptions(SHIPMENT_STATUS), all: "Open (not cancelled)" }]} />
       <div className="rounded-lg border">

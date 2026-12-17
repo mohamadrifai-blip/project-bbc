@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
@@ -46,7 +46,7 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
 
   return (
     <>
-      <Link href="/vendors" className="text-sm text-muted-foreground hover:underline">← Vendors</Link>
+      <BackLink href="/vendors">Vendors</BackLink>
       <PageHeader code={vendor.vendor_code} title={vendor.name} meta={vendor.legal_name ?? undefined} actions={<Status map={VENDOR_STATUS} value={vendor.status} />} />
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid min-w-0 content-start gap-10">

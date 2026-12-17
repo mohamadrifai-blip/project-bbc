@@ -1,3 +1,4 @@
+import { ACTION_ICONS } from "@/components/icons";
 import Link from "next/link";
 import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
 import { EmptyListRow } from "@/components/empty-state";
@@ -54,7 +55,7 @@ export default async function LicensesPage({ searchParams }: PageProps<"/license
       <PageHeader
         title="Licenses"
         description="Subscriptions, maintenance and perpetual licenses. Expiry is tracked in 90, 60 and 30-day windows; owners and Procurement get reminders (D-25)."
-        actions={hasAnyRole(user.roles, CAN.manageLicenses) && <Link href="/licenses/new" className={buttonVariants()}>New license</Link>}
+        actions={hasAnyRole(user.roles, CAN.manageLicenses) && <Link href="/licenses/new" className={buttonVariants()}><ACTION_ICONS.create />New license</Link>}
       />
       <ListToolbar
         q={q}

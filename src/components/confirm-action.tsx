@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { ACTION_ICONS } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/errors";
 
@@ -85,7 +86,7 @@ export function ConfirmForm({
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="outline">{trigger}</Button>
+        <Button variant="outline"><ACTION_ICONS.delete />{trigger}</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -93,7 +94,7 @@ export function ConfirmForm({
           <AlertDialogDescription>{consequence}</AlertDialogDescription>
         </AlertDialogHeader>
         <form action={action} className="flex items-center gap-3">
-          <Button type="submit" variant="destructive">{confirmLabel}</Button>
+          <Button type="submit" variant="destructive"><ACTION_ICONS.delete />{confirmLabel}</Button>
           <AlertDialogCancel>Keep it</AlertDialogCancel>
         </form>
       </AlertDialogContent>

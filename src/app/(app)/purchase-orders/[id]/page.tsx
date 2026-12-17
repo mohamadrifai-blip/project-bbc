@@ -1,5 +1,8 @@
+import { ACTION_ICONS } from "@/components/icons";
+import { ChevronRight } from "lucide-react";
 import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import type { Metadata } from "next";
@@ -190,8 +193,8 @@ async function CommercialView({ id, isProcurement }: { id: string; isProcurement
               </div>
               {canInvoice && (
                 <details className="rounded-md border p-4" open={(invoices ?? []).length === 0}>
-                  <summary className="cursor-pointer text-sm font-medium">Record invoice</summary>
-                  <ActionForm action={recordInvoice.bind(null, id)} submitLabel="Record invoice" className="mt-4 grid gap-4 sm:grid-cols-4">
+                  <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium"><ChevronRight className="size-4 shrink-0 text-muted-foreground" />Record invoice</summary>
+                  <ActionForm action={recordInvoice.bind(null, id)} submitLabel="Record invoice" submitIcon={<ACTION_ICONS.invoice />} className="mt-4 grid gap-4 sm:grid-cols-4">
                     <Field label="Vendor invoice number" name="vendor_invoice_number" required className="sm:col-span-2" />
                     <SelectField label="Type" name="invoice_type" options={INVOICE_TYPES} defaultValue="standard" />
                     <div />
@@ -317,11 +320,9 @@ async function Header({
   return (
     <>
       {requirement ? (
-        <Link href={`/requirements/${requirement.id}`} className="text-sm text-muted-foreground hover:underline">
-          ← <Code>{requirement.code}</Code> {requirement.title}
-        </Link>
+        <BackLink href={`/requirements/${requirement.id}`}><Code>{requirement.code}</Code> {requirement.title}</BackLink>
       ) : (
-        <Link href="/purchase-orders" className="text-sm text-muted-foreground hover:underline">← Purchase orders</Link>
+        <BackLink href="/purchase-orders">Purchase orders</BackLink>
       )}
       <PageHeader
         code={po.po_number}

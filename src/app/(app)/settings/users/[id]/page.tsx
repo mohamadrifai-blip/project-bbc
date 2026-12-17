@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
@@ -23,7 +23,7 @@ export default async function EditUserPage({ params }: PageProps<"/settings/user
 
   return (
     <>
-      <Link href="/settings/users" className="text-sm text-muted-foreground hover:underline">← Users & roles</Link>
+      <BackLink href="/settings/users">Users & roles</BackLink>
       <PageHeader title={user.full_name} description={user.email} />
       <div className="grid gap-6 xl:grid-cols-[28rem_1fr]">
         <div className="max-w-3xl">

@@ -1,6 +1,9 @@
+import { ACTION_ICONS } from "@/components/icons";
+import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
@@ -65,9 +68,7 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
 
   return (
     <>
-      <Link href={`/requirements/${q.requirement_id}`} className="text-sm text-muted-foreground hover:underline">
-        ← <Code>{q.requirements?.requirement_code}</Code> {q.requirements?.title}
-      </Link>
+      <BackLink href={`/requirements/${q.requirement_id}`}><Code>{q.requirements?.requirement_code}</Code> {q.requirements?.title}</BackLink>
       <PageHeader
         title={`${q.vendors?.name} · revision ${q.revision_number}`}
         description={[q.vendor_quotation_number && `Vendor ref. ${q.vendor_quotation_number}`, `dated ${formatDate(q.quotation_date)}`].filter(Boolean).join(" · ")}
@@ -87,7 +88,7 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
                 <Input name="reason" placeholder="Reason" aria-label="Reason for withdrawing" required />
               </ConfirmAction>
             )}
-            {canEdit && <Button asChild><Link href={`/quotations/${id}/purchase-request`}>Create purchase request</Link></Button>}
+            {canEdit && <Button asChild><Link href={`/quotations/${id}/purchase-request`}><ACTION_ICONS.purchaseRequest />Create purchase request</Link></Button>}
           </div>
         }
       />
@@ -152,7 +153,7 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
               </div>
               {canEdit && (
                 <details className="rounded-md border px-4 py-3">
-                  <summary className="cursor-pointer text-sm font-medium">Add a line</summary>
+                  <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium"><ChevronRight className="size-4 shrink-0 text-muted-foreground" />Add a line</summary>
                   <ActionForm action={addLine.bind(null, id)} submitLabel="Add line" resetOnSuccess className="mt-4 grid gap-4">
                     <div className="grid gap-4 sm:grid-cols-3">
                       <Field label="Description" name="description" id="line-description" required className="sm:col-span-3" />

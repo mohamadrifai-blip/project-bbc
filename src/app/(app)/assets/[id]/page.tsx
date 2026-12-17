@@ -1,5 +1,8 @@
+import { ACTION_ICONS } from "@/components/icons";
+import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -57,7 +60,7 @@ export default async function AssetPage({ params }: PageProps<"/assets/[id]">) {
 
   return (
     <>
-      <Link href="/assets" className="text-sm text-muted-foreground hover:underline">← Assets</Link>
+      <BackLink href="/assets">Assets</BackLink>
       <PageHeader
         code={a.serial_number}
         title={a.products?.name ?? "Asset"}
@@ -116,16 +119,16 @@ export default async function AssetPage({ params }: PageProps<"/assets/[id]">) {
                 ) : (
                   <>
                     <details open className="rounded-md border px-4 py-3">
-                      <summary className="cursor-pointer font-medium">Issue to a project</summary>
-                      <ActionForm action={moveAsset.bind(null, id, "issue")} submitLabel="Issue" className="mt-3 grid gap-3">
+                      <summary className="flex cursor-pointer items-center gap-1.5 font-medium"><ChevronRight className="size-4 shrink-0 text-muted-foreground" />Issue to a project</summary>
+                      <ActionForm action={moveAsset.bind(null, id, "issue")} submitLabel="Issue" submitIcon={<ACTION_ICONS.issue />} className="mt-3 grid gap-3">
                         <SelectField label="Project" name="project_id" options={projectOptions} placeholder="Choose" defaultValue={a.project_id ?? ""} required />
                         <Field label="Person in charge (PIC)" name="pic_name" required hint="Who takes it to the client (D-17)." />
                         <TextAreaField label="Notes" name="notes" rows={2} />
                       </ActionForm>
                     </details>
                     <details className="rounded-md border px-4 py-3">
-                      <summary className="cursor-pointer font-medium">Transfer</summary>
-                      <ActionForm action={moveAsset.bind(null, id, "transfer")} submitLabel="Transfer" className="mt-3 grid gap-3">
+                      <summary className="flex cursor-pointer items-center gap-1.5 font-medium"><ChevronRight className="size-4 shrink-0 text-muted-foreground" />Transfer</summary>
+                      <ActionForm action={moveAsset.bind(null, id, "transfer")} submitLabel="Transfer" submitIcon={<ACTION_ICONS.transfer />} className="mt-3 grid gap-3">
                         <SelectField label="To location" name="location_id" options={locationOptions.filter((l) => l.value !== a.location_id)} placeholder="Choose" required />
                         <TextAreaField label="Notes" name="notes" rows={2} />
                       </ActionForm>

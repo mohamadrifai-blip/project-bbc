@@ -1,3 +1,4 @@
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { NativeSelect, type Option } from "@/components/form-fields";
 import { SubmitOnChange } from "@/components/submit-on-change";
@@ -45,7 +46,10 @@ export function ListToolbar({
       )}
     <form method="get" className="flex flex-wrap items-center gap-2" role="search">
       {Object.entries(keep).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-      <Input name="q" defaultValue={q} placeholder={placeholder} aria-label="Search" className="w-full sm:w-64" />
+      <div className="relative w-full sm:w-64">
+        <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input name="q" defaultValue={q} placeholder={placeholder} aria-label="Search" className="pl-8" />
+      </div>
       {filters.map((f) => (
         <NativeSelect key={f.name} name={f.name} defaultValue={f.value ?? ""} options={f.options} placeholder={f.all} aria-label={f.all} className="w-auto" />
       ))}

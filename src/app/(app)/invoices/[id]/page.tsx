@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { ACTION_ICONS } from "@/components/icons";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import type { Metadata } from "next";
@@ -60,10 +61,10 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
   return (
     <>
       {inv.purchase_orders && (
-        <Link href={`/purchase-orders/${inv.purchase_orders.id}`} className="text-sm text-muted-foreground hover:underline">← PO {inv.purchase_orders.po_number}</Link>
+        <BackLink href={`/purchase-orders/${inv.purchase_orders.id}`}>PO {inv.purchase_orders.po_number}</BackLink>
       )}
       {inv.shipments && (
-        <Link href={`/shipments/${inv.shipments.id}`} className="text-sm text-muted-foreground hover:underline">← Shipment {inv.shipments.shipment_number}</Link>
+        <BackLink href={`/shipments/${inv.shipments.id}`}>Shipment {inv.shipments.shipment_number}</BackLink>
       )}
       <PageHeader
         title={`Invoice ${inv.vendor_invoice_number} · ${inv.vendors?.name}`}
@@ -158,7 +159,7 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
         <aside className="grid min-w-0 content-start gap-10">
           {isProcurement && open && outstanding > 0 && (
             <Section title="Record payment">
-                <ActionForm action={recordPayment.bind(null, id)} submitLabel="Record payment" resetOnSuccess className="grid gap-3 text-sm">
+                <ActionForm action={recordPayment.bind(null, id)} submitLabel="Record payment" submitIcon={<ACTION_ICONS.payment />} resetOnSuccess className="grid gap-3 text-sm">
                   <Field label="Amount" name="amount" type="number" min={0.01} max={outstanding} step="0.01" defaultValue={outstanding} required hint={`Up to ${money(outstanding)} outstanding.`} />
                   <Field label="Payment date" name="payment_date" type="date" max={todayJakarta()} defaultValue={todayJakarta()} required />
                   <SelectField label="Method" name="payment_method" options={PAYMENT_METHODS} defaultValue="bank_transfer" />

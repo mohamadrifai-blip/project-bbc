@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { ACTION_ITEM_SELECT, ActionItemsTable, NewActionItem } from "@/components/action-items";
@@ -51,7 +51,7 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
 
   return (
     <>
-      <Link href="/activities" className="text-sm text-muted-foreground hover:underline">← Activities</Link>
+      <BackLink href="/activities">Activities</BackLink>
       <PageHeader
         title={a.title}
         description={`${labelOf(ACTIVITY_TYPES, a.activity_type)} · ${formatDateTime(a.occurred_at)} · logged by ${a.creator?.full_name ?? "—"}`}

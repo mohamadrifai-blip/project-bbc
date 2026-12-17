@@ -1,3 +1,4 @@
+import { ACTION_ICONS } from "@/components/icons";
 import Link from "next/link";
 import { compact, ilike, ListToolbar, param } from "@/components/list-toolbar";
 import { EmptyListRow } from "@/components/empty-state";
@@ -36,7 +37,7 @@ export default async function ActivitiesPage({ searchParams }: PageProps<"/activ
       <PageHeader
         title="Activities"
         description="Meetings, calls and visits, with what was decided and who follows up."
-        actions={<Button asChild><Link href="/activities/new">Log activity</Link></Button>}
+        actions={<Button asChild><Link href="/activities/new"><ACTION_ICONS.create />Log activity</Link></Button>}
       />
       <ListToolbar q={q} placeholder="Title" filters={[{ name: "type", value: type, options: ACTIVITY_TYPES, all: "All types" }]} />
       <div className="rounded-lg border">

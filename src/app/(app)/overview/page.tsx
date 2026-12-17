@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { NativeSelect } from "@/components/form-fields";
 import { param } from "@/components/list-toolbar";
@@ -156,7 +157,10 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
                 const converted = [...per.values()].reduce((s, t) => s + t.count, 0) - unconverted;
                 return (
                   <Link key={m.key} href={`/reports/spending?${filterQuery({ measure: m.key })}`} className="grid content-start gap-1 rounded-md border p-4 hover:bg-muted/50">
-                    <span className="text-sm font-medium">{m.label}</span>
+                    <span className="flex items-center justify-between gap-2 text-sm font-medium">
+                      {m.label}
+                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                    </span>
                     <span className="text-xs text-muted-foreground">{m.hint}</span>
                     {!per.size && <span className="tabular text-lg">—</span>}
                     {[...per.entries()].map(([c, t]) => (

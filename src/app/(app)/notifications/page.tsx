@@ -1,3 +1,4 @@
+import { ACTION_ICONS } from "@/components/icons";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { PageHeader } from "@/components/page-header";
@@ -21,7 +22,7 @@ export default async function NotificationsPage() {
     <>
       <PageHeader
         title="Notifications"
-        actions={items?.some((n) => !n.read_at) ? <ActionForm action={markAllRead} submitLabel="Mark all as read">{null}</ActionForm> : null}
+        actions={items?.some((n) => !n.read_at) ? <ActionForm action={markAllRead} submitLabel="Mark all as read" submitIcon={<ACTION_ICONS.markAllRead />}>{null}</ActionForm> : null}
       />
       {!items?.length ? (
         <p className="text-sm text-muted-foreground">No notifications yet.</p>

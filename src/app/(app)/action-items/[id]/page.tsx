@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { ActionItemFields } from "@/components/action-items";
@@ -43,7 +44,7 @@ export default async function ActionItemPage({ params }: PageProps<"/action-item
 
   return (
     <>
-      <Link href="/action-items" className="text-sm text-muted-foreground hover:underline">← Action items</Link>
+      <BackLink href="/action-items">Action items</BackLink>
       <PageHeader
         title={a.title}
         description={`Created by ${a.creator?.full_name ?? "—"} · ${formatDateTime(a.created_at)}`}

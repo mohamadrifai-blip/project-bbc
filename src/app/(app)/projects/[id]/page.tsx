@@ -1,5 +1,7 @@
+import { ACTION_ICONS } from "@/components/icons";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
@@ -48,7 +50,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
 
   return (
     <>
-      <Link href="/projects" className="text-sm text-muted-foreground hover:underline">← Projects</Link>
+      <BackLink href="/projects">Projects</BackLink>
       <PageHeader
         code={project.project_code}
         title={project.name}
@@ -56,7 +58,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Status map={PROJECT_STATUS} value={project.status} />
-            <Button asChild variant="outline"><Link href={`/requirements/new?project=${project.id}`}>New requirement</Link></Button>
+            <Button asChild variant="outline"><Link href={`/requirements/new?project=${project.id}`}><ACTION_ICONS.create />New requirement</Link></Button>
           </div>
         }
       />

@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import Link from "next/link";
 import { Code } from "@/components/code";
 import { EmptyState } from "@/components/empty-state";
@@ -198,7 +199,11 @@ function SortHead({
     <TableHead aria-sort={active ? (ascending ? "ascending" : "descending") : "none"} className={className}>
       <Link href={`/purchase-requests?${sp}`} className="inline-flex items-center gap-1 hover:text-foreground">
         {label}
-        <span aria-hidden className={active ? "text-foreground" : "opacity-40"}>{active ? (ascending ? "↑" : "↓") : "↕"}</span>
+        {active ? (
+          ascending ? <ArrowUp className="size-3.5 text-foreground" /> : <ArrowDown className="size-3.5 text-foreground" />
+        ) : (
+          <ChevronsUpDown className="size-3.5 opacity-50" />
+        )}
       </Link>
     </TableHead>
   );
