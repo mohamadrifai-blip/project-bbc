@@ -23,9 +23,12 @@ test("PO → arrival → inspection with serials → assets → issue one to the
   await page.goto(`/products?q=${encodeURIComponent(product)}`);
   await expect(page.getByRole("link", { name: product })).toBeVisible();
   await page.goto("/locations");
-  await page.getByLabel("Code", { exact: true }).fill(location);
-  await page.getByLabel("Name", { exact: true }).fill(`Shelf ${suffix}`);
   await page.getByRole("button", { name: "Add location" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add a location" });
+  await dialog.getByLabel("Code", { exact: true }).fill(location);
+  await dialog.getByLabel("Name", { exact: true }).fill(`Shelf ${suffix}`);
+  await dialog.getByRole("button", { name: "Add location" }).click();
+  await expect(dialog).toBeHidden();
   await expect(page.getByRole("cell", { name: location })).toBeVisible();
 
   await signIn(page, "procurement");

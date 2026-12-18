@@ -1,25 +1,18 @@
+import type { ReactNode } from "react";
 import { CountryField } from "@/components/country-field";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field, TextAreaField } from "@/components/form-fields";
 
 type Company = { legal_name: string; country_code: string; tax_id: string | null; address: string | null };
 
-export function CompanyFields({ value }: { value?: Company }) {
+/** The company's fields in a two-column grid; `children` come first (the code, on the add form). */
+export function CompanyFields({ value, children }: { value?: Company; children?: ReactNode }) {
   return (
-    <>
-      <div className="grid gap-2">
-        <Label htmlFor="legal_name">Legal name</Label>
-        <Input id="legal_name" name="legal_name" defaultValue={value?.legal_name} required maxLength={200} placeholder="PT … / … Pte. Ltd." />
-      </div>
-      <CountryField defaultValue={value?.country_code} required className="gap-2" />
-      <div className="grid gap-2">
-        <Label htmlFor="tax_id">Tax ID (NPWP or equivalent)</Label>
-        <Input id="tax_id" name="tax_id" defaultValue={value?.tax_id ?? ""} maxLength={50} />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="address">Address</Label>
-        <textarea id="address" name="address" defaultValue={value?.address ?? ""} maxLength={500} rows={3} className="rounded-md border bg-transparent px-3 py-2 text-sm" />
-      </div>
-    </>
+    <div className="grid items-start gap-4 sm:grid-cols-2">
+      {children}
+      <Field label="Legal name" name="legal_name" defaultValue={value?.legal_name} required maxLength={200} placeholder="PT … / … Pte. Ltd." className={children ? undefined : "sm:col-span-2"} />
+      <CountryField defaultValue={value?.country_code} required />
+      <Field label="Tax ID (NPWP or equivalent)" name="tax_id" defaultValue={value?.tax_id ?? ""} maxLength={50} />
+      <TextAreaField label="Address" name="address" defaultValue={value?.address ?? ""} maxLength={500} className="sm:col-span-2" />
+    </div>
   );
 }

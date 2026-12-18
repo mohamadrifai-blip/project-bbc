@@ -141,13 +141,15 @@ test("a bank account with a SWIFT code can be added to a vendor", async ({ page 
   await page.goto(`/vendors?q=V${suffix}`);
   await page.getByRole("link", { name: `V${suffix}` }).click();
 
-  await page.getByLabel("Bank name").fill("HSBC Hong Kong");
-  await page.getByLabel("Account name").fill("X-CAN IND'L CO LTD");
-  await page.getByLabel("Account number").fill("040309304838");
-  await page.getByLabel("SWIFT").fill("HSBCHKHHHKH");
-  await page.getByLabel("Currency", { exact: true }).selectOption({ label: "USD" });
   await page.getByRole("button", { name: "Add bank account" }).click();
-  await expect(page.getByRole("status")).toContainText("Bank account added");
+  const bank = page.getByRole("dialog", { name: "Add a bank account" });
+  await bank.getByLabel("Bank name").fill("HSBC Hong Kong");
+  await bank.getByLabel("Account name").fill("X-CAN IND'L CO LTD");
+  await bank.getByLabel("Account number").fill("040309304838");
+  await bank.getByLabel("SWIFT").fill("HSBCHKHHHKH");
+  await bank.getByLabel("Currency", { exact: true }).selectOption({ label: "USD" });
+  await bank.getByRole("button", { name: "Add bank account" }).click();
+  await expect(bank).toBeHidden();
   await expect(page.getByText("HSBC Hong Kong · USD")).toBeVisible();
 });
 

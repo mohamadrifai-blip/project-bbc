@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
-import { ActionForm } from "@/components/action-form";
 import { Country } from "@/components/country";
 import { CountryField } from "@/components/country-field";
 import { EditDialog } from "@/components/edit-dialog";
@@ -173,14 +172,30 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
           <DocumentsPanel parentType="vendor" parentId={vendor.id} pagePath={path} canAttach={canEdit} />
         </div>
         <div className="grid min-w-0 content-start gap-10">
-          <Section title="Contacts"><div className="grid gap-4">
-              {vendor.vendor_contacts.length === 0 && <p className="text-sm text-muted-foreground">No contacts yet.</p>}
-              <ul className="grid gap-3 text-sm">
+          <Section
+            title="Contacts"
+            count={vendor.vendor_contacts.length}
+            aside={canEdit && (
+              <EditDialog title="Add a contact" label="Add contact" submitLabel="Add contact" icon={<ACTION_ICONS.create />} action={addContact.bind(null, vendor.id)} resetOnSuccess>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Name" name="name" id="contact-name" required />
+                  <Field label="Job title" name="job_title" />
+                  <Field label="Email" name="email" id="contact-email" type="email" />
+                  <Field label="Phone" name="phone" id="contact-phone" />
+                  <label className="flex items-center gap-2 text-sm sm:col-span-2"><Checkbox name="is_primary" /> Primary contact</label>
+                </div>
+              </EditDialog>
+            )}
+          >
+            {vendor.vendor_contacts.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No contacts yet.</p>
+            ) : (
+              <ul className="divide-y border-y text-sm">
                 {vendor.vendor_contacts.map((c) => (
-                  <li key={c.id} className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-medium">{c.name} {c.is_primary && <span className="text-xs text-muted-foreground">· primary</span>}</p>
-                      <p className="text-muted-foreground">{[c.job_title, c.email, c.phone].filter(Boolean).join(" · ")}</p>
+                  <li key={c.id} className="flex items-start justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="font-medium">{c.name} {c.is_primary && <span className="text-xs font-normal text-muted-foreground">· primary</span>}</p>
+                      <p className="break-words text-muted-foreground">{[c.job_title, c.email, c.phone].filter(Boolean).join(" · ")}</p>
                     </div>
                     {canEdit && (
                       <form action={removeContact.bind(null, vendor.id, c.id)}>
@@ -190,28 +205,36 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
                   </li>
                 ))}
               </ul>
-              {canEdit && (
-                <ActionForm action={addContact.bind(null, vendor.id)} submitLabel="Add contact" resetOnSuccess className="grid gap-3 border-t pt-4">
-                  <Field label="Name" name="name" id="contact-name" required />
-                  <Field label="Job title" name="job_title" />
-                  <Field label="Email" name="email" id="contact-email" type="email" />
-                  <Field label="Phone" name="phone" id="contact-phone" />
-                  <label className="flex items-center gap-2 text-sm"><Checkbox name="is_primary" /> Primary contact</label>
-                </ActionForm>
-              )}
-            </div></Section>
+            )}
+          </Section>
           {banks && (
-            <Section title="Bank accounts"><div className="grid gap-4">
-                <p className="text-xs text-muted-foreground">Visible to Procurement, Management and Admin only. Every change is in the history.</p>
-                {banks.length === 0 && <p className="text-sm text-muted-foreground">None recorded.</p>}
-                <ul className="grid gap-3 text-sm">
+            <Section
+              title="Bank accounts"
+              count={banks.length}
+              aside={canEdit && (
+                <EditDialog title="Add a bank account" label="Add bank account" submitLabel="Add bank account" icon={<ACTION_ICONS.create />} action={addBankAccount.bind(null, vendor.id)} resetOnSuccess>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field label="Bank name" name="bank_name" required className="sm:col-span-2" />
+                    <Field label="Account name" name="account_name" required />
+                    <Field label="Account number" name="account_number" required />
+                    <Field label="SWIFT" name="swift_code" maxLength={11} inputClassName="uppercase" />
+                    <SelectField label="Currency" name="currency_code" options={(currencies ?? []).map((c) => ({ value: c.code, label: c.code }))} placeholder="Choose" required />
+                  </div>
+                </EditDialog>
+              )}
+            >
+              <p className="text-xs text-muted-foreground">Visible to Procurement, Management and Admin only. Every change is in the history.</p>
+              {banks.length === 0 ? (
+                <p className="text-sm text-muted-foreground">None recorded.</p>
+              ) : (
+                <ul className="divide-y border-y text-sm">
                   {banks.map((b) => (
-                    <li key={b.id} className="flex items-start justify-between gap-2">
-                      <div>
+                    <li key={b.id} className="flex items-start justify-between gap-3 py-2.5">
+                      <div className="min-w-0">
                         <p className="font-medium">{b.bank_name} · {b.currency_code}</p>
-                        <p className="text-muted-foreground">{b.account_name} · <Code>{b.account_number}</Code>{b.swift_code && <> · SWIFT <Code>{b.swift_code}</Code></>}</p>
+                        <p className="break-words text-muted-foreground">{b.account_name} · <Code>{b.account_number}</Code>{b.swift_code && <> · SWIFT <Code>{b.swift_code}</Code></>}</p>
                       </div>
-                      <div className="flex items-center gap-1">
+                      <div className="flex shrink-0 items-center gap-1">
                         <ActiveBadge active={b.is_active} />
                         {canEdit && (
                           <form action={setBankAccountActive.bind(null, vendor.id, b.id, !b.is_active)}>
@@ -222,16 +245,8 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
                     </li>
                   ))}
                 </ul>
-                {canEdit && (
-                  <ActionForm action={addBankAccount.bind(null, vendor.id)} submitLabel="Add bank account" resetOnSuccess className="grid gap-3 border-t pt-4">
-                    <Field label="Bank name" name="bank_name" required />
-                    <Field label="Account name" name="account_name" required />
-                    <Field label="Account number" name="account_number" required />
-                    <Field label="SWIFT" name="swift_code" maxLength={11} className="uppercase" />
-                    <SelectField label="Currency" name="currency_code" options={(currencies ?? []).map((c) => ({ value: c.code, label: c.code }))} placeholder="Choose" required />
-                  </ActionForm>
-                )}
-              </div></Section>
+              )}
+            </Section>
           )}
           <AuditHistory tables={["vendors", "vendor_bank_accounts", "vendor_contacts", "vendor_categories"]} recordId={vendor.id} />
         </div>

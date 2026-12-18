@@ -7,11 +7,12 @@ import { cn } from "@/lib/utils";
 const controlClass =
   "w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50";
 
-export function Field({ label, name, hint, className, ...props }: { label: string; name: string; hint?: ReactNode } & ComponentProps<typeof Input>) {
+/** `className` styles the field's wrapper; `inputClassName` styles the input itself (e.g. `uppercase`, which must not reach the label). */
+export function Field({ label, name, hint, className, inputClassName, ...props }: { label: string; name: string; hint?: ReactNode; inputClassName?: string } & ComponentProps<typeof Input>) {
   return (
     <div className={cn("grid gap-1.5", className)}>
       <Label htmlFor={props.id ?? name}>{label}</Label>
-      <Input id={props.id ?? name} name={name} {...props} />
+      <Input id={props.id ?? name} name={name} className={inputClassName} {...props} />
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
