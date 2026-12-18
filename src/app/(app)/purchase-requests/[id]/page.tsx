@@ -414,58 +414,58 @@ export default async function PurchaseRequestPage({
             title="Request"
             aside={isDraft && (
               <EditDialog title="Edit request" action={updatePurchaseRequest.bind(null, id)}>
-                    <div className="grid items-start gap-4 sm:grid-cols-4">
-                      <SelectField
-                        label="Buying company"
-                        name="company_id"
-                        defaultValue={pr.company_id}
-                        options={(companies ?? []).map((c) => ({
-                          value: c.id,
-                          label: `${c.code} · ${c.legal_name}`,
-                        }))}
-                        className="sm:col-span-2"
-                      />
-                      <div className="sm:col-span-2" />
-                      <TextAreaField
-                        label="Justification"
-                        name="justification"
-                        defaultValue={pr.justification ?? ""}
-                        className="sm:col-span-2"
-                        placeholder="Why this purchase is needed"
-                      />
-                      <TextAreaField
-                        label="Why this vendor"
-                        name="selection_rationale"
-                        defaultValue={pr.selection_rationale ?? ""}
-                        className="sm:col-span-2"
-                        placeholder="Price, technical fit, lead time…"
-                      />
-                      <Field label="Discount" name="discount_amount" type="number" min={0} step="0.01" defaultValue={pr.discount_amount} />
-                      <Field label="Tax" name="tax_amount" type="number" min={0} step="0.01" defaultValue={pr.tax_amount} />
-                      <Field label="Shipping" name="shipping_amount" type="number" min={0} step="0.01" defaultValue={pr.shipping_amount} />
-                      <Field label="Other costs" name="other_costs" type="number" min={0} step="0.01" defaultValue={pr.other_costs} />
-                      <TextAreaField
-                        label="Payment terms"
-                        name="payment_terms"
-                        defaultValue={pr.payment_terms ?? ""}
-                        className="sm:col-span-2"
-                      />
-                      <SelectField
-                        label="Incoterm"
-                        name="incoterm"
-                        defaultValue={pr.incoterm ?? ""}
-                        options={INCOTERMS}
-                        placeholder="Not stated"
-                      />
-                      <Field label="Incoterm place" name="incoterm_place" defaultValue={pr.incoterm_place ?? ""} />
-                      {(expired || pr.expired_quote_acknowledged) && (
-                        <label className="flex items-center gap-2 text-sm sm:col-span-4">
-                          <Checkbox name="expired_quote_acknowledged" defaultChecked={pr.expired_quote_acknowledged} />
-                          The quotation expired on {formatDate(pr.quotations?.valid_until)}; submit it anyway (the
-                          approver sees a warning)
-                        </label>
-                      )}
-                    </div>
+                <div className="grid items-start gap-4 sm:grid-cols-4">
+                  <SelectField
+                    label="Buying company"
+                    name="company_id"
+                    defaultValue={pr.company_id}
+                    options={(companies ?? []).map((c) => ({
+                      value: c.id,
+                      label: `${c.code} · ${c.legal_name}`,
+                    }))}
+                    className="sm:col-span-2"
+                  />
+                  <div className="sm:col-span-2" />
+                  <TextAreaField
+                    label="Justification"
+                    name="justification"
+                    defaultValue={pr.justification ?? ""}
+                    className="sm:col-span-2"
+                    placeholder="Why this purchase is needed"
+                  />
+                  <TextAreaField
+                    label="Why this vendor"
+                    name="selection_rationale"
+                    defaultValue={pr.selection_rationale ?? ""}
+                    className="sm:col-span-2"
+                    placeholder="Price, technical fit, lead time…"
+                  />
+                  <Field label="Discount" name="discount_amount" type="number" min={0} step="0.01" defaultValue={pr.discount_amount} />
+                  <Field label="Tax" name="tax_amount" type="number" min={0} step="0.01" defaultValue={pr.tax_amount} />
+                  <Field label="Shipping" name="shipping_amount" type="number" min={0} step="0.01" defaultValue={pr.shipping_amount} />
+                  <Field label="Other costs" name="other_costs" type="number" min={0} step="0.01" defaultValue={pr.other_costs} />
+                  <TextAreaField
+                    label="Payment terms"
+                    name="payment_terms"
+                    defaultValue={pr.payment_terms ?? ""}
+                    className="sm:col-span-2"
+                  />
+                  <SelectField
+                    label="Incoterm"
+                    name="incoterm"
+                    defaultValue={pr.incoterm ?? ""}
+                    options={INCOTERMS}
+                    placeholder="Not stated"
+                  />
+                  <Field label="Incoterm place" name="incoterm_place" defaultValue={pr.incoterm_place ?? ""} />
+                  {(expired || pr.expired_quote_acknowledged) && (
+                    <label className="flex items-center gap-2 text-sm sm:col-span-4">
+                      <Checkbox name="expired_quote_acknowledged" defaultChecked={pr.expired_quote_acknowledged} />
+                      The quotation expired on {formatDate(pr.quotations?.valid_until)}; submit it anyway (the
+                      approver sees a warning)
+                    </label>
+                  )}
+                </div>
               </EditDialog>
             )}
           >
