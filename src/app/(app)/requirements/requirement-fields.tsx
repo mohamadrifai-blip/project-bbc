@@ -8,7 +8,7 @@ type Header = {
 
 export function RequirementFields({ value, departments, disabled }: { value?: Header; departments: Option[]; disabled?: boolean }) {
   return (
-    <fieldset disabled={disabled} className="grid gap-4 sm:grid-cols-2">
+    <fieldset disabled={disabled} className="grid items-start gap-4 sm:grid-cols-2">
       <Field label="Title" name="title" defaultValue={value?.title} required maxLength={200} className="sm:col-span-2" placeholder="What is needed, in a few words" />
       <SelectField label="Priority" name="priority" defaultValue={value?.priority ?? "normal"} options={toOptions(PRIORITY)} />
       <Field label="Needed by" name="required_by_date" type="date" defaultValue={value?.required_by_date ?? ""} />

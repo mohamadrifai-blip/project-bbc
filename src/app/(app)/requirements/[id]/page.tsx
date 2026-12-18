@@ -11,12 +11,13 @@ import { ConfirmAction, ConfirmForm } from "@/components/confirm-action";
 import { NextSentence } from "@/components/next-step";
 import { StageLine } from "@/components/stage-line";
 import { Code } from "@/components/code";
+import { EditDialog } from "@/components/edit-dialog";
 import { DocumentsPanel } from "@/components/documents-panel";
 import { Field, SelectField, TextAreaField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
-import { Section } from "@/components/section";
+import { Facts, Section } from "@/components/section";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/current-user";
@@ -138,8 +139,30 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
       {r.decision_comment && ["rejected", "cancelled"].includes(r.status) && (
         <p className="mb-6 text-sm text-muted-foreground">Reason: {r.decision_comment}</p>
       )}
-      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="grid min-w-0 content-start gap-10">
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid content-start gap-4 rounded-lg border p-4 xl:col-start-2 xl:row-start-1">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">Details</h2>
+            {canEdit && (
+              <EditDialog title="Edit requirement" action={updateRequirement}>
+                <input type="hidden" name="id" value={r.id} />
+                <RequirementFields value={r} departments={(departments ?? []).map((d) => ({ value: d.id, label: d.name }))} />
+              </EditDialog>
+            )}
+          </div>
+          <Facts
+            items={[
+              { label: "Needed by", value: r.required_by_date && formatDate(r.required_by_date) },
+              { label: "Department", value: r.departments?.name },
+              { label: "Procurement owner", value: r.owner?.full_name },
+              { label: "Technical review", value: REVIEW_POLICIES.find((p) => p.value === r.technical_review_policy)?.label },
+              { label: "Submitted", value: r.submitted_at ? formatDateTime(r.submitted_at) : "Not yet" },
+              { label: "Description", value: r.description },
+              { label: "Justification", value: r.justification },
+            ]}
+          />
+        </div>
+        <div className="grid min-w-0 content-start gap-10 xl:col-start-1 xl:row-span-2 xl:row-start-1">
           {canEdit && r.status === "draft" && (
             <Section title="Ready to submit?">
               <ActionForm action={submitRequirement.bind(null, r.id)} submitLabel="Submit to Procurement" submitIcon={<ACTION_ICONS.submit />} className="grid gap-2 text-sm">
@@ -229,28 +252,10 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
             <ReviewPanel requirementId={r.id} policy={r.technical_review_policy} status={r.status} roles={user.roles} />
           )}
           {!open && r.status !== "rejected" && <PurchaseOrdersPanel requirementId={r.id} />}
-          <Section title="Details">
-              {canEdit ? (
-                <ActionForm action={updateRequirement} submitLabel="Save changes">
-                  <input type="hidden" name="id" value={r.id} />
-                  <RequirementFields value={r} departments={(departments ?? []).map((d) => ({ value: d.id, label: d.name }))} />
-                </ActionForm>
-              ) : (
-                <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-                  <Detail label="Needed by" value={formatDate(r.required_by_date)} />
-                  <Detail label="Department" value={r.departments?.name ?? "—"} />
-                  <Detail label="Description" value={r.description ?? "—"} wide />
-                  <Detail label="Justification" value={r.justification ?? "—"} wide />
-                  <Detail label="Submitted" value={r.submitted_at ? formatDateTime(r.submitted_at) : "Not yet"} />
-                  <Detail label="Procurement owner" value={r.owner?.full_name ?? "—"} />
-                  <Detail label="Technical review" value={REVIEW_POLICIES.find((p) => p.value === r.technical_review_policy)?.label ?? "—"} />
-                </dl>
-              )}
-            </Section>
           <DocumentsPanel parentType="requirement" parentId={r.id} pagePath={path} canAttach={canEdit || isProcurement} />
         </div>
 
-        <aside className="grid min-w-0 content-start gap-10">
+        <aside className="grid min-w-0 content-start gap-10 xl:col-start-2 xl:row-start-2">
           {isProcurement && r.status === "in_progress" && (
             <Section title="Complete">
               <ActionForm action={completeRequirement.bind(null, r.id)} submitLabel="Mark completed" submitIcon={<ACTION_ICONS.accept />} submitVariant="outline" className="grid gap-2 text-sm">
@@ -262,14 +267,5 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
         </aside>
       </div>
     </>
-  );
-}
-
-function Detail({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
-  return (
-    <div className={wide ? "sm:col-span-2" : undefined}>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="whitespace-pre-line">{value}</dd>
-    </div>
   );
 }
