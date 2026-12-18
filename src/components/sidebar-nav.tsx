@@ -12,6 +12,11 @@ import { cn } from "@/lib/utils";
 
 export function SidebarNav({ groups }: { groups: NavGroup[] }) {
   const pathname = usePathname();
+  // The longest matching link wins, so /inventory/movements does not also mark /inventory.
+  const current = groups
+    .flatMap((g) => g.items.map((i) => i.href))
+    .filter((href) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)))
+    .sort((a, b) => b.length - a.length)[0];
   return (
     <nav aria-label="Main" className="grid gap-5">
       {groups.map((group) => (
@@ -20,7 +25,7 @@ export function SidebarNav({ groups }: { groups: NavGroup[] }) {
             <p className="px-3 pb-1 text-xs font-medium text-muted-foreground">{group.label}</p>
           )}
           {group.items.map((item) => {
-            const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+            const active = item.href === current;
             const Icon = MODULE_ICONS[item.href];
             return (
               <Link

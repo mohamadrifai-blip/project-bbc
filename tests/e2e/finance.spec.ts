@@ -7,7 +7,7 @@ const pdf = (name: string) => ({ name, mimeType: "application/pdf", buffer: Buff
 /** M5: a PO of USD 2,000.00 gets one invoice, paid in two parts; over-invoicing and overpayment are refused. */
 test("PO → invoice → two partial payments → paid", async ({ page }) => {
   test.setTimeout(150_000);
-  const suffix = Date.now().toString(36).slice(-5).toUpperCase();
+  const suffix = crypto.randomUUID().slice(0, 5).toUpperCase(); // parallel workers can start in the same millisecond
   const { poUrl, poNumber } = await createIssuedPo(page, suffix);
 
   // The invoice, with its PDF.

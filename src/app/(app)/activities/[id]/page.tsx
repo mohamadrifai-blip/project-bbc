@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { ACTION_ITEM_SELECT, ActionItemsTable, NewActionItem } from "@/components/action-items";
 import { AuditHistory } from "@/components/audit-history";
@@ -13,7 +13,7 @@ import { Section } from "@/components/section";
 import { requireRole } from "@/lib/auth/current-user";
 import { hasAnyRole, ROLES } from "@/lib/auth/permissions";
 import { formatDateTime, toJakartaInput } from "@/lib/format";
-import { ACTIVITY_TYPES, labelOf } from "@/lib/status";
+import { ALL_ACTIVITY_TYPES, labelOf } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 import { addParticipant, removeParticipant, updateActivity } from "../actions";
 import { ActivityFields, linkOptions } from "../activity-fields";
@@ -38,6 +38,11 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
     .eq("id", id)
     .maybeSingle();
   if (!a) notFound();
+  // Logs and sessions of an initiative live on the initiative's pages, with its own rules and forms.
+  if (a.initiative_id) {
+    const { data: session } = await supabase.from("dev_sessions").select("id").eq("activity_id", id).maybeSingle();
+    redirect(`/development/initiatives/${a.initiative_id}/${session ? `sessions/${session.id}` : `logs#log-${id}`}`);
+  }
 
   const [options, { data: people }, { data: contacts }, { data: actions }] = await Promise.all([
     linkOptions(supabase),
@@ -54,7 +59,7 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
       <BackLink href="/activities">Activities</BackLink>
       <PageHeader
         title={a.title}
-        description={`${labelOf(ACTIVITY_TYPES, a.activity_type)} · ${formatDateTime(a.occurred_at)} · logged by ${a.creator?.full_name ?? "—"}`}
+        description={`${labelOf(ALL_ACTIVITY_TYPES, a.activity_type)} · ${formatDateTime(a.occurred_at)} · logged by ${a.creator?.full_name ?? "—"}`}
         actions={a.visibility === "commercial" ? <StatusBadge tone="neutral">Procurement and management only</StatusBadge> : undefined}
       />
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">

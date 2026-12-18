@@ -28,7 +28,7 @@ import { requireUser } from "@/lib/auth/current-user";
 import { isMine, stageOfPurchaseOrder } from "@/lib/stage";
 import { loadPoFacts } from "@/lib/stage-data";
 import { formatDate, formatDateTime, formatMoney, formatQuantity, todayJakarta } from "@/lib/format";
-import { ACTIVITY_TYPES, INVOICE_TYPES, labelOf, PAYMENT_STATE, PO_STATUS, TRACKING_TYPES } from "@/lib/status";
+import { ALL_ACTIVITY_TYPES, INVOICE_TYPES, labelOf, PAYMENT_STATE, PO_STATUS, TRACKING_TYPES } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 import { cancelPurchaseOrder, closePurchaseOrder, recordInvoice, updatePurchaseOrder } from "../actions";
 
@@ -359,7 +359,7 @@ async function Activities({ poId }: { poId: string }) {
         {(rows ?? []).map((a) => (
           <Link key={a.id} href={`/activities/${a.id}`} className="grid hover:underline">
             <span className="font-medium text-primary">{a.title}</span>
-            <span className="text-xs text-muted-foreground">{labelOf(ACTIVITY_TYPES, a.activity_type)} · {formatDateTime(a.occurred_at)}</span>
+            <span className="text-xs text-muted-foreground">{labelOf(ALL_ACTIVITY_TYPES, a.activity_type)} · {formatDateTime(a.occurred_at)}</span>
           </Link>
         ))}
       </div>

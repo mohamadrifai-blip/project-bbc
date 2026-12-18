@@ -47,11 +47,12 @@ function Field({ id, label, ...props }: { id: string; label: string } & React.Co
 export default async function ListsPage() {
   await requireRole(["admin"]);
   const supabase = await createClient();
-  const [departments, categories, units, currencies] = await Promise.all([
+  const [departments, categories, units, currencies, techCategories] = await Promise.all([
     supabase.from("departments").select("id, name, is_active").order("name"),
     supabase.from("categories").select("id, name, is_active").order("name"),
     supabase.from("units").select("id, code, name, is_active").order("code"),
     supabase.from("currencies").select("code, name, minor_unit, is_active").order("code"),
+    supabase.from("technology_categories").select("id, name, is_active").order("name"),
   ]);
 
   return (
@@ -69,6 +70,12 @@ export default async function ListsPage() {
           kind="categories"
           items={(categories.data ?? []).map((c) => ({ key: c.id, label: c.name, is_active: c.is_active }))}
           fields={<Field id="cat-name" name="name" label="Name" required maxLength={100} />}
+        />
+        <ListCard
+          title="Technology categories"
+          kind="technology_categories"
+          items={(techCategories.data ?? []).map((c) => ({ key: c.id, label: c.name, is_active: c.is_active }))}
+          fields={<Field id="tech-name" name="name" label="Name" required maxLength={100} placeholder="IoT gateways" />}
         />
         <ListCard
           title="Units"

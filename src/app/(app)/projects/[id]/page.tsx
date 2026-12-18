@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
 import { DocumentsPanel } from "@/components/documents-panel";
+import { RelatedInitiatives } from "@/components/development/related-initiatives";
 import { Field, SelectField } from "@/components/form-fields";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -72,6 +73,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
             )}
           </Section>
           <PurchaseOrdersPanel projectId={id} />
+          <RelatedInitiatives projectId={id} />
           <Section title="Details">
               <ActionForm action={updateProject} submitLabel="Save changes">
                 <input type="hidden" name="id" value={project.id} />

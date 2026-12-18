@@ -33,7 +33,7 @@ export default async function ActionItemPage({ params }: PageProps<"/action-item
     supabase
       .from("action_items")
       .select(
-        "*, creator:profiles!action_items_created_by_fkey(full_name), activities(id, title), projects(id, project_code), vendors(id, name), requirements(id, requirement_code)",
+        "*, creator:profiles!action_items_created_by_fkey(full_name), activities!action_items_activity_id_fkey(id, title), projects(id, project_code), vendors(id, name), requirements(id, requirement_code), initiatives(id, initiative_number, title)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -57,8 +57,9 @@ export default async function ActionItemPage({ params }: PageProps<"/action-item
                 <ActionItemFields people={(people ?? []).map((p) => ({ value: p.id, label: p.full_name }))} value={a} disabled={!canEdit} />
               </ActionForm>
             </Section>
-          {(a.activities || a.projects || a.vendors || a.requirements) && (
+          {(a.activities || a.projects || a.vendors || a.requirements || a.initiatives) && (
             <Section title="Linked to"><div className="grid gap-1 text-sm">
+                {a.initiatives && <Link href={`/development/initiatives/${a.initiatives.id}/tasks`} className="text-primary hover:underline">Initiative <Code>{a.initiatives.initiative_number}</Code> {a.initiatives.title}</Link>}
                 {a.activities && <Link href={`/activities/${a.activities.id}`} className="text-primary hover:underline">Activity: {a.activities.title}</Link>}
                 {a.projects && <Link href={`/projects/${a.projects.id}`} className="text-primary hover:underline">Project <Code>{a.projects.project_code}</Code></Link>}
                 {a.vendors && <Link href={`/vendors/${a.vendors.id}`} className="text-primary hover:underline">Vendor: {a.vendors.name}</Link>}

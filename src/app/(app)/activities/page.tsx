@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireRole } from "@/lib/auth/current-user";
 import { ROLES } from "@/lib/auth/permissions";
 import { formatDateTime } from "@/lib/format";
-import { ACTIVITY_TYPES, labelOf } from "@/lib/status";
+import { ALL_ACTIVITY_TYPES, labelOf } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Activities" };
@@ -39,7 +39,7 @@ export default async function ActivitiesPage({ searchParams }: PageProps<"/activ
         description="Meetings, calls and visits, with what was decided and who follows up."
         actions={<Button asChild><Link href="/activities/new"><ACTION_ICONS.create />Log activity</Link></Button>}
       />
-      <ListToolbar q={q} placeholder="Title" filters={[{ name: "type", value: type, options: ACTIVITY_TYPES, all: "All types" }]} />
+      <ListToolbar q={q} placeholder="Title" filters={[{ name: "type", value: type, options: ALL_ACTIVITY_TYPES, all: "All types" }]} />
       <div className="rounded-lg border">
         <div className="overflow-x-auto">
 <Table>
@@ -61,7 +61,7 @@ export default async function ActivitiesPage({ searchParams }: PageProps<"/activ
                   <Link href={`/activities/${a.id}`} className="font-medium text-primary hover:underline">{a.title}</Link>
                   {a.visibility === "commercial" && <StatusBadge tone="neutral" className="ml-2">Commercial</StatusBadge>}
                 </TableCell>
-                <TableCell>{labelOf(ACTIVITY_TYPES, a.activity_type)}</TableCell>
+                <TableCell>{labelOf(ALL_ACTIVITY_TYPES, a.activity_type)}</TableCell>
                 <TableCell className="text-muted-foreground">
                   {[a.projects?.project_code, a.vendors?.name, a.requirements?.requirement_code].filter(Boolean).join(" · ") || "—"}
                 </TableCell>

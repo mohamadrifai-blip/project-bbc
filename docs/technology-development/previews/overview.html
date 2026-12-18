@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Development overview · Procurement Hub</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-nav="overview">
+<main id="content">
+  <div class="ph">
+    <div>
+      <h1>Development overview</h1>
+      <p class="desc">Every figure links to the initiatives behind it. Dates filter on start, completion and event dates.</p>
+    </div>
+  </div>
+
+  <form class="filters" aria-label="Filters">
+    <label>Status <span class="sel">Active <svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></label>
+    <label>Type <span class="sel">All <svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></label>
+    <label>Project <span class="sel">All <svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></label>
+    <label>Vendor <span class="sel">All <svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></label>
+    <label>From <span class="sel tab">01/10/2026</span></label>
+    <label>To <span class="sel tab">17/12/2026</span></label>
+    <button class="btn" type="button">Apply</button>
+  </form>
+
+  <div class="figrow">
+    <a href="initiatives.html"><div class="val">9</div><div class="lbl">Total initiatives</div></a>
+    <a href="initiatives.html"><div class="val">4</div><div class="lbl">Active development</div></a>
+    <a href="initiatives.html"><div class="val">2</div><div class="lbl">Active POC</div></a>
+    <a href="initiatives.html"><div class="val">3</div><div class="lbl">Pending demonstrations</div></a>
+    <a href="initiatives.html"><div class="val">2</div><div class="lbl">Completed</div></a>
+    <a href="initiatives.html"><div class="val tx-danger">2</div><div class="lbl">Overdue milestones</div></a>
+    <a href="initiatives.html"><div class="val">5</div><div class="lbl">Open technical issues</div></a>
+    <a href="initiatives.html"><div class="val tx-danger">3</div><div class="lbl">Requiring attention</div></a>
+  </div>
+
+  <section style="margin-bottom:32px">
+    <div class="sh"><h2>Where active initiatives are <span class="n">6</span></h2><span class="aside">1 paused · 0 cancelled this period</span></div>
+    <div role="img" aria-label="Active initiatives by stage: Requirements 1, Planning 1, Development 2, Testing 1, Acceptance 1.">
+      <p class="stage-short" aria-hidden="true">Requirements 1 · Planning 1 · Development 2 · Testing 1 · Acceptance 1</p>
+      <ol class="stageline full counts" aria-hidden="true">
+        <li><span class="dot"></span>Idea<span class="count zero">0</span></li>
+        <li class="has"><span class="dot"></span>Requirements<span class="count">1</span></li>
+        <li><span class="dot"></span>Assessment<span class="count zero">0</span></li>
+        <li class="has"><span class="dot"></span>Planning<span class="count">1</span></li>
+        <li class="has"><span class="dot"></span>Development<span class="count">2</span></li>
+        <li class="has"><span class="dot"></span>Testing<span class="count">1</span></li>
+        <li><span class="dot"></span>Retest<span class="count zero">0</span></li>
+        <li><span class="dot"></span>Evaluation<span class="count zero">0</span></li>
+        <li class="has"><span class="dot"></span>Acceptance<span class="count">1</span></li>
+        <li><span class="dot"></span>Handover<span class="count zero">0</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <div class="cols2" style="margin-bottom:32px">
+    <section>
+      <div class="sh"><h2>Needs attention <span class="n">4</span></h2><span class="aside"><a href="initiatives.html">Show all</a></span></div>
+      <ul class="rows">
+        <li class="att-row"><span class="chip t-warning">Decision</span><span class="p">Acceptance requested 6 days ago<span class="sub"><span class="mono">TD-2026-0002</span> Barcode reader for goods receipt · Management</span></span><a class="link act" href="#">Record decision</a></li>
+        <li class="att-row"><span class="chip t-danger">Overdue</span><span class="p">M4 Integration test, 5 days late<span class="sub"><span class="mono">TD-2026-0004</span> Edge gateway for cold-chain sensors · Dewi Developer</span></span><a class="link act" href="initiative.html">Open</a></li>
+        <li class="att-row"><span class="chip t-danger">Failing</span><span class="p">C4 Uptime over 24 h<span class="sub"><span class="mono">TD-2026-0004</span> Edge gateway for cold-chain sensors · since 16 Dec</span></span><a class="link act" href="initiative.html">Open</a></li>
+        <li class="att-row"><span class="chip t-danger">Blocked</span><span class="p">Task blocked 9 days: vendor API keys<span class="sub"><span class="mono">TD-2026-0006</span> Fleet telematics joint build · Arif Developer</span></span><a class="link act" href="#">Open</a></li>
+      </ul>
+    </section>
+    <section>
+      <div class="sh"><h2>Due in the next 30 days <span class="n">5</span></h2></div>
+      <ul class="rows due">
+        <li><span class="dt tab">19 Dec</span><span>POC-2026-0003 Retest with patched firmware<span class="sub muted xs mono">TD-2026-0004</span></span><span class="owner xs muted">Dewi Developer</span><span class="left">2 days</span></li>
+        <li><span class="dt tab">23 Dec</span><span>M2 Scanner pairing done<span class="sub muted xs mono">TD-2026-0007</span></span><span class="owner xs muted">Arif Developer</span><span class="left">6 days</span></li>
+        <li><span class="dt tab">5 Jan</span><span>Demo: route planner to operations<span class="sub muted xs mono">TD-2026-0006</span></span><span class="owner xs muted">Joko Project</span><span class="left">19 days</span></li>
+        <li><span class="dt tab">9 Jan</span><span>M5 Field pilot starts<span class="sub muted xs mono">TD-2026-0004</span></span><span class="owner xs muted">Joko Project</span><span class="left">23 days</span></li>
+        <li><span class="dt tab">14 Jan</span><span>M3 Data model signed off<span class="sub muted xs mono">TD-2026-0008</span></span><span class="owner xs muted">Rizky Research</span><span class="left">28 days</span></li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="cols2">
+    <section>
+      <div class="sh"><h2>Milestone completion <span class="n">6 active</span></h2><span class="aside">Least complete first</span></div>
+      <ul class="rows bars">
+        <li><span class="mono xs bcode">TD-2026-0009</span><span>Cold-room door sensors</span><span class="bar" aria-hidden="true"><span style="width:0%"></span></span><span class="tab xs muted">0 of 3</span></li>
+        <li><span class="mono xs bcode">TD-2026-0008</span><span>Warehouse slotting model</span><span class="bar" aria-hidden="true"><span style="width:20%"></span></span><span class="tab xs muted">1 of 5</span></li>
+        <li><span class="mono xs bcode">TD-2026-0007</span><span>Handheld scanner pairing</span><span class="bar" aria-hidden="true"><span style="width:25%"></span></span><span class="tab xs muted">1 of 4</span></li>
+        <li><span class="mono xs bcode">TD-2026-0004</span><span>Edge gateway for cold-chain</span><span class="bar" aria-hidden="true"><span style="width:43%"></span></span><span class="tab xs muted">3 of 7</span></li>
+        <li><span class="mono xs bcode">TD-2026-0006</span><span>Fleet telematics joint build</span><span class="bar" aria-hidden="true"><span style="width:50%"></span></span><span class="tab xs muted">3 of 6</span></li>
+        <li><span class="mono xs bcode">TD-2026-0002</span><span>Barcode reader for receipt</span><span class="bar" aria-hidden="true"><span style="width:100%"></span></span><span class="tab xs muted">5 of 5</span></li>
+      </ul>
+    </section>
+    <section>
+      <div class="sh"><h2>Recent activity</h2></div>
+      <ul class="rows feed">
+        <li><span class="dt">16 Dec</span><span><span class="mono xs">TD-2026-0004</span> Session POC-2026-0002 evaluated: 5 pass, 1 fail</span><span class="who">Dewi Developer</span></li>
+        <li><span class="dt">15 Dec</span><span><span class="mono xs">TD-2026-0008</span> Moved to Planning from Assessment</span><span class="who">Rizky Research</span></li>
+        <li><span class="dt">14 Dec</span><span><span class="mono xs">TD-2026-0007</span> M2 re-planned to 23 Dec: scanners arrived late</span><span class="who">Arif Developer</span></li>
+        <li><span class="dt">11 Dec</span><span><span class="mono xs">TD-2026-0002</span> Acceptance requested; 4 of 4 readiness checks met</span><span class="who">Joko Project</span></li>
+        <li><span class="dt">10 Dec</span><span><span class="mono xs">TD-2026-0005</span> Paused: waiting for the 2027 budget</span><span class="who">Rizky Research</span></li>
+      </ul>
+    </section>
+  </div>
+</main>
+<script src="shell.js"></script>
+</body>
+</html>

@@ -26,7 +26,7 @@ export function PageHeader({
     <div className="mb-8 grid gap-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground wrap-anywhere">
             {code && (
               <>
                 <span className="block font-mono text-[13px] font-normal tracking-tight text-muted-foreground">{code}</span>

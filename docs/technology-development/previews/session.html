@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POC-2026-0002 · Evaluation · Procurement Hub</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-nav="initiatives">
+<main id="content">
+  <a class="backlink" href="initiative.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>TD-2026-0004 Edge gateway for cold-chain sensors</a>
+  <div class="header-block">
+    <div class="ph">
+      <div>
+        <h1><span class="code">POC-2026-0002 · POC session</span><span class="sr-only"> · </span>Second POC run at Cold store A</h1>
+        <div class="meta"><span class="chip t-warning">To evaluate</span><span class="tab">Held 16 Dec 2026, 09:00–15:00</span><span class="sep"></span><span>Cold store A, Cikarang</span><span class="sep"></span><span>Delta Systems</span></div>
+      </div>
+      <div class="actions"><button class="btn">Edit session</button><button class="btn primary" disabled aria-describedby="why">Mark evaluated</button></div>
+    </div>
+    <p class="next"><b>Next:</b> record a verdict for every required criterion <span class="muted">· initiative team</span></p>
+  </div>
+
+  <div class="body single">
+    <section>
+      <div class="sh"><h2>Evaluation <span class="n">8 criteria</span></h2><span class="aside">6 of 8 recorded · results save as you choose</span></div>
+      <div class="tw">
+        <table class="stackable">
+          <thead><tr><th class="crit">Criterion</th><th>Previous</th><th>This session</th><th style="width:30%">Note and evidence</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><b style="font-weight:500">C1 Reads all 12 sensor types</b><span class="sub">Required</span></td>
+              <td data-l="Previous"><span class="chip t-success">Pass</span></td>
+              <td><fieldset class="verdict"><legend>Verdict for C1</legend>
+                <label class="v-pass"><input type="radio" name="c1" checked>Pass</label><label class="v-partial"><input type="radio" name="c1">Partial</label><label class="v-fail"><input type="radio" name="c1">Fail</label><label class="v-nt"><input type="radio" name="c1">Not tested</label></fieldset></td>
+              <td class="notecell"><span class="muted">—</span> <span class="saved" role="status">Saved</span></td>
+            </tr>
+            <tr>
+              <td><b style="font-weight:500">C2 Reading reaches the dashboard within 5 s</b><span class="sub">Required</span></td>
+              <td data-l="Previous"><span class="chip t-danger">Fail</span></td>
+              <td><fieldset class="verdict"><legend>Verdict for C2</legend>
+                <label class="v-pass"><input type="radio" name="c2" checked>Pass</label><label class="v-partial"><input type="radio" name="c2">Partial</label><label class="v-fail"><input type="radio" name="c2">Fail</label><label class="v-nt"><input type="radio" name="c2">Not tested</label></fieldset></td>
+              <td class="notecell">Median 2.1 s, worst 4.4 s over 6 h<span class="sub"><a class="link" href="#">latency-log-16dec.csv</a></span></td>
+            </tr>
+            <tr>
+              <td><b style="font-weight:500">C3 Encrypted transport, TLS 1.2 or later</b><span class="sub">Required</span></td>
+              <td data-l="Previous"><span class="chip t-success">Pass</span></td>
+              <td><fieldset class="verdict"><legend>Verdict for C3</legend>
+                <label class="v-pass"><input type="radio" name="c3" checked>Pass</label><label class="v-partial"><input type="radio" name="c3">Partial</label><label class="v-fail"><input type="radio" name="c3">Fail</label><label class="v-nt"><input type="radio" name="c3">Not tested</label></fieldset></td>
+              <td class="notecell"><span class="muted">—</span></td>
+            </tr>
+            <tr>
+              <td><b style="font-weight:500">C4 Runs 24 h without losing readings</b><span class="sub">Required</span></td>
+              <td data-l="Previous"><span class="chip t-neutral">Not tested</span></td>
+              <td><fieldset class="verdict"><legend>Verdict for C4</legend>
+                <label class="v-pass"><input type="radio" name="c4">Pass</label><label class="v-partial"><input type="radio" name="c4">Partial</label><label class="v-fail"><input type="radio" name="c4" checked>Fail</label><label class="v-nt"><input type="radio" name="c4">Not tested</label></fieldset></td>
+              <td class="notecell"><label class="sr-only" for="n4">Note for C4</label><input id="n4" class="input bad" placeholder="What failed?" aria-invalid="true" aria-describedby="e4"><span class="err" id="e4" role="alert">A fail needs a note saying what failed.</span></td>
+            </tr>
+            <tr>
+              <td><b style="font-weight:500">C5 Alert reaches on-call within 60 s</b><span class="sub">Required</span></td>
+              <td data-l="Previous"><span class="chip t-warning">Partial</span></td>
+              <td><fieldset class="verdict"><legend>Verdict for C5</legend>
+                <label class="v-pass"><input type="radio" name="c5">Pass</label><label class="v-partial"><input type="radio" name="c5" checked>Partial</label><label class="v-fail"><input type="radio" name="c5">Fail</label><label class="v-nt"><input type="radio" name="c5">Not tested</label></fieldset></td>
+              <td class="notecell">SMS in 40 s; email alert took 3 min</td>
+            </tr>
+            <tr>
+              <td><b style="font-weight:500">C6 Runs 2 h on battery during a power cut</b><span class="sub">Required · added 10 Dec</span></td>
+              <td data-l="Previous"><span class="dash">Not in POC-2026-0001</span></td>
+              <td><fieldset class="verdict"><legend>Verdict for C6</legend>
+                <label class="v-pass"><input type="radio" name="c6">Pass</label><label class="v-partial"><input type="radio" name="c6">Partial</label><label class="v-fail"><input type="radio" name="c6">Fail</label><label class="v-nt"><input type="radio" name="c6">Not tested</label></fieldset></td>
+              <td class="notecell"><span class="muted">—</span></td>
+            </tr>
+            <tr>
+              <td><b style="font-weight:500">C7 Firmware updates remotely</b><span class="sub">Required</span></td>
+              <td data-l="Previous"><span class="chip t-danger">Fail</span></td>
+              <td><fieldset class="verdict"><legend>Verdict for C7</legend>
+                <label class="v-pass"><input type="radio" name="c7">Pass</label><label class="v-partial"><input type="radio" name="c7">Partial</label><label class="v-fail"><input type="radio" name="c7">Fail</label><label class="v-nt"><input type="radio" name="c7">Not tested</label></fieldset></td>
+              <td class="notecell"><span class="muted">—</span></td>
+            </tr>
+            <tr>
+              <td><b style="font-weight:500">C8 Exports readings to CSV</b><span class="sub">Optional</span></td>
+              <td data-l="Previous"><span class="chip t-success">Pass</span></td>
+              <td><fieldset class="verdict"><legend>Verdict for C8</legend>
+                <label class="v-pass"><input type="radio" name="c8" checked>Pass</label><label class="v-partial"><input type="radio" name="c8">Partial</label><label class="v-fail"><input type="radio" name="c8">Fail</label><label class="v-nt"><input type="radio" name="c8">Not tested</label></fieldset></td>
+              <td class="notecell"><span class="muted">—</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="evalfoot"><button class="btn primary" disabled aria-describedby="why">Mark evaluated</button><span id="why">2 required criteria have no verdict: C6, C7. C4 needs a note.</span></div>
+    </section>
+
+    <aside class="stack" aria-label="About this session">
+      <section>
+        <div class="sh"><h2>Participants <span class="n">5</span></h2></div>
+        <ul class="rows plist">
+          <li><span>Dewi Developer<span class="sub">Technical PIC</span></span></li>
+          <li><span>Rizky Research<span class="sub">R&amp;D owner</span></span></li>
+          <li><span>Hendra Wijaya<span class="sub">Delta Systems · field engineer</span></span></li>
+          <li><span>Sari Lestari<span class="sub">Delta Systems · product manager</span></span></li>
+          <li><span>Cold store A supervisor<span class="sub">External</span></span></li>
+        </ul>
+      </section>
+      <section>
+        <div class="sh"><h2>Minutes and evidence <span class="n">3</span></h2><span class="aside"><a href="#">Upload</a></span></div>
+        <ul class="rows plist">
+          <li><span><a class="link" href="#">poc2-minutes.pdf</a><span class="sub">Meeting minutes · 220 KB</span></span></li>
+          <li><span><a class="link" href="#">latency-log-16dec.csv</a><span class="sub">Test report · evidence for C2</span></span></li>
+          <li><span><a class="link" href="#">Demo recording</a><span class="sub">Link · video</span></span></li>
+        </ul>
+      </section>
+      <section>
+        <div class="sh"><h2>Scope</h2></div>
+        <dl class="facts">
+          <dt>Criteria</dt><dd>All 8 active</dd>
+          <dt>Retest of</dt><dd>POC-2026-0001, 28 Nov</dd>
+          <dt>Planned by</dt><dd>Dewi Developer, 2 Dec</dd>
+        </dl>
+      </section>
+    </aside>
+  </div>
+</main>
+<script src="shell.js"></script>
+</body>
+</html>

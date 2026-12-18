@@ -11,6 +11,7 @@ const name = z.string().trim().min(1, "Enter a name.").max(100);
 const schemas = {
   departments: z.object({ name }),
   categories: z.object({ name }),
+  technology_categories: z.object({ name }),
   units: z.object({ code: z.string().trim().toLowerCase().regex(/^[a-z0-9_]{1,20}$/, "Unit code: lowercase letters, digits or _."), name }),
   currencies: z.object({
     code: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Use the 3-letter ISO code, e.g. JPY."),

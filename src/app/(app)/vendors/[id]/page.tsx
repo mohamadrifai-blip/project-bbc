@@ -5,6 +5,7 @@ import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
 import { Code } from "@/components/code";
 import { DocumentsPanel } from "@/components/documents-panel";
+import { RelatedInitiatives } from "@/components/development/related-initiatives";
 import { Field, SelectField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
@@ -69,6 +70,7 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
                 </fieldset>
               </ActionForm>
             </Section>
+          <RelatedInitiatives vendorId={vendor.id} />
           <DocumentsPanel parentType="vendor" parentId={vendor.id} pagePath={path} canAttach={canEdit} />
         </div>
         <div className="grid min-w-0 content-start gap-10">

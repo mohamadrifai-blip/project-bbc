@@ -30,6 +30,7 @@ const COLUMN: Record<ParentType, `${ParentType}_id`> = {
   license: "license_id",
   product: "product_id",
   nda: "nda_id",
+  initiative: "initiative_id",
 };
 
 function size(bytes: number) {
@@ -43,12 +44,18 @@ export async function DocumentsPanel({
   pagePath,
   canAttach,
   variant = "section",
+  addClasses = [],
+  withdrawClasses = [],
 }: {
   parentType: ParentType;
   parentId: string;
   pagePath: string;
   canAttach: boolean;
   variant?: "card" | "section";
+  /** Access classes this viewer may add here beyond their role, because the record grants it (an initiative's team adds technical files). */
+  addClasses?: string[];
+  /** Access classes this viewer may withdraw here whoever added them (an initiative's owners). */
+  withdrawClasses?: string[];
 }) {
   const user = await requireUser();
   const supabase = await createClient();
@@ -62,8 +69,9 @@ export async function DocumentsPanel({
       .order("created_at", { ascending: false }),
     supabase.from("document_types").select("code, name, default_access_class").order("name"),
   ]);
-  const uploadable = (types ?? []).filter((t) => t.code !== "photo" && t.code !== "link" && hasAnyRole(user.roles, UPLOAD_CLASS_ROLES[t.default_access_class] ?? []));
-  const linkClasses = Object.keys(UPLOAD_CLASS_ROLES).filter((c) => hasAnyRole(user.roles, UPLOAD_CLASS_ROLES[c]));
+  const mayAdd = (c: string) => addClasses.includes(c) || hasAnyRole(user.roles, UPLOAD_CLASS_ROLES[c] ?? []);
+  const uploadable = (types ?? []).filter((t) => t.code !== "photo" && t.code !== "link" && mayAdd(t.default_access_class));
+  const linkClasses = Object.keys(UPLOAD_CLASS_ROLES).filter(mayAdd);
   const isProcurement = user.roles.includes("procurement");
   const isLegal = user.roles.includes("legal");
 
@@ -74,7 +82,10 @@ export async function DocumentsPanel({
         ) : (
           <ul className="divide-y text-sm">
             {docs.map((d) => {
-              const canWithdraw = (d.access_class === "legal" ? isLegal : isProcurement) || (d.created_by === user.id && ["general", "technical", "logistics"].includes(d.access_class));
+              const canWithdraw =
+                (d.access_class === "legal" ? isLegal : isProcurement) ||
+                (d.created_by === user.id && ["general", "technical", "logistics"].includes(d.access_class)) ||
+                withdrawClasses.includes(d.access_class);
               return (
                 <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">

@@ -24,7 +24,7 @@ export function Section({
   className?: string;
 }) {
   return (
-    <section className={cn("grid min-w-0 content-start gap-3", className)}>
+    <section className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-2">
         <h2 className={cn("text-sm font-semibold", Icon && "flex items-center gap-2")}>
           {Icon && <Icon className="size-4 shrink-0 text-muted-foreground" />}

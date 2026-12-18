@@ -5,7 +5,7 @@ import { createIssuedPo } from "./flows";
 /** M6: two switches arrive with vendor serials, are inspected into stock as assets, and one is issued to a project. */
 test("PO → arrival → inspection with serials → assets → issue one to the project", async ({ page }) => {
   test.setTimeout(180_000);
-  const suffix = Date.now().toString(36).slice(-5).toUpperCase();
+  const suffix = crypto.randomUUID().slice(0, 5).toUpperCase(); // parallel workers can start in the same millisecond
   const product = `Switch ${suffix}`;
   const location = `WH-${suffix}`;
   const projectCode = `PRJ-${suffix}`;
