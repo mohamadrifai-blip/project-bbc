@@ -25,7 +25,7 @@ insert into public.vendors (id, vendor_code, name, vendor_type) values
 insert into public.requirements (id, is_internal, title, requested_by, requirement_code, status,
                                  technical_review_policy, procurement_owner_id, submitted_at) values
   ('00000000-0000-0000-0000-00000000a001', true, 'Scanners', '00000000-0000-0000-0000-0000000000d2', 'REQ-T-1', 'in_progress',
-   'rnd', '00000000-0000-0000-0000-0000000000d1', now()),
+   '{rnd}', '00000000-0000-0000-0000-0000000000d1', now()),
   ('00000000-0000-0000-0000-00000000a002', true, 'Waiting', '00000000-0000-0000-0000-0000000000d2', 'REQ-T-2', 'submitted',
    null, null, now());
 -- Item content is frozen once in progress, so items are inserted with the trigger off (test setup only).

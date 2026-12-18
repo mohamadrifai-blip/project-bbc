@@ -25,7 +25,7 @@
 | `procurement` | Procurement | Vendors, sourcing, quotations, PR, PO, invoices, payments (D-12), licenses | **Yes** |
 | `rnd` | R&D | Technical reviews (department `rnd`) | No (D-06) |
 | `developer` | Developer | Technical reviews (department `developer`) | No (D-06) |
-| `project` | Project | Projects, requirements, progress tracking | No (D-26) |
+| `project` | Project | Projects, requirements, progress tracking, technical reviews (department `project`, D-05 revised 18 Dec 2026) | No (D-26) |
 | `shipping` | Shipping | Shipments and logistics documents | No |
 | `warehouse` | Warehouse | Receiving, stock movements, locations, assets | No |
 | `approver` | Management / Approver | PR decisions, management overview, all reports (read-only on operations) | **Yes** |
@@ -73,8 +73,8 @@ Legend:
 | 6 | Projects, members | R | R C U | R | R | R, U(o: PM or member) | R | R | R |
 | 7 | Requirements, items | R | R C U, accept or reject (fn), D(draft, o) | R | R | R C U(o, draft), submit (fn), D(draft, o) | R | R | R |
 | 8 | RFQs | R | R C U, D(draft) | — | — | — | — | — | R |
-| 9 | Quotations, quotation items | R | R C U, revise (fn) | r (`quotation_technical_lines`) | r (same) | — | — | — | R |
-| 10 | Technical reviews | R | R, request (fn) | R, decide (fn, dept = rnd) | R, decide (fn, dept = developer) | R | — | — | R |
+| 9 | Quotations, quotation items | R | R C U, revise (fn) | r (`quotation_technical_lines`) | r (same) | r (same) | — | — | R |
+| 10 | Technical reviews | R | R, request (fn) | R, decide (fn, dept = rnd) | R, decide (fn, dept = developer) | R, decide (fn, dept = project) | — | — | R |
 | 11 | Purchase requests, items | R | R C U(draft), D(draft), submit / recall / revise, record signed PO or rejection (fn) | — | — | r (code and status only, via progress) | — | — | R |
 | 12 | Approvals | R | R, record (fn) | — | — | — | — | — | R |
 | 13 | Purchase orders, items | R | R, create / issue / cancel / close (fn) | — | — | r (`po_tracking`) | r (`po_tracking`) | r (`po_tracking`) | R |
@@ -113,7 +113,7 @@ Storage access is decided by the `documents` row, never by the folder path (PRD 
 | Access class | Read | Upload (on parents the role can write) | Withdraw |
 |---|---|---|---|
 | `general` | All active users | Any role that can update the parent | Uploader, or Procurement |
-| `technical` | All active users | Procurement, R&D, Developer | Uploader, or Procurement |
+| `technical` | All active users | Procurement, R&D, Developer, Project | Uploader, or Procurement |
 | `commercial` | Procurement, Approver (D-27), Admin (D-28) | Procurement | Procurement |
 | `financial` | Procurement, Approver, Admin (D-28) | Procurement | Procurement |
 | `logistics` | Procurement, Shipping, Warehouse, Project, Approver | Shipping, Warehouse, Procurement | Uploader, or Procurement |

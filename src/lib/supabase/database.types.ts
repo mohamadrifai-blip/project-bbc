@@ -2403,14 +2403,14 @@ isOneToOne: false
                   ]
                 },"requirements": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"decision_comment": string | null,"description": string | null,"id": string,"is_internal": boolean,"justification": string | null,"priority": string,"procurement_owner_id": string | null,"project_id": string | null,"requested_by": string,"requesting_department_id": string | null,"required_by_date": string | null,"requirement_code": string | null,"status": string,"submitted_at": string | null,"technical_review_policy": string | null,"title": string,"updated_at": string | null,"updated_by": string | null
+                    "created_at": string,"created_by": string | null,"decision_comment": string | null,"description": string | null,"id": string,"is_internal": boolean,"justification": string | null,"no_review_reason": string | null,"priority": string,"procurement_owner_id": string | null,"project_id": string | null,"requested_by": string,"requesting_department_id": string | null,"required_by_date": string | null,"requirement_code": string | null,"status": string,"submitted_at": string | null,"technical_review_policy": (string)[] | null,"title": string,"updated_at": string | null,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"decision_comment"?: string | null,"description"?: string | null,"id"?: string,"is_internal"?: boolean,"justification"?: string | null,"priority"?: string,"procurement_owner_id"?: string | null,"project_id"?: string | null,"requested_by"?: string,"requesting_department_id"?: string | null,"required_by_date"?: string | null,"requirement_code"?: string | null,"status"?: string,"submitted_at"?: string | null,"technical_review_policy"?: string | null,"title": string,"updated_at"?: string | null,"updated_by"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"decision_comment"?: string | null,"description"?: string | null,"id"?: string,"is_internal"?: boolean,"justification"?: string | null,"no_review_reason"?: string | null,"priority"?: string,"procurement_owner_id"?: string | null,"project_id"?: string | null,"requested_by"?: string,"requesting_department_id"?: string | null,"required_by_date"?: string | null,"requirement_code"?: string | null,"status"?: string,"submitted_at"?: string | null,"technical_review_policy"?: (string)[] | null,"title": string,"updated_at"?: string | null,"updated_by"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"decision_comment"?: string | null,"description"?: string | null,"id"?: string,"is_internal"?: boolean,"justification"?: string | null,"priority"?: string,"procurement_owner_id"?: string | null,"project_id"?: string | null,"requested_by"?: string,"requesting_department_id"?: string | null,"required_by_date"?: string | null,"requirement_code"?: string | null,"status"?: string,"submitted_at"?: string | null,"technical_review_policy"?: string | null,"title"?: string,"updated_at"?: string | null,"updated_by"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"decision_comment"?: string | null,"description"?: string | null,"id"?: string,"is_internal"?: boolean,"justification"?: string | null,"no_review_reason"?: string | null,"priority"?: string,"procurement_owner_id"?: string | null,"project_id"?: string | null,"requested_by"?: string,"requesting_department_id"?: string | null,"required_by_date"?: string | null,"requirement_code"?: string | null,"status"?: string,"submitted_at"?: string | null,"technical_review_policy"?: (string)[] | null,"title"?: string,"updated_at"?: string | null,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -3350,7 +3350,7 @@ isOneToOne: false
           }
           Functions: {
             "accept_requirement":
-{ Args: { "p_id": string,"p_owner_id"?: string,"p_review_policy": string }; Returns: undefined
+{ Args: { "p_id": string,"p_no_review_reason"?: string,"p_owner_id"?: string,"p_reviewers": (string)[] }; Returns: undefined
                            },
 "adjust_stock":
 { Args: { "p_asset_ids": (string)[],"p_direction": string,"p_location_id": string,"p_product_id": string,"p_quantity": number,"p_reason": string,"p_reason_category": string,"p_serials": (string)[] }; Returns: undefined

@@ -11,7 +11,7 @@ export const STAGES = ["Requirement", "Quotations", "Review", "PR", "Signature",
 /** active: work sits at `index`; failed: stopped at `index`; complete: every station done; off: not on the line. */
 export type StageState = "active" | "failed" | "complete" | "off";
 export type Stage = { index: number; state: StageState };
-export type Owner = "Procurement" | "Approver" | "Warehouse" | "Shipping" | "Vendor" | "Requester" | "R&D" | "Developer";
+export type Owner = "Procurement" | "Approver" | "Warehouse" | "Shipping" | "Vendor" | "Requester" | "R&D" | "Developer" | "Project";
 export type NextStep = { action: string; owner: Owner };
 export type Progress = { stage: Stage; next: NextStep | null };
 
@@ -30,7 +30,7 @@ export type RequirementFacts = {
   quotations?: { status: string; reviewPending: boolean }[];
   /** Undefined when the viewer cannot read purchase requests. */
   purchaseRequests?: PrFacts[];
-  reviewDepartment?: "rnd" | "developer" | null;
+  reviewDepartment?: "rnd" | "developer" | "project" | null;
 };
 
 const at = (index: number, state: StageState = "active"): Stage => ({ index, state });
@@ -98,11 +98,13 @@ export function stageOfRequirement(r: RequirementFacts): Progress {
   if (prs.length) return prs.reduce((a, b) => (rank(b) < rank(a) ? b : a)); // Q6
   const active = r.quotations.filter((q) => q.status === "active");
   if (active.some((q) => q.reviewPending)) {
-    return { stage: at(2), next: step("Review quotation", r.reviewDepartment === "developer" ? "Developer" : "R&D") }; // Q7
+    return { stage: at(2), next: step("Review quotation", REVIEW_OWNER[r.reviewDepartment ?? "rnd"]) }; // Q7
   }
   if (active.length) return { stage: at(2), next: step("Choose a quotation", "Procurement") }; // Q8
   return { stage: at(1), next: step("Record quotations", "Procurement") }; // Q9
 }
+
+const REVIEW_OWNER = { rnd: "R&D", developer: "Developer", project: "Project" } as const satisfies Record<string, Owner>;
 
 const OWNER_ROLE: Partial<Record<Owner, Role>> = {
   Procurement: "procurement",
@@ -111,6 +113,7 @@ const OWNER_ROLE: Partial<Record<Owner, Role>> = {
   Shipping: "shipping",
   "R&D": "rnd",
   Developer: "developer",
+  Project: "project",
 };
 
 /** True when the next step belongs to one of the viewer's roles. */

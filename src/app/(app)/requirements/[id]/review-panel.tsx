@@ -6,7 +6,7 @@ import { Section } from "@/components/section";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Role } from "@/lib/auth/permissions";
 import { formatDateTime, formatQuantity } from "@/lib/format";
-import { DEPARTMENTS, labelOf, REVIEW_STATUS } from "@/lib/status";
+import { DEPARTMENTS, labelOf, REVIEW_STATUS, reviewersLabel } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 import { decideReview, requestReview } from "../sourcing-actions";
 
@@ -26,16 +26,18 @@ type Line = {
 export async function ReviewPanel({
   requirementId,
   policy,
+  noReviewReason,
   status,
   roles,
 }: {
   requirementId: string;
-  policy: string | null;
+  policy: string[] | null;
+  noReviewReason: string | null;
   status: string;
   roles: Role[];
 }) {
   const supabase = await createClient();
-  const isReviewer = roles.includes("rnd") || roles.includes("developer");
+  const isReviewer = roles.some((r) => r === "rnd" || r === "developer" || r === "project");
   const canSeeLines = isReviewer || roles.some((r) => ["procurement", "admin", "approver"].includes(r));
   const [{ data: reviews }, { data: lines }] = await Promise.all([
     supabase
@@ -49,16 +51,20 @@ export async function ReviewPanel({
   ]);
   const vendorOf = new Map((lines ?? []).map((l) => [l.quotation_id, `${l.vendor_name} (rev. ${l.revision_number})`]));
   const activeQuotes = [...new Map((lines ?? []).filter((l) => l.quotation_status === "active").map((l) => [l.quotation_id, l])).values()];
-  const departments = DEPARTMENTS.filter((d) => policy === "both" || policy === d.value);
+  const departments = DEPARTMENTS.filter((d) => policy?.includes(d.value));
   const canRequest = roles.includes("procurement") && status === "in_progress";
 
   return (
     <>
       <Section title="Technical review"><div className="grid gap-4 text-sm">
-          <p className="text-muted-foreground">
-            Required from: {policy ? labelOf(DEPARTMENTS.concat({ value: "both", label: "R&D and Developer" }), policy) : "set when Procurement accepts"}.
-          </p>
-          {(reviews ?? []).length === 0 && <p className="text-muted-foreground">No reviews requested yet.</p>}
+          {policy?.length === 0 ? (
+            <p className="text-muted-foreground">
+              Not needed: Procurement takes the technical responsibility.{noReviewReason && <> Reason: {noReviewReason}</>}
+            </p>
+          ) : (
+            <p className="text-muted-foreground">Required from: {reviewersLabel(policy) ?? "set when Procurement accepts"}.</p>
+          )}
+          {(reviews ?? []).length === 0 && policy?.length !== 0 && <p className="text-muted-foreground">No reviews requested yet.</p>}
           <ol className="grid gap-4">
             {(reviews ?? []).map((r) => (
               <li key={r.id} className="grid gap-2 border-l-2 py-1 pl-3">

@@ -222,7 +222,8 @@ With the default `MATCH SIMPLE`, a null `rfq_id` skips the check. This pattern r
 | procurement_owner_id | uuid | FK → profiles |
 | **priority** | text | `low`, `normal`, `high`, `urgent` |
 | required_by_date | date | |
-| **technical_review_policy** | text | `rnd`, `developer` or `both`. Review is mandatory (D-05 confirmed), so there is no `none`. Set by Procurement when accepting the requirement. |
+| **technical_review_policy** | text[] | Departments that must accept a quotation: any of `rnd`, `developer`, `project` (D-05, revised 18 Dec 2026; was `rnd`, `developer` or `both`). Empty: no review, and `no_review_reason` is required (CHECK). Set by Procurement when accepting the requirement. |
+| no_review_reason | text | Why no technical review is needed; Procurement carries the technical responsibility. Present exactly when the policy is empty (CHECK). |
 | **status** | text | `draft`, `submitted`, `in_progress`, `completed`, `rejected`, `cancelled` (BR-01) |
 | decision_comment | text | Required when `rejected` or `cancelled` (CHECK) |
 | submitted_at | timestamptz | |

@@ -24,7 +24,7 @@ const ROLE_NOTES: Record<Role, { title: string; body: string }> = {
   procurement: { title: "Procurement work", body: "Record quotations, request technical reviews, raise purchase requests, and record invoices and payments on each PO." },
   rnd: { title: "Technical reviews", body: "You see quoted lines and technical documents, never prices." },
   developer: { title: "Technical reviews", body: "You see quoted lines and technical documents, never prices." },
-  project: { title: "Projects", body: "Your projects, their requirements and purchase orders are under Projects. Each PO shows what has shipped and been received." },
+  project: { title: "Projects", body: "Your projects, their requirements and purchase orders are under Projects. Each PO shows what has shipped and been received. When Procurement asks, review quoted lines technically (never prices)." },
   shipping: { title: "Shipments", body: "Create shipments, add PO lines, send the draft AWB sheet and record the forwarder's AWB number." },
   warehouse: { title: "Warehouse", body: "Record arrivals, complete inspections, and issue stock to projects." },
   legal: { title: "NDAs", body: "Keep the NDA register: incoming and outgoing NDAs, their status, signed copies and expiry dates." },
@@ -54,7 +54,7 @@ export default async function NeedsYouPage() {
   const supabase = await createClient();
   const isProcurement = user.roles.includes("procurement");
   const isWarehouse = user.roles.includes("warehouse");
-  const departments = user.roles.filter((r) => r === "rnd" || r === "developer");
+  const departments = user.roles.filter((r) => r === "rnd" || r === "developer" || r === "project");
   const today = todayJakarta();
   const none = Promise.resolve({ data: null });
 

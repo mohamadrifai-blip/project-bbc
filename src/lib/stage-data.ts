@@ -63,10 +63,10 @@ export async function loadRequirementFacts(
       : Promise.resolve({ data: null }),
   ]);
   const pending = new Set((reviews ?? []).map((r) => r.quotation_id));
-  // The owner of a pending review is that review's department (a requirement may need both).
+  // The owner of a pending review is that review's department (a requirement may need several).
   for (const r of reviews ?? []) {
     const f = facts.get(r.requirement_id);
-    if (f && !f.reviewDepartment && (r.department === "rnd" || r.department === "developer")) f.reviewDepartment = r.department;
+    if (f && !f.reviewDepartment && (r.department === "rnd" || r.department === "developer" || r.department === "project")) f.reviewDepartment = r.department;
   }
   for (const q of quotes ?? []) facts.get(q.requirement_id)?.quotations?.push({ status: q.status, reviewPending: pending.has(q.id) });
   const pos = await loadPoFacts(supabase, (prs ?? []).flatMap((p) => p.purchase_orders ?? []));

@@ -147,7 +147,7 @@ export const CAN = {
 /** Mirrors app.can_upload_access_class() (RLS_PERMISSION_MATRIX §4). */
 export const UPLOAD_CLASS_ROLES: Record<string, readonly Role[]> = {
   general: ROLES,
-  technical: ["procurement", "rnd", "developer"],
+  technical: ["procurement", "rnd", "developer", "project"],
   commercial: ["procurement"],
   financial: ["procurement"],
   logistics: ["procurement", "shipping", "warehouse"],

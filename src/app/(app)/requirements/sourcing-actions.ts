@@ -76,7 +76,7 @@ export async function requestReview(requirementId: string, _prev: ActionResult |
 }
 
 export async function decideReview(requirementId: string, reviewId: string, _prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  await requireRole(["rnd", "developer"]);
+  await requireRole(["rnd", "developer", "project"]);
   const supabase = await createClient();
   const { error } = await supabase.rpc("decide_technical_review", {
     p_id: reviewId,

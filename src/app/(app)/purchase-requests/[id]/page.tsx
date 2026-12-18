@@ -83,7 +83,7 @@ export default async function PurchaseRequestPage({
   const { data: pr } = await supabase
     .from("purchase_requests")
     .select(
-      "*, vendors(id, name, status), companies(code, legal_name), creator:profiles!purchase_requests_created_by_fkey(full_name), requirements(id, requirement_code, title, technical_review_policy), quotations(id, revision_number, valid_until, status, quotation_items(id, line_no, description, quantity, units(code))), purchase_request_items(*, units(code))",
+      "*, vendors(id, name, status), companies(code, legal_name), creator:profiles!purchase_requests_created_by_fkey(full_name), requirements(id, requirement_code, title, technical_review_policy, no_review_reason), quotations(id, revision_number, valid_until, status, quotation_items(id, line_no, description, quantity, units(code))), purchase_request_items(*, units(code))",
     )
     .eq("id", id)
     .order("line_no", { referencedTable: "purchase_request_items" })
@@ -144,7 +144,7 @@ export default async function PurchaseRequestPage({
   const today = todayJakarta();
   const expired = !!pr.quotations?.valid_until && pr.quotations.valid_until < today;
   const policy = pr.requirements?.technical_review_policy;
-  const required = DEPARTMENTS.filter((d) => policy === "both" || policy === d.value);
+  const required = DEPARTMENTS.filter((d) => policy?.includes(d.value));
   const gate = required.map((d) => {
     const latest = (reviews ?? []).find(
       (r) =>
@@ -557,6 +557,12 @@ export default async function PurchaseRequestPage({
 
           <Section title="Technical review">
             <div className="grid gap-2 text-sm">
+              {policy?.length === 0 && (
+                <p className="text-muted-foreground">
+                  Not needed: Procurement takes the technical responsibility.
+                  {pr.requirements?.no_review_reason && <span className="block">Reason: {pr.requirements.no_review_reason}</span>}
+                </p>
+              )}
               {gate.map((g) => (
                 <div key={g.value} className="grid gap-1">
                   <div className="flex items-center justify-between gap-2">

@@ -44,10 +44,39 @@ test("a Project user raises a requirement with two items and Procurement accepts
   await expect(page.getByRole("heading", { name: /Requirements awaiting acceptance/ })).toBeVisible();
   await page.getByRole("row", { name: new RegExp(title) }).getByRole("link").click();
   await expect(page).toHaveURL(url);
-  await page.getByLabel("Technical review by").selectOption("both");
+  await page.getByRole("checkbox", { name: "R&D", exact: true }).check();
+  await page.getByRole("checkbox", { name: "Project", exact: true }).check();
   await page.getByRole("button", { name: "Accept" }).click();
   await expect(page.getByText("In progress", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add item" })).toHaveCount(0);
+  await expect(page.getByText("Required from: R&D, Project.")).toBeVisible();
+});
+
+test("Procurement can decide a requirement needs no technical review, with a reason", async ({ page }) => {
+  await signIn(page, "project");
+  await page.goto("/requirements/new");
+  await page.getByLabel("Project").selectOption({ label: `${projectCode} · End-to-end project ${suffix}` });
+  await page.getByLabel("Title").fill(`Cable ties ${suffix}`);
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await addRequirementItem(page, { description: "Cable ties", quantity: "100", category: { index: 1 }, unit: { index: 1 } });
+  await expect(page.getByRole("cell", { name: "Cable ties" })).toBeVisible();
+  await page.getByRole("button", { name: "Submit to Procurement" }).click();
+  await expect(page.getByText("Awaiting acceptance", { exact: true })).toBeVisible();
+  const url = page.url();
+
+  await signIn(page, "procurement");
+  await page.goto(url);
+  await page.getByRole("checkbox", { name: "R&D", exact: true }).check();
+  await page.getByRole("checkbox", { name: "No technical review needed" }).check();
+  await expect(page.getByRole("checkbox", { name: "R&D", exact: true })).toBeDisabled();
+  const reason = page.getByLabel("Why no review is needed");
+  await page.getByRole("button", { name: "Accept" }).click();
+  expect(await reason.evaluate((e: HTMLTextAreaElement) => e.validity.valueMissing)).toBe(true);
+  await reason.fill("Standard consumable, no technical risk");
+  await page.getByRole("button", { name: "Accept" }).click();
+  await expect(page.getByText("In progress", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Not needed: Procurement takes the technical responsibility\. Reason: Standard consumable/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Request review" })).toHaveCount(0);
 });
 
 test("a similar vendor name is flagged before a duplicate is created", async ({ page }) => {

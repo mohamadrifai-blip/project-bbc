@@ -93,7 +93,15 @@ export const ACTION_STATUS: StatusMap = {
 export const DEPARTMENTS = [
   { value: "rnd", label: "R&D" },
   { value: "developer", label: "Developer" },
+  { value: "project", label: "Project" },
 ];
+
+/** A requirement's technical review policy (D-05): the departments that review, or none. */
+export function reviewersLabel(policy: readonly string[] | null | undefined): string | null {
+  if (!policy) return null;
+  if (policy.length === 0) return "No review (Procurement responsible)";
+  return DEPARTMENTS.filter((d) => policy.includes(d.value)).map((d) => d.label).join(", ");
+}
 
 export const ACTIVITY_TYPES = [
   { value: "meeting", label: "Meeting" },

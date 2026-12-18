@@ -16,7 +16,7 @@ One page per role. Your Home page lists what is waiting for you. The menu shows 
 - A PO shows what has shipped and been received, without amounts.
 - Licenses you own appear on Home when they expire within 90 days.
 
-## R&D and Developer
+## R&D, Developer and Project reviewers
 
 - **Technical reviews** waiting for your department are on Home. Open one, read the quoted lines and technical documents (no prices), and **Record decision**: Accepted, Accepted with changes, or Rejected, with your comments.
 
@@ -24,7 +24,7 @@ One page per role. Your Home page lists what is waiting for you. The menu shows 
 
 1. **Accept** a submitted requirement (or reject with a reason).
 2. Add vendor options, **Add RFQ** for each request sent, then record each **quotation** with the vendor's file. Use **Compare** to see them side by side.
-3. **Request a technical review** where needed.
+3. **Request a technical review** from the departments chosen when accepting (R&D, Developer, Project). If you ticked **No technical review needed**, give the reason: Procurement then carries the technical responsibility, and the purchase request needs no review.
 4. Create the **purchase request** from the chosen quotation and **Submit** it.
 5. When management has signed the paper PO: **Record signed PO** (approver, date, PO number, PO date, scan). The PO is created as Issued. If rejected: **Record rejection** with the comment, then revise.
 6. On the PO: **Record invoice**, then **Record payment** (partial payments allowed).

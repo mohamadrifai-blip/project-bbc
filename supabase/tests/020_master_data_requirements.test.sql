@@ -94,7 +94,7 @@ insert into public.requirement_items (requirement_id, line_no, category_id, desc
   ('00000000-0000-0000-0000-0000000000a9', 2, '00000000-0000-0000-0000-0000000000c1', 'Reagent B', 92, '00000000-0000-0000-0000-0000000000c2');
 select ok(public.submit_requirement('00000000-0000-0000-0000-0000000000a9') ~ '^REQ-[0-9]{4}-[0-9]{4}$',
   'submitting assigns a REQ number');
-select throws_ok($$select public.accept_requirement('00000000-0000-0000-0000-0000000000a9', 'rnd')$$,
+select throws_ok($$select public.accept_requirement('00000000-0000-0000-0000-0000000000a9', '{rnd}')$$,
   '42501', null, 'the requester cannot accept their own requirement');
 reset role;
 
@@ -104,9 +104,9 @@ select is((select count(*) from public.notifications
 
 select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
 set local role authenticated;
-select throws_ok($$select public.accept_requirement('00000000-0000-0000-0000-0000000000a9', 'none')$$,
-  '23514', null, 'a technical review policy is mandatory (D-05)');
-select lives_ok($$select public.accept_requirement('00000000-0000-0000-0000-0000000000a9', 'both')$$,
+select throws_ok($$select public.accept_requirement('00000000-0000-0000-0000-0000000000a9', '{}')$$,
+  '23514', null, 'reviewers or a no-review reason are mandatory (D-05)');
+select lives_ok($$select public.accept_requirement('00000000-0000-0000-0000-0000000000a9', '{rnd,developer}')$$,
   'Procurement accepts with a review policy');
 select is((select status from public.requirements where id = '00000000-0000-0000-0000-0000000000a9'), 'in_progress',
   'the requirement is in progress');

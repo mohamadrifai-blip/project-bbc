@@ -122,12 +122,12 @@ begin
   -- Requirements (project or internal; in_progress/completed need a technical review policy and an owner)
   insert into public.requirements (requirement_code, project_id, is_internal, title, description, justification, requested_by, procurement_owner_id, priority, required_by_date, technical_review_policy, status, decision_comment, submitted_at)
   values
-    ('RQ-DEMO-001', v_p1, false, 'Plant gateways', 'Gateways for sensor data collection.', 'Required for phase 2.', v_proj, v_proc, 'high', current_date + 30, 'rnd', 'submitted', null, now() - interval '3 days'),
-    ('RQ-DEMO-002', v_p2, false, 'Analytics licenses', 'Enterprise analytics seats.', 'Platform go-live.', v_proj, v_proc, 'normal', current_date + 45, 'developer', 'in_progress', null, now() - interval '10 days'),
-    ('RQ-DEMO-003', v_p3, false, 'Warehouse rack servers', 'Two rack servers for the warehouse.', 'Refresh of end-of-life hardware.', v_proj, v_proc, 'urgent', current_date - 5, 'both', 'in_progress', null, now() - interval '40 days'),
-    ('RQ-DEMO-004', v_p4, false, 'Office moving services', 'Moving and setup services.', 'Office relocation.', v_proj, v_proc, 'normal', current_date - 40, 'rnd', 'completed', null, now() - interval '200 days'),
+    ('RQ-DEMO-001', v_p1, false, 'Plant gateways', 'Gateways for sensor data collection.', 'Required for phase 2.', v_proj, v_proc, 'high', current_date + 30, '{rnd}', 'submitted', null, now() - interval '3 days'),
+    ('RQ-DEMO-002', v_p2, false, 'Analytics licenses', 'Enterprise analytics seats.', 'Platform go-live.', v_proj, v_proc, 'normal', current_date + 45, '{developer}', 'in_progress', null, now() - interval '10 days'),
+    ('RQ-DEMO-003', v_p3, false, 'Warehouse rack servers', 'Two rack servers for the warehouse.', 'Refresh of end-of-life hardware.', v_proj, v_proc, 'urgent', current_date - 5, '{rnd,developer}', 'in_progress', null, now() - interval '40 days'),
+    ('RQ-DEMO-004', v_p4, false, 'Office moving services', 'Moving and setup services.', 'Office relocation.', v_proj, v_proc, 'normal', current_date - 40, '{rnd}', 'completed', null, now() - interval '200 days'),
     (null, null, true, 'Office network cabling', 'Cabling for the office floor.', 'Internal infrastructure.', v_proc, v_proc, 'low', null, null, 'draft', null, null),
-    ('RQ-DEMO-005', null, true, 'Conference room AV', 'Audio-visual kit for two rooms.', 'Requested by facilities.', v_proc, v_proc, 'normal', null, 'rnd', 'rejected', 'Budget not approved for this quarter.', now() - interval '20 days'),
+    ('RQ-DEMO-005', null, true, 'Conference room AV', 'Audio-visual kit for two rooms.', 'Requested by facilities.', v_proc, v_proc, 'normal', null, '{rnd}', 'rejected', 'Budget not approved for this quarter.', now() - interval '20 days'),
     ('RQ-DEMO-006', v_p4, false, 'Moving services', 'Moving and setup services.', 'Office relocation.', v_proj, v_proc, 'normal', null, null, 'cancelled', 'Project closed before the request was processed.', now() - interval '90 days');
   select id into v_r1 from public.requirements where requirement_code = 'RQ-DEMO-001';
   select id into v_r2 from public.requirements where requirement_code = 'RQ-DEMO-002';

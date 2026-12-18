@@ -25,7 +25,7 @@ test("reject → revise → approve records each revision and issues the PO", as
 
   await signIn(page, "procurement");
   await page.goto(requirementUrl);
-  await page.getByLabel("Technical review by").selectOption("rnd");
+  await page.getByRole("checkbox", { name: "R&D", exact: true }).check();
   await page.getByRole("button", { name: "Accept" }).click();
   await expect(page.getByText("In progress", { exact: true })).toBeVisible();
   await page.goto("/vendors/new");

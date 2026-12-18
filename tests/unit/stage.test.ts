@@ -63,6 +63,8 @@ describe("requirement (guide §5.3)", () => {
   it("Q6 ignores cancelled PRs", () => expect(req({ ...open, purchaseRequests: [{ status: "cancelled" }] }).next?.action).toBe("Record quotations"));
   it("Q7 pending review → reviewer department", () =>
     expect(req({ ...open, quotations: [{ status: "active", reviewPending: true }], reviewDepartment: "developer" }).next).toEqual({ action: "Review quotation", owner: "Developer" }));
+  it("Q7 a Project review belongs to Project", () =>
+    expect(req({ ...open, quotations: [{ status: "active", reviewPending: true }], reviewDepartment: "project" }).next).toEqual({ action: "Review quotation", owner: "Project" }));
   it("Q8 reviewed quotations → choose one", () => expect(req({ ...open, quotations: [{ status: "active", reviewPending: false }] }).next?.action).toBe("Choose a quotation"));
   it("Q8 superseded quotations do not count", () => expect(req({ ...open, quotations: [{ status: "superseded", reviewPending: false }] }).next?.action).toBe("Record quotations"));
   it("Q9 no quotation → record quotations", () => expect(req(open)).toEqual({ stage: { index: 1, state: "active" }, next: { action: "Record quotations", owner: "Procurement" } }));

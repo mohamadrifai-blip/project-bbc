@@ -24,7 +24,7 @@ import { canReadCommercial, hasAnyRole, ROLES } from "@/lib/auth/permissions";
 import { formatDate, formatDateTime, formatQuantity } from "@/lib/format";
 import { isMine, stageOfRequirement } from "@/lib/stage";
 import { loadRequirementFacts } from "@/lib/stage-data";
-import { PRIORITY, REQUIREMENT_STATUS } from "@/lib/status";
+import { PRIORITY, REQUIREMENT_STATUS, reviewersLabel } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 import {
   acceptRequirement,
@@ -40,13 +40,8 @@ import {
 import { RequirementFields } from "../requirement-fields";
 import { PurchaseOrdersPanel } from "@/components/purchase-orders-panel";
 import { ReviewPanel } from "./review-panel";
+import { ReviewerFields } from "./reviewer-fields";
 import { SourcingPanel } from "./sourcing-panel";
-
-const REVIEW_POLICIES = [
-  { value: "rnd", label: "R&D" },
-  { value: "developer", label: "Developer" },
-  { value: "both", label: "R&D and Developer" },
-];
 
 /** The record's own name in the browser tab (audit #15); RLS decides whether it is found. */
 export async function generateMetadata({ params }: PageProps<"/requirements/[id]">): Promise<Metadata> {
@@ -154,7 +149,8 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
               { label: "Needed by", value: r.required_by_date && formatDate(r.required_by_date) },
               { label: "Department", value: r.departments?.name },
               { label: "Procurement owner", value: r.owner?.full_name },
-              { label: "Technical review", value: REVIEW_POLICIES.find((p) => p.value === r.technical_review_policy)?.label },
+              { label: "Technical review", value: reviewersLabel(r.technical_review_policy) },
+              ...(r.no_review_reason ? [{ label: "Why no review", value: r.no_review_reason }] : []),
               { label: "Submitted", value: r.submitted_at ? formatDateTime(r.submitted_at) : "Not yet" },
               { label: "Description", value: r.description },
               { label: "Justification", value: r.justification },
@@ -174,7 +170,7 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
             <Section title="Accept or reject">
               <div className="grid gap-8 text-sm md:grid-cols-2">
                 <ActionForm action={acceptRequirement.bind(null, r.id)} submitLabel="Accept" submitIcon={<ACTION_ICONS.accept />} className="grid content-start gap-3">
-                  <SelectField label="Technical review by" name="technical_review_policy" options={REVIEW_POLICIES} placeholder="Choose" required />
+                  <ReviewerFields />
                   <SelectField label="Procurement owner" name="procurement_owner_id" defaultValue={user.id} options={buyerOptions} />
                 </ActionForm>
                 <ActionForm action={rejectRequirement.bind(null, r.id)} submitLabel="Reject" submitIcon={<ACTION_ICONS.reject />} submitVariant="outline" className="grid content-start gap-3 border-t pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-8">
@@ -248,7 +244,7 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
             <SourcingPanel requirementId={r.id} canSource={isProcurement && r.status === "in_progress"} />
           )}
           {!open && r.status !== "rejected" && hasAnyRole(user.roles, ["admin", "procurement", "rnd", "developer", "project", "approver"]) && (
-            <ReviewPanel requirementId={r.id} policy={r.technical_review_policy} status={r.status} roles={user.roles} />
+            <ReviewPanel requirementId={r.id} policy={r.technical_review_policy} noReviewReason={r.no_review_reason} status={r.status} roles={user.roles} />
           )}
           {!open && r.status !== "rejected" && <PurchaseOrdersPanel requirementId={r.id} />}
           <DocumentsPanel parentType="requirement" parentId={r.id} pagePath={path} canAttach={canEdit || isProcurement} />

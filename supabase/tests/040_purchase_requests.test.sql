@@ -28,7 +28,7 @@ insert into public.vendors (id, vendor_code, name, vendor_type) values
 insert into public.requirements (id, is_internal, title, requested_by, requirement_code, status,
                                  technical_review_policy, procurement_owner_id, submitted_at) values
   ('00000000-0000-0000-0000-00000000a001', true, 'Readers', '00000000-0000-0000-0000-0000000000a4', 'REQ-P-1', 'in_progress',
-   'rnd', '00000000-0000-0000-0000-0000000000a1', now());
+   '{rnd}', '00000000-0000-0000-0000-0000000000a1', now());
 alter table public.requirement_items disable trigger requirement_items_guard;
 insert into public.requirement_items (id, requirement_id, line_no, category_id, description, quantity, unit_id) values
   ('00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000a001', 1, '00000000-0000-0000-0000-0000000000c1', 'Reader', 10, '00000000-0000-0000-0000-0000000000c2'),

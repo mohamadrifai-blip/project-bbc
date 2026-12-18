@@ -123,12 +123,17 @@ export async function submitRequirement(id: string): Promise<ActionResult> {
 
 export async function acceptRequirement(id: string, _prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   await requireRole(["procurement"]);
-  const policy = String(formData.get("technical_review_policy") ?? "");
+  const noReview = formData.get("no_review") === "on";
+  const reviewers = noReview ? [] : formData.getAll("reviewers").map(String);
+  const reason = noReview ? String(formData.get("no_review_reason") ?? "").trim() : "";
+  if (!noReview && reviewers.length === 0) return fail("Choose who reviews the quotations, or tick No technical review needed.");
+  if (noReview && !reason) return fail("Give the reason no technical review is needed.");
   const owner = String(formData.get("procurement_owner_id") ?? "");
   const supabase = await createClient();
   const { error } = await supabase.rpc("accept_requirement", {
     p_id: id,
-    p_review_policy: policy,
+    p_reviewers: reviewers,
+    ...(reason ? { p_no_review_reason: reason } : {}),
     ...(owner ? { p_owner_id: owner } : {}),
   });
   if (error) return fail(error);
