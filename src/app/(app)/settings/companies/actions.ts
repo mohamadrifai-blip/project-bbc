@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/current-user";
 import { fail, type ActionResult } from "@/lib/errors";
@@ -51,5 +50,6 @@ export async function updateCompany(_prev: ActionResult | null, formData: FormDa
   const { error } = await supabase.from("companies").update(values).eq("id", id);
   if (error) return fail(error);
   revalidatePath("/settings/companies");
-  redirect("/settings/companies");
+  revalidatePath(`/settings/companies/${id}`);
+  return { ok: true };
 }

@@ -41,7 +41,9 @@ export default async function LocationsPage() {
                 <TableRow key={l.id}>
                   <TableCell><Code>{l.code}</Code></TableCell>
                   <TableCell className="font-medium">{l.name}</TableCell>
-                  <TableCell className="text-muted-foreground">{l.description ?? "—"}</TableCell>
+                  <TableCell className="max-w-md text-muted-foreground">
+                    {l.description ? <p className="line-clamp-2 break-words whitespace-normal" title={l.description}>{l.description}</p> : "—"}
+                  </TableCell>
                   <TableCell><ActiveBadge active={l.is_active} /></TableCell>
                   {canEdit && (
                     <TableCell className="text-right">

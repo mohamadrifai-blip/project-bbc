@@ -1,6 +1,7 @@
 import { ACTION_ICONS } from "@/components/icons";
 import Link from "next/link";
 import { Code } from "@/components/code";
+import { Country } from "@/components/country";
 import { compact, ilike, ListToolbar, param, statusChips } from "@/components/list-toolbar";
 import { EmptyListRow } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -67,7 +68,7 @@ export default async function VendorsPage({ searchParams }: PageProps<"/vendors"
                 <TableCell><Link href={`/vendors/${v.id}`} className="text-primary hover:underline"><Code>{v.vendor_code}</Code></Link></TableCell>
                 <TableCell className="font-medium">{v.name}</TableCell>
                 <TableCell>{labelOf(VENDOR_TYPES, v.vendor_type)}</TableCell>
-                <TableCell>{v.country_code ?? "—"}</TableCell>
+                <TableCell><Country code={v.country_code} /></TableCell>
                 <TableCell className="max-w-64 truncate text-muted-foreground">
                   {v.vendor_categories.map((c) => c.categories?.name).filter(Boolean).join(", ") || "—"}
                 </TableCell>

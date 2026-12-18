@@ -1,3 +1,4 @@
+import { CountryField } from "@/components/country-field";
 import { Field, SelectField, TextAreaField } from "@/components/form-fields";
 import { VENDOR_TYPES } from "@/lib/status";
 
@@ -13,7 +14,7 @@ export function VendorFields({ value, currencies, disabled }: { value?: Vendor; 
       <Field label="Name" name="name" defaultValue={value?.name} required maxLength={200} />
       <Field label="Legal name" name="legal_name" defaultValue={value?.legal_name ?? ""} maxLength={200} />
       <SelectField label="Type" name="vendor_type" defaultValue={value?.vendor_type ?? "principal"} options={VENDOR_TYPES} />
-      <Field label="Country code" name="country_code" defaultValue={value?.country_code ?? ""} maxLength={2} placeholder="TW" className="uppercase" />
+      <CountryField defaultValue={value?.country_code} />
       <Field label="Email" name="email" type="email" defaultValue={value?.email ?? ""} />
       <Field label="Phone" name="phone" defaultValue={value?.phone ?? ""} maxLength={50} />
       <Field label="Website" name="website" defaultValue={value?.website ?? ""} maxLength={200} />

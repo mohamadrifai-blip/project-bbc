@@ -150,3 +150,21 @@ test("a bank account with a SWIFT code can be added to a vendor", async ({ page 
   await expect(page.getByRole("status")).toContainText("Bank account added");
   await expect(page.getByText("HSBC Hong Kong · USD")).toBeVisible();
 });
+
+test("a vendor's details are read-only until Edit, and country is picked by name", async ({ page }) => {
+  await signIn(page, "procurement");
+  await page.goto(`/vendors?q=V${suffix}`);
+  await page.getByRole("link", { name: `V${suffix}` }).click();
+  await expect(page.getByLabel("Payment terms")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Edit" }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit vendor" });
+  await dialog.getByLabel("Payment terms").fill("T/T in advance");
+  await dialog.getByLabel("Country").fill("taiwan");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("T/T in advance")).toBeVisible();
+  await expect(page.getByText("Taiwan")).toBeVisible();
+});

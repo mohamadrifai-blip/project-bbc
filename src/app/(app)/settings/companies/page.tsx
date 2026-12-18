@@ -1,6 +1,7 @@
 import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
+import { Country } from "@/components/country";
 import { PageHeader } from "@/components/page-header";
 import { Code } from "@/components/code";
 import { ActiveBadge } from "@/components/status-badge";
@@ -43,7 +44,7 @@ export default async function CompaniesPage() {
                 <TableRow key={c.id}>
                   <TableCell><Link href={`/settings/companies/${c.id}`} className="font-medium text-primary hover:underline"><Code>{c.code}</Code></Link></TableCell>
                   <TableCell>{c.legal_name}</TableCell>
-                  <TableCell>{c.country_code}</TableCell>
+                  <TableCell><Country code={c.country_code} /></TableCell>
                   <TableCell>{c.tax_id ? <Code>{c.tax_id}</Code> : "—"}</TableCell>
                   <TableCell><ActiveBadge active={c.is_active} /></TableCell>
                 </TableRow>

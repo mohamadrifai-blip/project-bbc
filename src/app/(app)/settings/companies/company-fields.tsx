@@ -1,3 +1,4 @@
+import { CountryField } from "@/components/country-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -10,10 +11,7 @@ export function CompanyFields({ value }: { value?: Company }) {
         <Label htmlFor="legal_name">Legal name</Label>
         <Input id="legal_name" name="legal_name" defaultValue={value?.legal_name} required maxLength={200} placeholder="PT … / … Pte. Ltd." />
       </div>
-      <div className="grid gap-2">
-        <Label htmlFor="country_code">Country code</Label>
-        <Input id="country_code" name="country_code" defaultValue={value?.country_code} required maxLength={2} placeholder="ID" className="w-24 uppercase" />
-      </div>
+      <CountryField defaultValue={value?.country_code} required className="gap-2" />
       <div className="grid gap-2">
         <Label htmlFor="tax_id">Tax ID (NPWP or equivalent)</Label>
         <Input id="tax_id" name="tax_id" defaultValue={value?.tax_id ?? ""} maxLength={50} />

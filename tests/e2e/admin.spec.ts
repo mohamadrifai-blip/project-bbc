@@ -10,10 +10,22 @@ test("the admin adds a company and the change is audited", async ({ page }) => {
   await page.goto("/settings/companies");
   await page.getByLabel("Code", { exact: true }).fill(code);
   await page.getByLabel("Legal name").fill("PT End To End Test");
-  await page.getByLabel("Country code").fill("ID");
+  await page.getByLabel("Country").fill("indo");
+  await page.getByRole("option", { name: /Indonesia/ }).click();
   await page.getByRole("button", { name: "Add company" }).click();
   await expect(page.getByRole("status")).toContainText(`${code} added`);
-  await expect(page.getByRole("link", { name: code })).toBeVisible();
+  await page.getByRole("link", { name: code }).click();
+  await expect(page).toHaveURL(/\/settings\/companies\/.+/);
+
+  // The detail page reads, not edits; Edit opens the form in a dialog and stays on the page after saving.
+  await expect(page.locator("dd", { hasText: "Indonesia" })).toBeVisible();
+  await expect(page.getByLabel("Legal name")).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit" }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit company" });
+  await dialog.getByLabel("Legal name").fill("PT End To End Renamed");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("dd", { hasText: "PT End To End Renamed" })).toBeVisible();
 
   await page.goto("/settings/audit-log?table=companies");
   // The seeded admin can rename themselves on /profile, so read the name rather than assume it.

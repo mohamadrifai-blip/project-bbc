@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
+import { Country } from "@/components/country";
+import { EditDialog } from "@/components/edit-dialog";
 import { AuditHistory } from "@/components/audit-history";
 import { Code } from "@/components/code";
 import { DocumentsPanel } from "@/components/documents-panel";
@@ -11,11 +13,11 @@ import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { ActiveBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { Section } from "@/components/section";
+import { Facts, Section } from "@/components/section";
 import { Checkbox } from "@/components/ui/checkbox";
 import { requireRole } from "@/lib/auth/current-user";
 import { CAN, canReadCommercial, hasAnyRole, ROLES } from "@/lib/auth/permissions";
-import { toOptions, VENDOR_STATUS } from "@/lib/status";
+import { labelOf, toOptions, VENDOR_STATUS, VENDOR_TYPES } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
 import { addBankAccount, addContact, removeContact, setBankAccountActive, updateVendor } from "../actions";
 import { VendorFields } from "../vendor-fields";
@@ -51,11 +53,13 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
       <PageHeader code={vendor.vendor_code} title={vendor.name} meta={vendor.legal_name ?? undefined} actions={<Status map={VENDOR_STATUS} value={vendor.status} />} />
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid min-w-0 content-start gap-10">
-          <Section title="Details">
-              <ActionForm action={updateVendor} submitLabel="Save changes">
+          <Section
+            title="Details"
+            aside={canEdit && (
+              <EditDialog title="Edit vendor" action={updateVendor}>
                 <input type="hidden" name="id" value={vendor.id} />
-                <VendorFields value={vendor} currencies={(currencies ?? []).map((c) => c.code)} disabled={!canEdit} />
-                <fieldset disabled={!canEdit} className="grid gap-4 sm:grid-cols-2">
+                <VendorFields value={vendor} currencies={(currencies ?? []).map((c) => c.code)} />
+                <div className="grid gap-4 sm:grid-cols-2">
                   <SelectField label="Status" name="status" defaultValue={vendor.status} options={toOptions(VENDOR_STATUS)} />
                   <div className="grid gap-2 sm:col-span-2">
                     <p className="text-sm font-medium">Categories supplied</p>
@@ -67,9 +71,28 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
                       ))}
                     </div>
                   </div>
-                </fieldset>
-              </ActionForm>
-            </Section>
+                </div>
+              </EditDialog>
+            )}
+          >
+            <Facts
+              items={[
+                { label: "Type", value: labelOf(VENDOR_TYPES, vendor.vendor_type) },
+                { label: "Country", value: vendor.country_code && <Country code={vendor.country_code} /> },
+                { label: "Email", value: vendor.email && <a href={`mailto:${vendor.email}`} className="text-primary hover:underline">{vendor.email}</a> },
+                { label: "Phone", value: vendor.phone },
+                { label: "Website", value: vendor.website && (/^https?:\/\//i.test(vendor.website)
+                  ? <a href={vendor.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{vendor.website}</a>
+                  : vendor.website) },
+                { label: "Tax ID", value: vendor.tax_id && <Code>{vendor.tax_id}</Code> },
+                { label: "Payment terms", value: vendor.payment_terms },
+                { label: "Default currency", value: vendor.default_currency_code },
+                { label: "Categories supplied", value: (categories ?? []).filter((c) => selected.has(c.id)).map((c) => c.name).join(", ") },
+                { label: "Address", value: vendor.address },
+                { label: "Notes", value: vendor.notes },
+              ]}
+            />
+          </Section>
           <RelatedInitiatives vendorId={vendor.id} />
           <DocumentsPanel parentType="vendor" parentId={vendor.id} pagePath={path} canAttach={canEdit} />
         </div>

@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/current-user";
 import { CAN } from "@/lib/auth/permissions";
@@ -45,5 +44,6 @@ export async function updateProduct(_prev: ActionResult | null, formData: FormDa
   const { error } = await supabase.from("products").update(values).eq("id", id);
   if (error) return fail(error);
   revalidatePath("/products");
-  redirect("/products");
+  revalidatePath(`/products/${id}`);
+  return { ok: true };
 }
