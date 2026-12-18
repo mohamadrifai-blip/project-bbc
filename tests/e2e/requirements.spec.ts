@@ -135,3 +135,18 @@ test("an external link can be added to a vendor and removed again", async ({ pag
   await page.getByRole("button", { name: "Withdraw document" }).click();
   await expect(link).toHaveCount(0);
 });
+
+test("a bank account with a SWIFT code can be added to a vendor", async ({ page }) => {
+  await signIn(page, "procurement");
+  await page.goto(`/vendors?q=V${suffix}`);
+  await page.getByRole("link", { name: `V${suffix}` }).click();
+
+  await page.getByLabel("Bank name").fill("HSBC Hong Kong");
+  await page.getByLabel("Account name").fill("X-CAN IND'L CO LTD");
+  await page.getByLabel("Account number").fill("040309304838");
+  await page.getByLabel("SWIFT").fill("HSBCHKHHHKH");
+  await page.getByLabel("Currency", { exact: true }).selectOption({ label: "USD" });
+  await page.getByRole("button", { name: "Add bank account" }).click();
+  await expect(page.getByRole("status")).toContainText("Bank account added");
+  await expect(page.getByText("HSBC Hong Kong · USD")).toBeVisible();
+});

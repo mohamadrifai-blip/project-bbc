@@ -8,7 +8,8 @@ import { CAN } from "@/lib/auth/permissions";
 import { fail, type ActionResult } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 
-const opt = (max = 500) => z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), z.string().trim().max(max).nullable());
+// A field the form does not send (undefined) is as empty as a blank one.
+const opt = (max = 500) => z.preprocess((v) => (v === undefined || (typeof v === "string" && v.trim() === "") ? null : v), z.string().trim().max(max).nullable());
 
 const vendorFields = {
   name: z.string().trim().min(1, "Enter the vendor name.").max(200),
