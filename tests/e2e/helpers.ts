@@ -28,3 +28,13 @@ export async function addRequirementItem(
   await dialog.getByRole("button", { name: "Add item" }).click();
   await expect(dialog).toBeHidden();
 }
+
+/** Fills the purchase request's justification and vendor rationale in the "Edit request" dialog. */
+export async function fillPurchaseRequestBasis(page: Page, justification: string, rationale: string) {
+  await page.locator("section").filter({ has: page.getByRole("heading", { name: "Request", exact: true }) }).getByRole("button", { name: "Edit" }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit request" });
+  await dialog.getByLabel("Justification").fill(justification);
+  await dialog.getByLabel("Why this vendor").fill(rationale);
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog).toBeHidden();
+}

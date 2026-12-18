@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addRequirementItem, signIn } from "./helpers";
+import { addRequirementItem, fillPurchaseRequestBasis, signIn } from "./helpers";
 
 const suffix = Date.now().toString(36).slice(-5).toUpperCase();
 const title = `Door controllers ${suffix}`;
@@ -53,10 +53,7 @@ test("reject → revise → approve records each revision and issues the PO", as
   await page.getByRole("button", { name: "Create draft" }).click();
   await expect(page.getByRole("heading", { name: `Draft purchase request · ${vendor}` })).toBeVisible();
   const prUrl = page.url();
-  await page.getByLabel("Justification").fill("Office access upgrade");
-  await page.getByLabel("Why this vendor").fill("Only quotation that meets the spec");
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByRole("status")).toContainText("Saved");
+  await fillPurchaseRequestBasis(page, "Office access upgrade", "Only quotation that meets the spec");
   await page.getByRole("button", { name: "Submit for signature" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Technical review by R&D has not accepted" })).toBeVisible();
 
@@ -81,9 +78,11 @@ test("reject → revise → approve records each revision and issues the PO", as
   // Revision 2: change the quantity and resubmit.
   await page.getByRole("button", { name: "Revise" }).click();
   await expect(page.getByText(/^Revision 2 ·/)).toBeVisible();
-  const quantity = page.getByLabel("Quantity, line 1 (0 removes it)");
-  await quantity.fill("8");
-  await quantity.press("Enter");
+  await page.getByRole("row", { name: /Controller/ }).getByRole("button", { name: "Edit" }).click();
+  const lineDialog = page.getByRole("dialog", { name: "Edit line 1" });
+  await lineDialog.getByLabel("Quantity").fill("8");
+  await lineDialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(lineDialog).toBeHidden();
   await expect(page.getByText("USD 1,600.00")).toBeVisible();
   await page.getByRole("button", { name: "Submit for signature" }).click();
   await expect(page.getByText("Awaiting signed PO").first()).toBeVisible();

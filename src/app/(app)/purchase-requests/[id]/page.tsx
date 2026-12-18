@@ -10,6 +10,7 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { DecisionStamp } from "@/components/decision-stamp";
 import { RuledTotals } from "@/components/money";
 import { NextSentence } from "@/components/next-step";
+import { EditDialog } from "@/components/edit-dialog";
 import { Facts, Section } from "@/components/section";
 import { StageLine } from "@/components/stage-line";
 import { Code } from "@/components/code";
@@ -329,6 +330,7 @@ export default async function PurchaseRequestPage({
                     <TableHead className="text-right">Unit price</TableHead>
                     <TableHead className="text-right">Discount</TableHead>
                     <TableHead className="text-right">Line total</TableHead>
+                    {isDraft && <TableHead />}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -336,32 +338,28 @@ export default async function PurchaseRequestPage({
                     <TableRow key={l.id}>
                       <TableCell className="tabular text-muted-foreground">{l.line_no}</TableCell>
                       <TableCell className="whitespace-normal font-medium">{l.description}</TableCell>
-                      <TableCell className="text-right">
-                        {isDraft ? (
-                          <ActionForm
-                            action={setLine.bind(null, id, l.quotation_item_id)}
-                            submitLabel="Save"
-                            className="flex items-center justify-end gap-2"
-                          >
-                            <Input
+                      <TableCell className="tabular text-right">
+                        {formatQuantity(l.quantity)} {l.units?.code}
+                      </TableCell>
+                      <TableCell className="tabular text-right">{formatMoney(l.unit_price)}</TableCell>
+                      <TableCell className="tabular text-right">{formatMoney(l.discount_amount)}</TableCell>
+                      <TableCell className="tabular text-right font-medium">{formatMoney(l.line_total)}</TableCell>
+                      {isDraft && (
+                        <TableCell className="text-right">
+                          <EditDialog title={`Edit line ${l.line_no}`} action={setLine.bind(null, id, l.quotation_item_id)}>
+                            <Field
+                              label="Quantity"
                               name="quantity"
                               type="number"
                               min={0}
                               step="any"
                               defaultValue={l.quantity}
-                              className="w-24 text-right"
-                              aria-label={`Quantity, line ${l.line_no} (0 removes it)`}
+                              hint="0 removes the line from this request"
+                              required
                             />
-                          </ActionForm>
-                        ) : (
-                          <span className="tabular">
-                            {formatQuantity(l.quantity)} {l.units?.code}
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell className="tabular text-right">{formatMoney(l.unit_price)}</TableCell>
-                      <TableCell className="tabular text-right">{formatMoney(l.discount_amount)}</TableCell>
-                      <TableCell className="tabular text-right font-medium">{formatMoney(l.line_total)}</TableCell>
+                          </EditDialog>
+                        </TableCell>
+                      )}
                     </TableRow>
                   ))}
                 </TableBody>
@@ -382,102 +380,106 @@ export default async function PurchaseRequestPage({
               <div className="grid gap-2 border-t pt-4">
                 <p className="text-sm font-medium">Other lines of the quotation</p>
                 {notOnPr.map((l) => (
-                  <ActionForm
-                    key={l.id}
-                    action={setLine.bind(null, id, l.id)}
-                    submitLabel="Add"
-                    className="flex flex-wrap items-center gap-2 text-sm"
-                  >
+                  <div key={l.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <span className="min-w-48 flex-1">
                       {l.description}{" "}
                       <span className="text-muted-foreground">
                         (quoted {formatQuantity(l.quantity)} {l.units?.code})
                       </span>
                     </span>
-                    <Input
-                      name="quantity"
-                      type="number"
-                      min="0.001"
-                      step="any"
-                      defaultValue={l.quantity}
-                      className="w-24"
-                      aria-label={`Quantity for ${l.description}`}
-                    />
-                  </ActionForm>
+                    <EditDialog
+                      title={`Add ${l.description}`}
+                      label="Add"
+                      submitLabel="Add line"
+                      icon={<ACTION_ICONS.create />}
+                      action={setLine.bind(null, id, l.id)}
+                    >
+                      <Field
+                        label="Quantity"
+                        name="quantity"
+                        type="number"
+                        min="0.001"
+                        step="any"
+                        defaultValue={l.quantity}
+                        required
+                      />
+                    </EditDialog>
+                  </div>
                 ))}
               </div>
             )}
           </Section>
 
-          <Section title="Request">
-            {!isDraft ? (
-              <Facts
-                items={[
-                  { label: "Justification", value: pr.justification },
-                  { label: "Why this vendor", value: pr.selection_rationale },
-                  { label: "Payment terms", value: pr.payment_terms },
-                  { label: "Incoterm", value: [pr.incoterm, pr.incoterm_place].filter(Boolean).join(" ") },
-                  ...(pr.expired_quote_acknowledged
-                    ? [{ label: "Expired quotation", value: "Acknowledged when submitted" }]
-                    : []),
-                ]}
-              />
-            ) : (
-              <ActionForm action={updatePurchaseRequest.bind(null, id)} submitLabel="Save changes">
-                <div className="grid gap-4 sm:grid-cols-4">
-                  <SelectField
-                    label="Buying company"
-                    name="company_id"
-                    defaultValue={pr.company_id}
-                    options={(companies ?? []).map((c) => ({
-                      value: c.id,
-                      label: `${c.code} · ${c.legal_name}`,
-                    }))}
-                    className="sm:col-span-2"
-                  />
-                  <div className="sm:col-span-2" />
-                  <TextAreaField
-                    label="Justification"
-                    name="justification"
-                    defaultValue={pr.justification ?? ""}
-                    className="sm:col-span-2"
-                    placeholder="Why this purchase is needed"
-                  />
-                  <TextAreaField
-                    label="Why this vendor"
-                    name="selection_rationale"
-                    defaultValue={pr.selection_rationale ?? ""}
-                    className="sm:col-span-2"
-                    placeholder="Price, technical fit, lead time…"
-                  />
-                  <Field label="Discount" name="discount_amount" type="number" min={0} step="0.01" defaultValue={pr.discount_amount} />
-                  <Field label="Tax" name="tax_amount" type="number" min={0} step="0.01" defaultValue={pr.tax_amount} />
-                  <Field label="Shipping" name="shipping_amount" type="number" min={0} step="0.01" defaultValue={pr.shipping_amount} />
-                  <Field label="Other costs" name="other_costs" type="number" min={0} step="0.01" defaultValue={pr.other_costs} />
-                  <TextAreaField
-                    label="Payment terms"
-                    name="payment_terms"
-                    defaultValue={pr.payment_terms ?? ""}
-                    className="sm:col-span-2"
-                  />
-                  <SelectField
-                    label="Incoterm"
-                    name="incoterm"
-                    defaultValue={pr.incoterm ?? ""}
-                    options={INCOTERMS}
-                    placeholder="Not stated"
-                  />
-                  <Field label="Incoterm place" name="incoterm_place" defaultValue={pr.incoterm_place ?? ""} />
-                  {(expired || pr.expired_quote_acknowledged) && (
-                    <label className="flex items-center gap-2 text-sm sm:col-span-4">
-                      <Checkbox name="expired_quote_acknowledged" defaultChecked={pr.expired_quote_acknowledged} />
-                      The quotation expired on {formatDate(pr.quotations?.valid_until)}; submit it anyway (the
-                      approver sees a warning)
-                    </label>
-                  )}
-                </div>
-              </ActionForm>
+          <Section
+            title="Request"
+            aside={isDraft && (
+              <EditDialog title="Edit request" action={updatePurchaseRequest.bind(null, id)}>
+                    <div className="grid items-start gap-4 sm:grid-cols-4">
+                      <SelectField
+                        label="Buying company"
+                        name="company_id"
+                        defaultValue={pr.company_id}
+                        options={(companies ?? []).map((c) => ({
+                          value: c.id,
+                          label: `${c.code} · ${c.legal_name}`,
+                        }))}
+                        className="sm:col-span-2"
+                      />
+                      <div className="sm:col-span-2" />
+                      <TextAreaField
+                        label="Justification"
+                        name="justification"
+                        defaultValue={pr.justification ?? ""}
+                        className="sm:col-span-2"
+                        placeholder="Why this purchase is needed"
+                      />
+                      <TextAreaField
+                        label="Why this vendor"
+                        name="selection_rationale"
+                        defaultValue={pr.selection_rationale ?? ""}
+                        className="sm:col-span-2"
+                        placeholder="Price, technical fit, lead time…"
+                      />
+                      <Field label="Discount" name="discount_amount" type="number" min={0} step="0.01" defaultValue={pr.discount_amount} />
+                      <Field label="Tax" name="tax_amount" type="number" min={0} step="0.01" defaultValue={pr.tax_amount} />
+                      <Field label="Shipping" name="shipping_amount" type="number" min={0} step="0.01" defaultValue={pr.shipping_amount} />
+                      <Field label="Other costs" name="other_costs" type="number" min={0} step="0.01" defaultValue={pr.other_costs} />
+                      <TextAreaField
+                        label="Payment terms"
+                        name="payment_terms"
+                        defaultValue={pr.payment_terms ?? ""}
+                        className="sm:col-span-2"
+                      />
+                      <SelectField
+                        label="Incoterm"
+                        name="incoterm"
+                        defaultValue={pr.incoterm ?? ""}
+                        options={INCOTERMS}
+                        placeholder="Not stated"
+                      />
+                      <Field label="Incoterm place" name="incoterm_place" defaultValue={pr.incoterm_place ?? ""} />
+                      {(expired || pr.expired_quote_acknowledged) && (
+                        <label className="flex items-center gap-2 text-sm sm:col-span-4">
+                          <Checkbox name="expired_quote_acknowledged" defaultChecked={pr.expired_quote_acknowledged} />
+                          The quotation expired on {formatDate(pr.quotations?.valid_until)}; submit it anyway (the
+                          approver sees a warning)
+                        </label>
+                      )}
+                    </div>
+              </EditDialog>
             )}
+          >
+            <Facts
+              items={[
+                { label: "Justification", value: pr.justification },
+                { label: "Why this vendor", value: pr.selection_rationale },
+                { label: "Payment terms", value: pr.payment_terms },
+                { label: "Incoterm", value: [pr.incoterm, pr.incoterm_place].filter(Boolean).join(" ") },
+                ...(pr.expired_quote_acknowledged
+                  ? [{ label: "Expired quotation", value: "Acknowledged when submitted" }]
+                  : []),
+              ]}
+            />
           </Section>
 
           <DocumentsPanel

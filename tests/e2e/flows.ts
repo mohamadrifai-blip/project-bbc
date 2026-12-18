@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { addRequirementItem, signIn } from "./helpers";
+import { addRequirementItem, fillPurchaseRequestBasis, signIn } from "./helpers";
 
 /**
  * The shortest path to an issued PO through the UI: a one-item requirement, one quotation,
@@ -57,10 +57,7 @@ export async function createIssuedPo(page: Page, suffix: string, { quantity = "1
   await page.getByRole("link", { name: "Create purchase request" }).click();
   await page.getByLabel("Buying company").selectOption({ label: "EX-ID · PT Example Indonesia" });
   await page.getByRole("button", { name: "Create draft" }).click();
-  await page.getByLabel("Justification").fill("Needed");
-  await page.getByLabel("Why this vendor").fill("Accepted by R&D");
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByRole("status")).toContainText("Saved");
+  await fillPurchaseRequestBasis(page, "Needed", "Accepted by R&D");
   await page.getByRole("button", { name: "Submit for signature" }).click();
   await expect(page.getByText("Awaiting signed PO").first()).toBeVisible();
   await page.locator("#po-approver").selectOption({ label: "Maya Management" });
