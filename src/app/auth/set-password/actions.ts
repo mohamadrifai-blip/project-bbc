@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { fail, type ActionResult } from "@/lib/errors";
 
@@ -16,5 +17,11 @@ export async function setPassword(_prev: ActionResult | null, formData: FormData
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) return fail(error.message);
+
+  // Lift the "must change password" requirement an admin's temporary password set.
+  const { data } = await supabase.auth.getUser();
+  if (data.user?.app_metadata?.must_change_password) {
+    await createAdminClient().auth.admin.updateUserById(data.user.id, { app_metadata: { must_change_password: false } });
+  }
   redirect("/");
 }

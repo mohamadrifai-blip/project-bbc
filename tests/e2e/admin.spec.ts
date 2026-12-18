@@ -8,12 +8,14 @@ test("the admin adds a company and the change is audited", async ({ page }) => {
   const code = `E2E-${Date.now().toString(36).slice(-5).toUpperCase()}`;
   await signIn(page, "admin");
   await page.goto("/settings/companies");
-  await page.getByLabel("Code", { exact: true }).fill(code);
-  await page.getByLabel("Legal name").fill("PT End To End Test");
-  await page.getByLabel("Country").fill("indo");
-  await page.getByRole("option", { name: /Indonesia/ }).click();
   await page.getByRole("button", { name: "Add company" }).click();
-  await expect(page.getByRole("status")).toContainText(`${code} added`);
+  const add = page.getByRole("dialog", { name: "Add a company" });
+  await add.getByLabel("Code", { exact: true }).fill(code);
+  await add.getByLabel("Legal name").fill("PT End To End Test");
+  await add.getByLabel("Country").fill("indo");
+  await add.getByRole("option", { name: /Indonesia/ }).click();
+  await add.getByRole("button", { name: "Add company" }).click();
+  await expect(add).toBeHidden();
   await page.getByRole("link", { name: code }).click();
   await expect(page).toHaveURL(/\/settings\/companies\/.+/);
 
@@ -90,4 +92,56 @@ test("a deactivated user cannot sign in until reactivated", async ({ page, brows
     page.getByRole("button", { name: "Save changes" }).click(),
   ]);
   await signIn(other, "shipping");
+});
+
+test("an admin sets a temporary password that must be replaced at the next sign in", async ({ page, browser }) => {
+  process.loadEnvFile(".env.local");
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const email = `temp-e2e-${Date.now()}@example.test`;
+  const { data: created, error } = await admin.auth.admin.createUser({
+    email,
+    email_confirm: true,
+    user_metadata: { full_name: "Temp E2E" },
+  });
+  expect(error).toBeNull();
+  const id = created.user!.id;
+  await admin.from("user_roles").insert({ user_id: id, role_code: "warehouse" });
+
+  try {
+    await signIn(page, "admin");
+    await page.goto(`/settings/users/${id}`);
+    await page.getByRole("button", { name: "Set temporary password" }).click();
+    const message = await page.getByRole("status").innerText();
+    const temporary = message.match(/: (\S+)\s/)?.[1];
+    expect(temporary).toBeTruthy();
+
+    const user = await browser.newPage();
+    await user.goto("/login");
+    await user.getByLabel("Email").fill(email);
+    await user.getByLabel("Password").fill(temporary!);
+    await user.getByRole("button", { name: "Sign in" }).click();
+    await expect(user).toHaveURL(/\/auth\/set-password/);
+    await user.goto("/vendors");
+    await expect(user).toHaveURL(/\/auth\/set-password/);
+
+    await user.getByLabel("New password", { exact: true }).fill("Chosen-By-User-1");
+    await user.getByLabel("Repeat password").fill("Chosen-By-User-1");
+    await user.getByRole("button", { name: "Save password" }).click();
+    await expect(user).toHaveURL(/localhost:3100\/$|\/$/);
+    await user.goto("/vendors");
+    await expect(user).toHaveURL(/\/vendors$/);
+  } finally {
+    await admin.from("user_roles").delete().eq("user_id", id);
+    await admin.from("profiles").delete().eq("id", id);
+    await admin.auth.admin.deleteUser(id);
+  }
+});
+
+test("the login page links to a reset form that never reveals which emails exist", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await expect(page).toHaveURL(/\/auth\/forgot-password/);
+  await page.getByLabel("Email").fill("nobody-here@example.test");
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByRole("status")).toContainText("If that email has an account");
 });

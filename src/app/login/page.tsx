@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PasswordInput } from "@/components/password-input";
 import { STATE_ICONS } from "@/components/icons";
 import { ActionForm } from "@/components/action-form";
@@ -45,6 +46,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               <PasswordInput id="password" name="password" autoComplete="current-password" required />
             </div>
           </ActionForm>
+          <p className="mt-4 text-sm">
+            <Link href="/auth/forgot-password" className="text-muted-foreground underline underline-offset-4 hover:text-foreground">
+              Forgot your password?
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </main>

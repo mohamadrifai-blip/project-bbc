@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ROLES, hasAnyRole, type Role } from "./permissions";
 
-export type CurrentUser = { id: string; fullName: string; email: string; roles: Role[] };
+export type CurrentUser = { id: string; fullName: string; email: string; roles: Role[]; mustChangePassword: boolean };
 
 /**
  * The verified user, their profile and roles, read once per request.
@@ -27,13 +27,21 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | "inactive" |
   const roles = (roleRows ?? [])
     .map((r) => r.role_code)
     .filter((r): r is Role => (ROLES as readonly string[]).includes(r));
-  return { id: profile.id, fullName: profile.full_name, email: profile.email, roles };
+  return {
+    id: profile.id,
+    fullName: profile.full_name,
+    email: profile.email,
+    roles,
+    mustChangePassword: user.app_metadata?.must_change_password === true,
+  };
 });
 
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (user === null) redirect("/login");
   if (user === "inactive") redirect("/auth/signout?reason=inactive");
+  // An admin set a temporary password: nothing else is reachable until the user chooses their own.
+  if (user.mustChangePassword) redirect("/auth/set-password");
   return user;
 }
 

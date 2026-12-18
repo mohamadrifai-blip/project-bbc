@@ -8,7 +8,7 @@ import { Section } from "@/components/section";
 import { Checkbox } from "@/components/ui/checkbox";
 import { requireRole } from "@/lib/auth/current-user";
 import { createClient } from "@/lib/supabase/server";
-import { removeUnusedUser, resendInvitation, updateUser } from "../actions";
+import { removeUnusedUser, resendInvitation, setTemporaryPassword, updateUser } from "../actions";
 import { UserFields } from "../user-fields";
 
 export default async function EditUserPage({ params }: PageProps<"/settings/users/[id]">) {
@@ -52,6 +52,17 @@ export default async function EditUserPage({ params }: PageProps<"/settings/user
             </ActionForm>
           </div>
         <div className="grid min-w-0 content-start gap-10">
+          {!isSelf && (
+            <Section title="Password">
+              <p className="text-sm text-muted-foreground">
+                If this person cannot get the email, set a one-time password and share it with them yourself. They must choose their own
+                password the next time they sign in.
+              </p>
+              <ActionForm action={setTemporaryPassword} submitLabel="Set temporary password" submitVariant="outline" className="grid gap-3">
+                <input type="hidden" name="id" value={user.id} />
+              </ActionForm>
+            </Section>
+          )}
           {neverSignedIn && !isSelf && (
             <Section title="Invitation">
               <p className="text-sm text-muted-foreground">

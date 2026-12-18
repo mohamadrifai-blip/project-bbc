@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/current-user";
 import { ROLES } from "@/lib/auth/permissions";
@@ -141,4 +142,29 @@ export async function removeUnusedUser(_prev: ActionResult | null, formData: For
   if (error) return fail(error);
   revalidatePath("/settings/users");
   redirect("/settings/users");
+}
+
+/**
+ * For when email is not an option: sets a random one-time password, which the user must replace at
+ * their next sign in. Shown to the admin once; it is not stored anywhere.
+ */
+export async function setTemporaryPassword(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const me = await requireRole(["admin"]);
+  const id = z.uuid().safeParse(formData.get("id"));
+  if (!id.success) return fail("Choose a user.");
+  if (id.data === me.id) return fail("Change your own password from your profile.");
+  const supabase = await createClient();
+  const { data: profile } = await supabase.from("profiles").select("email").eq("id", id.data).maybeSingle();
+  if (!profile) return fail("This user no longer exists.");
+
+  const password = randomBytes(12).toString("base64url");
+  const { error } = await createAdminClient().auth.admin.updateUserById(id.data, {
+    password,
+    app_metadata: { must_change_password: true },
+  });
+  if (error) return fail("The temporary password could not be set.");
+  return {
+    ok: true,
+    message: `Temporary password for ${profile.email}: ${password}  Share it privately. They must choose their own password when they sign in.`,
+  };
 }

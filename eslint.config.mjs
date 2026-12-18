@@ -8,7 +8,7 @@ const eslintConfig = defineConfig([
   // The service-role client bypasses RLS: only user administration may import it.
   {
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/app/(app)/settings/users/actions.ts", "src/lib/supabase/admin.ts"],
+    ignores: ["src/app/(app)/settings/users/actions.ts", "src/app/auth/set-password/actions.ts", "src/lib/supabase/admin.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
