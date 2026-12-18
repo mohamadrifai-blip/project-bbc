@@ -108,7 +108,7 @@ export default async function ListsPage({ searchParams }: PageProps<"/settings/l
     <>
       <PageHeader title="Lists" description="Values used across the system. Deactivate a value to stop it being chosen; records that already use it keep it." />
       <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
-        <nav aria-label="Lists" className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+        <nav aria-label="Lists" className="flex gap-1 overflow-x-auto lg:sticky lg:top-20 lg:flex-col lg:overflow-visible">
           {lists.map((l) => {
             const on = l.kind === current.kind;
             return (
