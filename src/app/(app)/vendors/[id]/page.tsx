@@ -23,7 +23,7 @@ import { requireRole } from "@/lib/auth/current-user";
 import { CAN, canReadCommercial, hasAnyRole, ROLES } from "@/lib/auth/permissions";
 import { labelOf, LOCATION_TYPES, toOptions, VENDOR_STATUS, VENDOR_TYPES } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
-import { addBankAccount, addContact, addLocation, addOffering, removeContact, removeLocation, removeOffering, setBankAccountActive, updateVendor } from "../actions";
+import { addBankAccount, addContact, addLocation, addOffering, removeContact, removeLocation, removeOffering, setBankAccountActive, updateBankAccount, updateContact, updateVendor } from "../actions";
 import { CategoryChecks, VendorFields } from "../vendor-fields";
 
 /** The record's own name in the browser tab (audit #15); RLS decides whether it is found. */
@@ -198,9 +198,20 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
                       <p className="break-words text-muted-foreground">{[c.job_title, c.email, c.phone].filter(Boolean).join(" · ")}</p>
                     </div>
                     {canEdit && (
-                      <form action={removeContact.bind(null, vendor.id, c.id)}>
-                        <Button type="submit" variant="ghost" size="sm">Remove</Button>
-                      </form>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <EditDialog title={`Edit ${c.name}`} action={updateContact.bind(null, vendor.id, c.id)}>
+                          <div className="grid gap-4 sm:grid-cols-2">
+                            <Field label="Name" name="name" id={`contact-name-${c.id}`} defaultValue={c.name} required />
+                            <Field label="Job title" name="job_title" id={`contact-title-${c.id}`} defaultValue={c.job_title ?? ""} />
+                            <Field label="Email" name="email" id={`contact-email-${c.id}`} type="email" defaultValue={c.email ?? ""} />
+                            <Field label="Phone" name="phone" id={`contact-phone-${c.id}`} defaultValue={c.phone ?? ""} />
+                            <label className="flex items-center gap-2 text-sm sm:col-span-2"><Checkbox name="is_primary" defaultChecked={c.is_primary} /> Primary contact</label>
+                          </div>
+                        </EditDialog>
+                        <form action={removeContact.bind(null, vendor.id, c.id)}>
+                          <Button type="submit" variant="ghost" size="sm">Remove</Button>
+                        </form>
+                      </div>
                     )}
                   </li>
                 ))}
@@ -219,6 +230,7 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
                     <Field label="Account number" name="account_number" required />
                     <Field label="SWIFT" name="swift_code" maxLength={11} inputClassName="uppercase" />
                     <SelectField label="Currency" name="currency_code" options={(currencies ?? []).map((c) => ({ value: c.code, label: c.code }))} placeholder="Choose" required />
+                    <Field label="Bank address" name="bank_address" className="sm:col-span-2" />
                   </div>
                 </EditDialog>
               )}
@@ -233,9 +245,22 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
                       <div className="min-w-0">
                         <p className="font-medium">{b.bank_name} · {b.currency_code}</p>
                         <p className="break-words text-muted-foreground">{b.account_name} · <Code>{b.account_number}</Code>{b.swift_code && <> · SWIFT <Code>{b.swift_code}</Code></>}</p>
+                        {b.bank_address && <p className="break-words text-muted-foreground">{b.bank_address}</p>}
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
                         <ActiveBadge active={b.is_active} />
+                        {canEdit && (
+                          <EditDialog title={`Edit ${b.bank_name} · ${b.currency_code}`} action={updateBankAccount.bind(null, vendor.id, b.id)}>
+                            <div className="grid gap-4 sm:grid-cols-2">
+                              <Field label="Bank name" name="bank_name" id={`bank-name-${b.id}`} defaultValue={b.bank_name} required className="sm:col-span-2" />
+                              <Field label="Account name" name="account_name" id={`bank-account-name-${b.id}`} defaultValue={b.account_name} required />
+                              <Field label="Account number" name="account_number" id={`bank-number-${b.id}`} defaultValue={b.account_number} required />
+                              <Field label="SWIFT" name="swift_code" id={`bank-swift-${b.id}`} defaultValue={b.swift_code ?? ""} maxLength={11} inputClassName="uppercase" />
+                              <SelectField label="Currency" name="currency_code" id={`bank-currency-${b.id}`} defaultValue={b.currency_code} options={(currencies ?? []).map((c) => ({ value: c.code, label: c.code }))} required />
+                              <Field label="Bank address" name="bank_address" id={`bank-address-${b.id}`} defaultValue={b.bank_address ?? ""} className="sm:col-span-2" />
+                            </div>
+                          </EditDialog>
+                        )}
                         {canEdit && (
                           <form action={setBankAccountActive.bind(null, vendor.id, b.id, !b.is_active)}>
                             <Button type="submit" variant="ghost" size="sm">{b.is_active ? "Deactivate" : "Activate"}</Button>

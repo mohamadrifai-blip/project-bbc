@@ -109,6 +109,20 @@ export async function addContact(vendorId: string, _prev: ActionResult | null, f
   return { ok: true, message: "Contact added." };
 }
 
+export async function updateContact(vendorId: string, contactId: string, _prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requireRole(CAN.manageVendors);
+  const parsed = contactSchema.safeParse({ ...read(formData), is_primary: formData.get("is_primary") === "on" });
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the form.");
+  const supabase = await createClient();
+  if (parsed.data.is_primary) {
+    await supabase.from("vendor_contacts").update({ is_primary: false }).eq("vendor_id", vendorId).eq("is_primary", true).neq("id", contactId);
+  }
+  const { error } = await supabase.from("vendor_contacts").update(parsed.data).eq("id", contactId).eq("vendor_id", vendorId);
+  if (error) return fail(error);
+  revalidatePath(`/vendors/${vendorId}`);
+  return { ok: true, message: "Contact saved." };
+}
+
 export async function removeContact(vendorId: string, contactId: string): Promise<void> {
   await requireRole(CAN.manageVendors);
   const supabase = await createClient();
@@ -138,6 +152,17 @@ export async function addBankAccount(vendorId: string, _prev: ActionResult | nul
   if (error) return fail(error);
   revalidatePath(`/vendors/${vendorId}`);
   return { ok: true, message: "Bank account added." };
+}
+
+export async function updateBankAccount(vendorId: string, accountId: string, _prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requireRole(CAN.manageVendors);
+  const parsed = bankSchema.safeParse(read(formData));
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the form.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("vendor_bank_accounts").update(parsed.data).eq("id", accountId).eq("vendor_id", vendorId);
+  if (error) return fail(error);
+  revalidatePath(`/vendors/${vendorId}`);
+  return { ok: true, message: "Bank account saved." };
 }
 
 export async function setBankAccountActive(vendorId: string, accountId: string, isActive: boolean): Promise<void> {

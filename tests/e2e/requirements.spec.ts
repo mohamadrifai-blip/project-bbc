@@ -153,13 +153,52 @@ test("a bank account with a SWIFT code can be added to a vendor", async ({ page 
   await expect(page.getByText("HSBC Hong Kong · USD")).toBeVisible();
 });
 
+test("a vendor's contact and bank account can be edited", async ({ page }) => {
+  await signIn(page, "procurement");
+  await page.goto(`/vendors?q=V${suffix}`);
+  await page.getByRole("link", { name: `V${suffix}` }).click();
+
+  await page.getByRole("button", { name: "Add contact" }).click();
+  const add = page.getByRole("dialog", { name: "Add a contact" });
+  await add.getByLabel("Name").fill("Wei Chen");
+  await add.getByLabel("Phone").fill("+852 1111");
+  await add.getByRole("button", { name: "Add contact" }).click();
+  await expect(add).toBeHidden();
+
+  const contact = page.getByRole("listitem").filter({ hasText: "Wei Chen" });
+  await contact.getByRole("button", { name: "Edit" }).click();
+  const editContact = page.getByRole("dialog", { name: "Edit Wei Chen" });
+  await expect(editContact.getByLabel("Phone")).toHaveValue("+852 1111");
+  await editContact.getByLabel("Phone").fill("+852 2222");
+  await editContact.getByLabel("Job title").fill("Sales manager");
+  await editContact.getByRole("checkbox", { name: "Primary contact" }).check();
+  await editContact.getByRole("button", { name: "Save changes" }).click();
+  await expect(editContact).toBeHidden();
+  await expect(contact).toContainText("Sales manager · ");
+  await expect(contact).toContainText("+852 2222");
+  await expect(contact).toContainText("primary");
+
+  const bank = page.getByRole("listitem").filter({ hasText: "HSBC Hong Kong" });
+  await bank.getByRole("button", { name: "Edit" }).click();
+  const editBank = page.getByRole("dialog", { name: "Edit HSBC Hong Kong · USD" });
+  await expect(editBank.getByLabel("Account number")).toHaveValue("040309304838");
+  await editBank.getByLabel("Account number").fill("040309309999");
+  await editBank.getByLabel("Bank address").fill("1 Queen's Road, Hong Kong");
+  await editBank.getByLabel("Currency", { exact: true }).selectOption({ label: "HKD" });
+  await editBank.getByRole("button", { name: "Save changes" }).click();
+  await expect(editBank).toBeHidden();
+  await expect(page.getByText("HSBC Hong Kong · HKD", { exact: true })).toBeVisible();
+  await expect(page.getByText("040309309999")).toBeVisible();
+  await expect(page.getByText("1 Queen's Road, Hong Kong")).toBeVisible();
+});
+
 test("a vendor's details are read-only until Edit, and country is picked by name", async ({ page }) => {
   await signIn(page, "procurement");
   await page.goto(`/vendors?q=V${suffix}`);
   await page.getByRole("link", { name: `V${suffix}` }).click();
   await expect(page.getByLabel("Payment terms")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: "Edit vendor" });
   await dialog.getByLabel("Payment terms").fill("T/T in advance");
   await dialog.getByLabel("Country").fill("taiwan");
