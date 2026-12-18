@@ -8,7 +8,7 @@ type Project = {
 
 export function ProjectFields({ value, people, disabled }: { value?: Project; people: Option[]; disabled?: boolean }) {
   return (
-    <fieldset disabled={disabled} className="grid gap-4 sm:grid-cols-2">
+    <fieldset disabled={disabled} className="grid items-start gap-4 sm:grid-cols-2">
       <Field label="Name" name="name" defaultValue={value?.name} required maxLength={200} className="sm:col-span-2" />
       <Field label="Client" name="client_name" defaultValue={value?.client_name ?? ""} maxLength={200} />
       <SelectField label="Status" name="status" defaultValue={value?.status ?? "active"} options={toOptions(PROJECT_STATUS)} />
