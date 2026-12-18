@@ -15,16 +15,14 @@ export function QuotationFields({
   currencies,
   rfqs,
   today,
-  disabled,
 }: {
   value?: Header;
   currencies: string[];
   rfqs: Option[];
   today: string;
-  disabled?: boolean;
 }) {
   return (
-    <fieldset disabled={disabled} className="grid gap-4 sm:grid-cols-3">
+    <fieldset className="grid items-start gap-4 sm:grid-cols-3">
       <Field label="Vendor's quotation no." name="vendor_quotation_number" defaultValue={value?.vendor_quotation_number ?? ""} maxLength={100} />
       <Field label="Quotation date" name="quotation_date" type="date" defaultValue={value?.quotation_date ?? today} required />
       <Field label="Valid until" name="valid_until" type="date" defaultValue={value?.valid_until ?? ""} />

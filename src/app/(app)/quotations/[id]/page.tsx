@@ -1,22 +1,21 @@
 import { ACTION_ICONS } from "@/components/icons";
-import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
-import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
 import { ConfirmAction } from "@/components/confirm-action";
 import { RuledTotals } from "@/components/money";
 import { Code } from "@/components/code";
+import { EditDialog } from "@/components/edit-dialog";
 import { DocumentsPanel } from "@/components/documents-panel";
 import { Field, SelectField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { Section } from "@/components/section";
+import { Facts, Section } from "@/components/section";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/current-user";
@@ -96,8 +95,24 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
 
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid min-w-0 content-start gap-10">
-          <Section title="Lines" count={q.quotation_items.length}><div className="grid gap-4">
-              <div className="overflow-x-auto">
+          <Section
+            title="Lines"
+            count={q.quotation_items.length}
+            aside={canEdit && (
+              <EditDialog title="Add a line" label="Add line" submitLabel="Add line" icon={<ACTION_ICONS.create />} action={addLine.bind(null, id)} resetOnSuccess>
+                <div className="grid items-start gap-4 sm:grid-cols-3">
+                  <Field label="Description" name="description" id="line-description" required className="sm:col-span-3" />
+                  <SelectField label="Answers item" name="requirement_item_id" options={(q.requirements?.requirement_items ?? []).map((i) => ({ value: i.id, label: `${i.line_no}. ${i.description}` }))} placeholder="Extra / alternative" />
+                  <SelectField label="Category" name="category_id" options={(categories ?? []).map((c) => ({ value: c.id, label: c.name }))} placeholder="Choose" required />
+                  <SelectField label="Unit" name="unit_id" options={(units ?? []).map((u) => ({ value: u.id, label: `${u.code} · ${u.name}` }))} placeholder="Choose" required />
+                  <Field label="Quantity" name="quantity" id="line-quantity" type="number" min="0.001" step="any" required />
+                  <Field label="Unit price" name="unit_price" id="line-unit-price" type="number" min={0} step="0.01" required />
+                  <Field label="Line discount" name="discount_amount" id="line-discount" type="number" min={0} step="0.01" defaultValue={0} />
+                </div>
+              </EditDialog>
+            )}
+          >
+            <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -122,27 +137,24 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
                           <TableCell className="tabular text-muted-foreground">{l.line_no}</TableCell>
                           <TableCell className="whitespace-normal font-medium">{l.description}</TableCell>
                           <TableCell className="text-muted-foreground">{answers ? `Item ${answers.line_no}` : "Extra / alternative"}</TableCell>
-                          {canEdit ? (
-                            <TableCell colSpan={3}>
-                              <ActionForm action={updateLinePrice.bind(null, id, l.id)} submitLabel="Save" className="flex items-center justify-end gap-2">
-                                <Input name="quantity" type="number" min="0.001" step="any" defaultValue={l.quantity} className="w-24" aria-label={`Quantity, line ${l.line_no}`} />
-                                <Input name="unit_price" type="number" min={0} step="0.01" defaultValue={l.unit_price} className="w-32" aria-label={`Unit price, line ${l.line_no}`} />
-                                <Input name="discount_amount" type="number" min={0} step="0.01" defaultValue={l.discount_amount} className="w-24" aria-label={`Discount, line ${l.line_no}`} />
-                              </ActionForm>
-                            </TableCell>
-                          ) : (
-                            <>
-                              <TableCell className="tabular text-right">{formatQuantity(l.quantity)} {l.units?.code}</TableCell>
-                              <TableCell className="tabular text-right">{formatMoney(l.unit_price)}</TableCell>
-                              <TableCell className="tabular text-right">{formatMoney(l.discount_amount)}</TableCell>
-                            </>
-                          )}
+                          <TableCell className="tabular text-right">{formatQuantity(l.quantity)} {l.units?.code}</TableCell>
+                          <TableCell className="tabular text-right">{formatMoney(l.unit_price)}</TableCell>
+                          <TableCell className="tabular text-right">{formatMoney(l.discount_amount)}</TableCell>
                           <TableCell className="tabular text-right font-medium">{formatMoney(l.line_total)}</TableCell>
                           {canEdit && (
-                            <TableCell className="text-right">
-                              <form action={removeLine.bind(null, id, l.id)}>
-                                <Button type="submit" variant="ghost" size="sm">Remove</Button>
-                              </form>
+                            <TableCell>
+                              <div className="flex items-center justify-end gap-1">
+                                <EditDialog title={`Edit line ${l.line_no}`} action={updateLinePrice.bind(null, id, l.id)}>
+                                  <div className="grid items-start gap-4 sm:grid-cols-3">
+                                    <Field label="Quantity" name="quantity" type="number" min="0.001" step="any" defaultValue={l.quantity} required />
+                                    <Field label="Unit price" name="unit_price" type="number" min={0} step="0.01" defaultValue={l.unit_price} required />
+                                    <Field label="Line discount" name="discount_amount" type="number" min={0} step="0.01" defaultValue={l.discount_amount} />
+                                  </div>
+                                </EditDialog>
+                                <form action={removeLine.bind(null, id, l.id)}>
+                                  <Button type="submit" variant="ghost" size="sm">Remove</Button>
+                                </form>
+                              </div>
                             </TableCell>
                           )}
                         </TableRow>
@@ -151,29 +163,33 @@ export default async function QuotationPage({ params }: PageProps<"/quotations/[
                   </TableBody>
                 </Table>
               </div>
-              {canEdit && (
-                <details className="rounded-md border px-4 py-3">
-                  <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium"><ChevronRight className="size-4 shrink-0 text-muted-foreground" />Add a line</summary>
-                  <ActionForm action={addLine.bind(null, id)} submitLabel="Add line" resetOnSuccess className="mt-4 grid gap-4">
-                    <div className="grid gap-4 sm:grid-cols-3">
-                      <Field label="Description" name="description" id="line-description" required className="sm:col-span-3" />
-                      <SelectField label="Answers item" name="requirement_item_id" options={(q.requirements?.requirement_items ?? []).map((i) => ({ value: i.id, label: `${i.line_no}. ${i.description}` }))} placeholder="Extra / alternative" />
-                      <SelectField label="Category" name="category_id" options={(categories ?? []).map((c) => ({ value: c.id, label: c.name }))} placeholder="Choose" required />
-                      <SelectField label="Unit" name="unit_id" options={(units ?? []).map((u) => ({ value: u.id, label: `${u.code} · ${u.name}` }))} placeholder="Choose" required />
-                      <Field label="Quantity" name="quantity" id="line-quantity" type="number" min="0.001" step="any" required />
-                      <Field label="Unit price" name="unit_price" id="line-unit-price" type="number" min={0} step="0.01" required />
-                      <Field label="Line discount" name="discount_amount" id="line-discount" type="number" min={0} step="0.01" defaultValue={0} />
-                    </div>
-                  </ActionForm>
-                </details>
-              )}
-            </div></Section>
+          </Section>
 
-          <Section title="Terms">
-              <ActionForm action={updateQuotation.bind(null, id)} submitLabel="Save changes">
-                <QuotationFields value={q} currencies={(currencies ?? []).map((c) => c.code)} rfqs={rfqOptions(rfqs ?? [])} today={todayJakarta()} disabled={!canEdit} />
-              </ActionForm>
-            </Section>
+          <Section
+            title="Terms"
+            aside={canEdit && (
+              <EditDialog title="Edit terms" action={updateQuotation.bind(null, id)}>
+                <QuotationFields value={q} currencies={(currencies ?? []).map((c) => c.code)} rfqs={rfqOptions(rfqs ?? [])} today={todayJakarta()} />
+              </EditDialog>
+            )}
+          >
+            <Facts
+              items={[
+                { label: "Vendor's quotation no.", value: q.vendor_quotation_number },
+                { label: "Quotation date", value: formatDate(q.quotation_date) },
+                { label: "Valid until", value: q.valid_until && formatDate(q.valid_until) },
+                { label: "Currency", value: q.currency_code },
+                { label: "RFQ", value: rfqOptions(rfqs ?? []).find((r) => r.value === q.rfq_id)?.label },
+                { label: "Vendor reference", value: q.vendor_sales_reference },
+                { label: "Total printed on the quote", value: q.stated_total_amount !== null && formatMoney(q.stated_total_amount, q.currency_code) },
+                { label: "Incoterm", value: q.incoterm && `${q.incoterm}${q.incoterm_place ? ` ${q.incoterm_place}` : ""}` },
+                { label: "Lead time", value: [q.delivery_lead_time, q.lead_time_days !== null && `${q.lead_time_days} days`].filter(Boolean).join(" · ") },
+                { label: "Payment terms", value: q.payment_terms },
+                { label: "Warranty", value: q.warranty_terms },
+                { label: "Notes", value: q.commercial_notes },
+              ]}
+            />
+          </Section>
           <DocumentsPanel parentType="quotation" parentId={id} pagePath={path} canAttach={canEdit} />
         </div>
 
