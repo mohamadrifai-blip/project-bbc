@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { signIn } from "./helpers";
+import { addRequirementItem, signIn } from "./helpers";
 
 /**
  * The shortest path to an issued PO through the UI: a one-item requirement, one quotation,
@@ -18,14 +18,7 @@ export async function createIssuedPo(page: Page, suffix: string, { quantity = "1
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   const requirementUrl = page.url();
-  const addItem = page.locator("details", { hasText: "Add an item" });
-  if (!(await addItem.evaluate((d: HTMLDetailsElement) => d.open))) await addItem.locator("summary").click();
-  await page.locator("#item-description").fill("Controller");
-  await page.getByLabel("Category", { exact: true }).selectOption({ label: "Hardware" });
-  await page.getByLabel("Quantity").fill(quantity);
-  await page.getByLabel("Unit", { exact: true }).selectOption({ label: "pcs · Pieces" });
-  if (product) await page.getByLabel("From catalogue (optional)").selectOption({ label: product });
-  await page.getByRole("button", { name: "Add item" }).click();
+  await addRequirementItem(page, { description: "Controller", quantity, product });
   await expect(page.getByRole("cell", { name: /^Controller/ })).toBeVisible();
   await page.getByRole("button", { name: "Submit to Procurement" }).click();
   await expect(page.getByText("Awaiting acceptance", { exact: true })).toBeVisible();

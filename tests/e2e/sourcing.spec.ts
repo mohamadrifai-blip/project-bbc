@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signIn } from "./helpers";
+import { addRequirementItem, signIn } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -27,13 +27,7 @@ test("an accepted requirement gets three quotations, compared side by side", asy
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   requirementUrl = page.url();
   for (const [description, quantity] of [["Reader", "20"], ["Card pack", "5"]]) {
-    const form = page.locator("details", { hasText: "Add an item" });
-    if (!(await form.evaluate((d: HTMLDetailsElement) => d.open))) await form.locator("summary").click();
-    await page.locator("#item-description").fill(description);
-    await page.getByLabel("Category", { exact: true }).selectOption({ label: "Hardware" });
-    await page.getByLabel("Quantity").fill(quantity);
-    await page.getByLabel("Unit", { exact: true }).selectOption({ label: "pcs · Pieces" });
-    await page.getByRole("button", { name: "Add item" }).click();
+    await addRequirementItem(page, { description, quantity });
     await expect(page.getByRole("cell", { name: description, exact: true })).toBeVisible();
   }
   await page.getByRole("button", { name: "Submit to Procurement" }).click();

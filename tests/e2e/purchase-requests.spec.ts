@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { addRequirementItem, signIn } from "./helpers";
 
 const suffix = Date.now().toString(36).slice(-5).toUpperCase();
 const title = `Door controllers ${suffix}`;
@@ -18,13 +18,7 @@ test("reject → revise → approve records each revision and issues the PO", as
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   const requirementUrl = page.url();
-  const addItem = page.locator("details", { hasText: "Add an item" });
-  if (!(await addItem.evaluate((d: HTMLDetailsElement) => d.open))) await addItem.locator("summary").click();
-  await page.locator("#item-description").fill("Controller");
-  await page.getByLabel("Category", { exact: true }).selectOption({ label: "Hardware" });
-  await page.getByLabel("Quantity").fill("10");
-  await page.getByLabel("Unit", { exact: true }).selectOption({ label: "pcs · Pieces" });
-  await page.getByRole("button", { name: "Add item" }).click();
+  await addRequirementItem(page, { description: "Controller", quantity: "10" });
   await expect(page.getByRole("cell", { name: "Controller", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Submit to Procurement" }).click();
   await expect(page.getByText("Awaiting acceptance", { exact: true })).toBeVisible();

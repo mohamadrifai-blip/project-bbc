@@ -1,5 +1,4 @@
 import { ACTION_ICONS } from "@/components/icons";
-import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import { EmptyRow } from "@/components/empty-state";
 import Link from "next/link";
@@ -185,8 +184,26 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
             </Section>
           )}
 
-          <Section title="Items" count={items.length}><div className="grid gap-4">
-              <div className="overflow-x-auto">
+          <Section
+            title="Items"
+            count={items.length}
+            aside={canEdit && (
+              <EditDialog title="Add an item" label="Add item" submitLabel="Add item" icon={<ACTION_ICONS.create />} action={addItem.bind(null, r.id)} resetOnSuccess>
+                <div className="grid items-start gap-4 sm:grid-cols-2">
+                  <Field label="Description" name="description" id="item-description" required maxLength={500} className="sm:col-span-2" />
+                  <SelectField label="Category" name="category_id" options={(categories ?? []).map((c) => ({ value: c.id, label: c.name }))} placeholder="Choose" required />
+                  <SelectField label="From catalogue (optional)" name="product_id" options={(products ?? []).map((p) => ({ value: p.id, label: p.sku ? `${p.name} (${p.sku})` : p.name }))} placeholder="None" />
+                  <Field label="Quantity" name="quantity" type="number" min="0.001" step="any" required />
+                  <SelectField label="Unit" name="unit_id" options={(units ?? []).map((u) => ({ value: u.id, label: `${u.code} · ${u.name}` }))} placeholder="Choose" required />
+                  <Field label="Preferred brand" name="preferred_brand" />
+                  <Field label="Preferred model" name="preferred_model" />
+                  <Field label="Needed by" name="required_by_date" id="item-required-by" type="date" hint="Leave empty to use the requirement's date" />
+                  <TextAreaField label="Specifications" name="specifications" className="sm:col-span-2" />
+                </div>
+              </EditDialog>
+            )}
+          >
+            <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -226,25 +243,7 @@ export default async function RequirementPage({ params }: PageProps<"/requiremen
                   </TableBody>
                 </Table>
               </div>
-              {canEdit && (
-                <details className="rounded-md border px-4 py-3 open:pb-4" open={items.length === 0}>
-                  <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium"><ChevronRight className="size-4 shrink-0 text-muted-foreground" />Add an item</summary>
-                  <ActionForm action={addItem.bind(null, r.id)} submitLabel="Add item" resetOnSuccess className="mt-4 grid gap-4">
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <Field label="Description" name="description" id="item-description" required maxLength={500} className="sm:col-span-2" />
-                      <SelectField label="Category" name="category_id" options={(categories ?? []).map((c) => ({ value: c.id, label: c.name }))} placeholder="Choose" required />
-                      <SelectField label="From catalogue (optional)" name="product_id" options={(products ?? []).map((p) => ({ value: p.id, label: p.sku ? `${p.name} (${p.sku})` : p.name }))} placeholder="None" />
-                      <Field label="Quantity" name="quantity" type="number" min="0.001" step="any" required />
-                      <SelectField label="Unit" name="unit_id" options={(units ?? []).map((u) => ({ value: u.id, label: `${u.code} · ${u.name}` }))} placeholder="Choose" required />
-                      <Field label="Preferred brand" name="preferred_brand" />
-                      <Field label="Preferred model" name="preferred_model" />
-                      <Field label="Needed by" name="required_by_date" id="item-required-by" type="date" hint="Leave empty to use the requirement's date" />
-                      <TextAreaField label="Specifications" name="specifications" className="sm:col-span-2" />
-                    </div>
-                  </ActionForm>
-                </details>
-              )}
-            </div></Section>
+          </Section>
           {!open && r.status !== "rejected" && canReadCommercial(user.roles) && (
             <SourcingPanel requirementId={r.id} canSource={isProcurement && r.status === "in_progress"} />
           )}

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { addRequirementItem, signIn } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -31,13 +31,7 @@ test("a Project user raises a requirement with two items and Procurement accepts
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
 
   for (const [description, quantity] of [["Reagent A", "925"], ["Reagent B", "92"]]) {
-    const form = page.locator("details", { hasText: "Add an item" });
-    if (!(await form.evaluate((d: HTMLDetailsElement) => d.open))) await form.locator("summary").click();
-    await page.locator("#item-description").fill(description);
-    await page.getByLabel("Category", { exact: true }).selectOption({ index: 1 });
-    await page.getByLabel("Quantity").fill(quantity);
-    await page.getByLabel("Unit", { exact: true }).selectOption({ index: 1 });
-    await page.getByRole("button", { name: "Add item" }).click();
+    await addRequirementItem(page, { description, quantity, category: { index: 1 }, unit: { index: 1 } });
     await expect(page.getByRole("cell", { name: description })).toBeVisible();
   }
 
