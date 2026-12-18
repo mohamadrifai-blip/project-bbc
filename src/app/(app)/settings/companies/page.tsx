@@ -23,7 +23,7 @@ export default async function CompaniesPage() {
 
   return (
     <>
-      <PageHeader title="Companies" description="The group companies that buy, pay and import. Purchase requests, POs, invoices and payments record one of these." />
+      <PageHeader title="Companies" description="The group companies that buy, pay and import. Purchase requests, POs, invoices and payments record one of these. Codes never change and companies are deactivated, not deleted." />
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="self-start overflow-hidden rounded-lg border">
           <Table>

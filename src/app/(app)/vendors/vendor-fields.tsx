@@ -1,5 +1,6 @@
 import { CountryField } from "@/components/country-field";
 import { Field, SelectField, TextAreaField } from "@/components/form-fields";
+import { Checkbox } from "@/components/ui/checkbox";
 import { VENDOR_TYPES } from "@/lib/status";
 
 type Vendor = {
@@ -24,5 +25,25 @@ export function VendorFields({ value, currencies, disabled }: { value?: Vendor; 
       <TextAreaField label="Address" name="address" defaultValue={value?.address ?? ""} maxLength={500} className="sm:col-span-2" />
       <TextAreaField label="Notes" name="notes" defaultValue={value?.notes ?? ""} maxLength={2000} className="sm:col-span-2" />
     </fieldset>
+  );
+}
+
+/** The categories a vendor supplies, from the managed category list (Settings → Lists). */
+export function CategoryChecks({ categories, selected = [] }: { categories: { id: string; name: string }[]; selected?: string[] }) {
+  return (
+    <div className="grid gap-2 sm:col-span-2">
+      <p className="text-sm font-medium">Categories supplied</p>
+      {categories.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No categories yet. An admin can add them under Settings → Lists.</p>
+      ) : (
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          {categories.map((c) => (
+            <label key={c.id} className="flex items-center gap-2 text-sm">
+              <Checkbox name="category_ids" value={c.id} defaultChecked={selected.includes(c.id)} /> {c.name}
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

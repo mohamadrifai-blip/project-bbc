@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { Code } from "@/components/code";
@@ -29,10 +30,11 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
   await requireRole(CAN.manageProducts);
   const { id } = await params;
   const supabase = await createClient();
-  const [{ data: product }, { data: categories }, { data: units }] = await Promise.all([
+  const [{ data: product }, { data: categories }, { data: units }, { data: offers }] = await Promise.all([
     supabase.from("products").select("*").eq("id", id).maybeSingle(),
     supabase.from("categories").select("id, name").order("name"),
     supabase.from("units").select("id, code, name").order("code"),
+    supabase.from("vendor_products").select("id, vendor_part_number, notes, is_active, vendors(id, name, vendor_code)").eq("product_id", id),
   ]);
   if (!product) notFound();
   const unit = units?.find((u) => u.id === product.unit_id);
@@ -71,6 +73,20 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
                   { label: "Description", value: product.description },
                 ]}
               />
+            </Section>
+            <Section title="Offered by" count={offers?.length ?? 0}>
+              {!offers?.length ? (
+                <p className="text-sm text-muted-foreground">No vendor lists this product yet. Add it from a vendor&rsquo;s page under Products offered.</p>
+              ) : (
+                <ul className="divide-y border-y text-sm">
+                  {offers.map((o) => (
+                    <li key={o.id} className="py-2.5">
+                      <Link href={`/vendors/${o.vendors?.id}`} className="font-medium text-primary hover:underline">{o.vendors?.name}</Link>
+                      <span className="text-muted-foreground"> · <Code>{o.vendors?.vendor_code}</Code>{o.vendor_part_number && <> · Vendor part no. <Code>{o.vendor_part_number}</Code></>}{o.notes && <> · {o.notes}</>}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Section>
             <PhotosPanel parentType="product" parentId={product.id} pagePath={`/products/${product.id}`} canAttach />
           </div>

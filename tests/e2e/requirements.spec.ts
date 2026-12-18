@@ -166,5 +166,58 @@ test("a vendor's details are read-only until Edit, and country is picked by name
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText("T/T in advance")).toBeVisible();
-  await expect(page.getByText("Taiwan")).toBeVisible();
+  await expect(page.locator("dd", { hasText: "Taiwan" })).toBeVisible();
+});
+
+test("a vendor has several locations and lists the catalog products it offers", async ({ page }) => {
+  await signIn(page, "procurement");
+  await page.goto(`/vendors?q=V${suffix}`);
+  await page.getByRole("link", { name: `V${suffix}` }).click();
+  await expect(page.getByText("Headquarters")).toBeVisible();
+
+  await page.getByRole("button", { name: "Add location" }).click();
+  const loc = page.getByRole("dialog", { name: "Add a location" });
+  await loc.getByLabel("Type").selectOption("warehouse");
+  await loc.getByLabel("Name").fill(`Warehouse ${suffix}`);
+  await loc.getByLabel("Country").fill("hong");
+  await loc.getByRole("option", { name: /Hong Kong/ }).click();
+  await loc.getByRole("button", { name: "Add location" }).click();
+  await expect(loc).toBeHidden();
+  const row = page.getByRole("listitem").filter({ hasText: `Warehouse ${suffix}` });
+  await expect(row).toContainText("Hong Kong");
+
+  await page.getByRole("button", { name: "Add product" }).click();
+  const offer = page.getByRole("dialog", { name: "Add a product this vendor offers" });
+  const productOption = offer.getByLabel("Product").locator("option").nth(1);
+  const productLabel = (await productOption.textContent())!.split(" · ")[0];
+  await offer.getByLabel("Product").selectOption({ index: 1 });
+  await offer.getByLabel("Vendor's part number").fill(`PN-${suffix}`);
+  await offer.getByRole("button", { name: "Add product" }).click();
+  await expect(offer).toBeHidden();
+  const offered = page.getByRole("listitem").filter({ hasText: `PN-${suffix}` });
+  await expect(offered).toContainText(productLabel);
+
+  // The product's own page shows who offers it.
+  await offered.getByRole("link", { name: productLabel }).click();
+  await expect(page.getByRole("heading", { name: "Offered by" })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: `PN-${suffix}` })).toContainText(`V${suffix}`);
+
+  // Clean up so reruns stay deterministic.
+  await page.goBack();
+  await page.getByRole("listitem").filter({ hasText: `PN-${suffix}` }).getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByText(`PN-${suffix}`)).toHaveCount(0);
+  await row.getByRole("button", { name: "Remove" }).click();
+  await expect(row).toHaveCount(0);
+});
+
+test("a new vendor can be given the categories it supplies", async ({ page }) => {
+  await signIn(page, "procurement");
+  await page.goto("/vendors/new");
+  await page.getByLabel("Vendor code").fill(`C${suffix}`);
+  await page.getByLabel("Name", { exact: true }).fill(`Category Vendor ${suffix}`);
+  await page.getByLabel("Hardware").check();
+  // Earlier runs leave similar names behind, which the duplicate guard would flag.
+  await page.getByLabel("This is a new vendor").check();
+  await page.getByRole("button", { name: "Create vendor" }).click();
+  await expect(page.locator("dd", { hasText: "Hardware" })).toBeVisible();
 });

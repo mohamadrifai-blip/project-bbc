@@ -7,14 +7,17 @@ import { requireRole } from "@/lib/auth/current-user";
 import { CAN } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { createVendor } from "../actions";
-import { VendorFields } from "../vendor-fields";
+import { CategoryChecks, VendorFields } from "../vendor-fields";
 
 export const metadata = { title: "New vendor" };
 
 export default async function NewVendorPage() {
   await requireRole(CAN.manageVendors);
   const supabase = await createClient();
-  const { data: currencies } = await supabase.from("currencies").select("code").eq("is_active", true).order("code");
+  const [{ data: currencies }, { data: categories }] = await Promise.all([
+    supabase.from("currencies").select("code").eq("is_active", true).order("code"),
+    supabase.from("categories").select("id, name").eq("is_active", true).order("name"),
+  ]);
 
   return (
     <>
@@ -24,6 +27,7 @@ export default async function NewVendorPage() {
           <ActionForm action={createVendor} submitLabel="Create vendor">
             <Field label="Vendor code" name="vendor_code" required maxLength={20} placeholder="ACME" className="max-w-48 uppercase" />
             <VendorFields currencies={(currencies ?? []).map((c) => c.code)} />
+            <CategoryChecks categories={categories ?? []} />
             <label className="flex items-center gap-2 text-sm">
               <Checkbox name="confirm_new" /> This is a new vendor, even if a similar name exists
             </label>

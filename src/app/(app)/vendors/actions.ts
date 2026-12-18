@@ -53,6 +53,11 @@ export async function createVendor(_prev: ActionResult | null, formData: FormDat
 
   const { data, error } = await supabase.from("vendors").insert(parsed.data).select("id").single();
   if (error) return fail(error);
+  const categoryIds = formData.getAll("category_ids").map(String);
+  if (categoryIds.length) {
+    const { error: e } = await supabase.from("vendor_categories").insert(categoryIds.map((category_id) => ({ vendor_id: data.id, category_id })));
+    if (e) return fail(e);
+  }
   redirect(`/vendors/${data.id}`);
 }
 
@@ -141,4 +146,62 @@ export async function setBankAccountActive(vendorId: string, accountId: string, 
   const { error } = await supabase.from("vendor_bank_accounts").update({ is_active: isActive }).eq("id", accountId);
   if (error) throw new Error(error.message);
   revalidatePath(`/vendors/${vendorId}`);
+}
+
+const locationSchema = z.object({
+  location_type: z.enum(["branch", "warehouse", "office", "other"], "Choose a location type."),
+  name: z.string().trim().min(1, "Enter a name for the location.").max(120),
+  country_code: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : typeof v === "string" ? v.trim().toUpperCase() : v),
+    z.string().regex(/^[A-Z]{2}$/, "Choose a country.").nullable(),
+  ),
+  address: opt(500),
+  phone: opt(50),
+});
+
+export async function addLocation(vendorId: string, _prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requireRole(CAN.manageVendors);
+  const parsed = locationSchema.safeParse(read(formData));
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the form.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("vendor_locations").insert({ vendor_id: vendorId, ...parsed.data });
+  if (error) return fail(error);
+  revalidatePath(`/vendors/${vendorId}`);
+  return { ok: true, message: "Location added." };
+}
+
+export async function removeLocation(vendorId: string, locationId: string): Promise<void> {
+  await requireRole(CAN.manageVendors);
+  const supabase = await createClient();
+  const { error } = await supabase.from("vendor_locations").delete().eq("id", locationId);
+  if (error) throw new Error(error.message);
+  revalidatePath(`/vendors/${vendorId}`);
+}
+
+const offeringSchema = z.object({
+  product_id: z.uuid("Choose a product."),
+  vendor_part_number: opt(100),
+  notes: opt(500),
+});
+
+export async function addOffering(vendorId: string, _prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requireRole(CAN.manageVendors);
+  const parsed = offeringSchema.safeParse(read(formData));
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the form.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("vendor_products").insert({ vendor_id: vendorId, ...parsed.data });
+  if (error?.code === "23505") return fail("This vendor already offers that product.");
+  if (error) return fail(error);
+  revalidatePath(`/vendors/${vendorId}`);
+  revalidatePath(`/products/${parsed.data.product_id}`);
+  return { ok: true, message: "Product added." };
+}
+
+export async function removeOffering(vendorId: string, offeringId: string): Promise<void> {
+  await requireRole(CAN.manageVendors);
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("vendor_products").delete().eq("id", offeringId).select("product_id").maybeSingle();
+  if (error) throw new Error(error.message);
+  revalidatePath(`/vendors/${vendorId}`);
+  if (data) revalidatePath(`/products/${data.product_id}`);
 }

@@ -2921,6 +2921,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"vendor_locations": {
+                  Row: {
+                    "address": string | null,"country_code": string | null,"created_at": string,"created_by": string | null,"id": string,"location_type": string,"name": string,"phone": string | null,"updated_at": string | null,"updated_by": string | null,"vendor_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"country_code"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"location_type": string,"name": string,"phone"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id": string
+                  }
+                  Update: {
+                    "address"?: string | null,"country_code"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"location_type"?: string,"name"?: string,"phone"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "vendor_locations_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"vendor_products": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"is_active": boolean,"notes": string | null,"product_id": string,"updated_at": string | null,"updated_by": string | null,"vendor_id": string,"vendor_part_number": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"is_active"?: boolean,"notes"?: string | null,"product_id": string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id": string,"vendor_part_number"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"is_active"?: boolean,"notes"?: string | null,"product_id"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"vendor_id"?: string,"vendor_part_number"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "vendor_products_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vendor_products_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"vendors": {
                   Row: {
                     "address": string | null,"country_code": string | null,"created_at": string,"created_by": string | null,"default_currency_code": string | null,"email": string | null,"id": string,"legal_name": string | null,"name": string,"notes": string | null,"payment_terms": string | null,"phone": string | null,"status": string,"tax_id": string | null,"updated_at": string | null,"updated_by": string | null,"vendor_code": string,"vendor_type": string,"website": string | null

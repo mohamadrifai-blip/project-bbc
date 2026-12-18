@@ -40,6 +40,14 @@ export const VENDOR_TYPES = [
   { value: "logistics", label: "Logistics / forwarder" },
 ];
 
+/** Types of a vendor's other locations; its own address on the vendor record is the headquarters. */
+export const LOCATION_TYPES = [
+  { value: "branch", label: "Branch" },
+  { value: "warehouse", label: "Warehouse" },
+  { value: "office", label: "Office" },
+  { value: "other", label: "Other" },
+];
+
 export const TRACKING_TYPES = [
   { value: "bulk", label: "Bulk (counted)" },
   { value: "serial", label: "Serial-numbered" },

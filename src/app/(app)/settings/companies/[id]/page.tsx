@@ -23,7 +23,7 @@ export default async function EditCompanyPage({ params }: PageProps<"/settings/c
   return (
     <>
       <BackLink href="/settings/companies">Companies</BackLink>
-      <PageHeader title={company.code} description="The code cannot change once records use it." />
+      <PageHeader title={company.code} description="The code is permanent and a company is never deleted. Deactivate it to stop it being chosen on new records; existing records keep it." />
       <div className="grid gap-6 xl:grid-cols-[28rem_1fr]">
         <Section
           title="Details"

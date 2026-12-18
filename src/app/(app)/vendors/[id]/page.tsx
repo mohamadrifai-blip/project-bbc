@@ -1,26 +1,31 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { Country } from "@/components/country";
+import { CountryField } from "@/components/country-field";
 import { EditDialog } from "@/components/edit-dialog";
+import { ACTION_ICONS } from "@/components/icons";
 import { AuditHistory } from "@/components/audit-history";
 import { Code } from "@/components/code";
 import { DocumentsPanel } from "@/components/documents-panel";
 import { RelatedInitiatives } from "@/components/development/related-initiatives";
-import { Field, SelectField } from "@/components/form-fields";
+import { Field, SelectField, TextAreaField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { ActiveBadge } from "@/components/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Facts, Section } from "@/components/section";
 import { Checkbox } from "@/components/ui/checkbox";
 import { requireRole } from "@/lib/auth/current-user";
 import { CAN, canReadCommercial, hasAnyRole, ROLES } from "@/lib/auth/permissions";
-import { labelOf, toOptions, VENDOR_STATUS, VENDOR_TYPES } from "@/lib/status";
+import { labelOf, LOCATION_TYPES, toOptions, VENDOR_STATUS, VENDOR_TYPES } from "@/lib/status";
 import { createClient } from "@/lib/supabase/server";
-import { addBankAccount, addContact, removeContact, setBankAccountActive, updateVendor } from "../actions";
-import { VendorFields } from "../vendor-fields";
+import { addBankAccount, addContact, addLocation, addOffering, removeContact, removeLocation, removeOffering, setBankAccountActive, updateVendor } from "../actions";
+import { CategoryChecks, VendorFields } from "../vendor-fields";
 
 /** The record's own name in the browser tab (audit #15); RLS decides whether it is found. */
 export async function generateMetadata({ params }: PageProps<"/vendors/[id]">): Promise<Metadata> {
@@ -35,15 +40,23 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
   const { id } = await params;
   const canEdit = hasAnyRole(user.roles, CAN.manageVendors);
   const supabase = await createClient();
-  const [{ data: vendor }, { data: currencies }, { data: categories }, { data: banks }] = await Promise.all([
-    supabase.from("vendors").select("*, vendor_categories(category_id), vendor_contacts(*)").eq("id", id).maybeSingle(),
+  const [{ data: vendor }, { data: currencies }, { data: categories }, { data: banks }, { data: products }] = await Promise.all([
+    supabase
+      .from("vendors")
+      .select("*, vendor_categories(category_id), vendor_contacts(*), vendor_locations(*), vendor_products(*, products(id, name, sku))")
+      .eq("id", id)
+      .maybeSingle(),
     supabase.from("currencies").select("code").eq("is_active", true).order("code"),
     supabase.from("categories").select("id, name").eq("is_active", true).order("name"),
     canReadCommercial(user.roles)
       ? supabase.from("vendor_bank_accounts").select("*").eq("vendor_id", id).order("created_at")
       : Promise.resolve({ data: null }),
+    canEdit ? supabase.from("products").select("id, name, sku").eq("is_active", true).order("name") : Promise.resolve({ data: null }),
   ]);
   if (!vendor) notFound();
+  const locations = [...vendor.vendor_locations].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const offerings = [...vendor.vendor_products].sort((a, b) => (a.products?.name ?? "").localeCompare(b.products?.name ?? ""));
+  const offered = new Set(offerings.map((o) => o.product_id));
   const selected = new Set(vendor.vendor_categories.map((c) => c.category_id));
   const path = `/vendors/${id}`;
 
@@ -61,16 +74,7 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
                 <VendorFields value={vendor} currencies={(currencies ?? []).map((c) => c.code)} />
                 <div className="grid gap-4 sm:grid-cols-2">
                   <SelectField label="Status" name="status" defaultValue={vendor.status} options={toOptions(VENDOR_STATUS)} />
-                  <div className="grid gap-2 sm:col-span-2">
-                    <p className="text-sm font-medium">Categories supplied</p>
-                    <div className="flex flex-wrap gap-x-5 gap-y-2">
-                      {(categories ?? []).map((c) => (
-                        <label key={c.id} className="flex items-center gap-2 text-sm">
-                          <Checkbox name="category_ids" value={c.id} defaultChecked={selected.has(c.id)} /> {c.name}
-                        </label>
-                      ))}
-                    </div>
-                  </div>
+                  <CategoryChecks categories={categories ?? []} selected={[...selected]} />
                 </div>
               </EditDialog>
             )}
@@ -92,6 +96,78 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
                 { label: "Notes", value: vendor.notes },
               ]}
             />
+          </Section>
+          <Section
+            title="Locations"
+            count={1 + locations.length}
+            aside={canEdit && (
+              <EditDialog title="Add a location" label="Add location" submitLabel="Add location" icon={<ACTION_ICONS.create />} action={addLocation.bind(null, vendor.id)} resetOnSuccess>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <SelectField label="Type" name="location_type" options={LOCATION_TYPES} defaultValue="branch" />
+                  <Field label="Name" name="name" required maxLength={120} placeholder="Hong Kong warehouse" />
+                  <CountryField />
+                  <Field label="Phone" name="phone" maxLength={50} />
+                  <TextAreaField label="Address" name="address" maxLength={500} className="sm:col-span-2" />
+                </div>
+              </EditDialog>
+            )}
+          >
+            <ul className="divide-y border-y text-sm">
+              <LocationRow type="Headquarters" name={vendor.name} country={vendor.country_code} address={vendor.address} phone={vendor.phone} note={canEdit ? "From Details" : undefined} />
+              {locations.map((l) => (
+                <LocationRow
+                  key={l.id}
+                  type={labelOf(LOCATION_TYPES, l.location_type)}
+                  name={l.name}
+                  country={l.country_code}
+                  address={l.address}
+                  phone={l.phone}
+                  remove={canEdit ? <form action={removeLocation.bind(null, vendor.id, l.id)}><Button type="submit" variant="ghost" size="sm">Remove</Button></form> : undefined}
+                />
+              ))}
+            </ul>
+          </Section>
+          <Section
+            title="Products offered"
+            count={offerings.length}
+            aside={canEdit && (
+              <EditDialog title="Add a product this vendor offers" label="Add product" submitLabel="Add product" icon={<ACTION_ICONS.create />} action={addOffering.bind(null, vendor.id)} resetOnSuccess>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <SelectField
+                    label="Product"
+                    name="product_id"
+                    required
+                    placeholder="Choose"
+                    className="sm:col-span-2"
+                    options={(products ?? []).filter((p) => !offered.has(p.id)).map((p) => ({ value: p.id, label: p.sku ? `${p.name} · ${p.sku}` : p.name }))}
+                  />
+                  <Field label="Vendor's part number" name="vendor_part_number" maxLength={100} />
+                  <Field label="Notes" name="notes" maxLength={500} />
+                </div>
+              </EditDialog>
+            )}
+          >
+            {offerings.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No products listed. Prices stay on quotations; this lists what the vendor can supply from the product catalog.</p>
+            ) : (
+              <ul className="divide-y border-y text-sm">
+                {offerings.map((o) => (
+                  <li key={o.id} className="flex items-start justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <Link href={`/products/${o.product_id}`} className="font-medium text-primary hover:underline">{o.products?.name ?? "Product"}</Link>
+                      <p className="text-muted-foreground">
+                        {o.products?.sku && <><Code>{o.products.sku}</Code> · </>}
+                        {o.vendor_part_number ? <>Vendor part no. <Code>{o.vendor_part_number}</Code></> : "No vendor part number"}
+                        {o.notes && <> · {o.notes}</>}
+                      </p>
+                    </div>
+                    {canEdit && (
+                      <form action={removeOffering.bind(null, vendor.id, o.id)}><Button type="submit" variant="ghost" size="sm">Remove</Button></form>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </Section>
           <RelatedInitiatives vendorId={vendor.id} />
           <DocumentsPanel parentType="vendor" parentId={vendor.id} pagePath={path} canAttach={canEdit} />
@@ -161,5 +237,38 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[id]">)
         </div>
       </div>
     </>
+  );
+}
+
+function LocationRow({
+  type,
+  name,
+  country,
+  address,
+  phone,
+  note,
+  remove,
+}: {
+  type: string;
+  name: string;
+  country: string | null;
+  address: string | null;
+  phone: string | null;
+  note?: string;
+  remove?: ReactNode;
+}) {
+  return (
+    <li className="flex items-start justify-between gap-3 py-2.5">
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-center gap-2">
+          <Badge variant="secondary">{type}</Badge>
+          <span className="font-medium">{name}</span>
+          {country && <span className="text-muted-foreground"><Country code={country} /></span>}
+          {note && <span className="text-xs text-muted-foreground">{note}</span>}
+        </p>
+        {(address || phone) && <p className="mt-1 whitespace-pre-line text-muted-foreground">{[address, phone].filter(Boolean).join("\n")}</p>}
+      </div>
+      {remove}
+    </li>
   );
 }
