@@ -3458,6 +3458,9 @@ isOneToOne: false
 "release_reservation":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"remove_unused_user":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
 "renew_license":
 { Args: { "p_currency_code": string,"p_license_id": string,"p_new_expiry_date": string,"p_notes": string,"p_purchase_order_id": string,"p_renewal_cost": number,"p_renewal_date": string }; Returns: string
                            },
@@ -3523,6 +3526,11 @@ isOneToOne: false
                            },
 "update_my_name":
 { Args: { "p_full_name": string }; Returns: undefined
+                           },
+"user_access_state":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "invite_pending": boolean,"signed_in": boolean,"user_id": string
+            }[]
                            },
 "void_goods_receipt":
 { Args: { "p_id": string,"p_reason": string }; Returns: undefined

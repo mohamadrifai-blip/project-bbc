@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/current-user";
 import { ROLES } from "@/lib/auth/permissions";
@@ -104,4 +105,40 @@ export async function updateUser(_prev: ActionResult | null, formData: FormData)
 
   revalidatePath("/settings/users");
   return { ok: true };
+}
+
+/** Sends the invitation again to someone who has not accepted it yet (Supabase allows this until they do). */
+export async function resendInvitation(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requireRole(["admin"]);
+  const id = z.uuid().safeParse(formData.get("id"));
+  if (!id.success) return fail("Choose a user.");
+  const supabase = await createClient();
+  const [{ data: state }, { data: profile }] = await Promise.all([
+    supabase.rpc("user_access_state"),
+    supabase.from("profiles").select("email, full_name").eq("id", id.data).maybeSingle(),
+  ]);
+  if (!profile) return fail("This user no longer exists.");
+  if (!state?.find((s) => s.user_id === id.data)?.invite_pending) return fail("This user has already accepted the invitation.");
+
+  const { error } = await createAdminClient().auth.admin.inviteUserByEmail(profile.email, {
+    data: { full_name: profile.full_name },
+    redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/confirm`,
+  });
+  if (error?.code === "over_email_send_rate_limit") {
+    return fail("The email limit was reached. Try again later, or set up your own email provider in Supabase.");
+  }
+  if (error) return fail("The invitation could not be sent.");
+  return { ok: true, message: `Invitation sent again to ${profile.email}.` };
+}
+
+/** Deletes a user who never signed in; the database refuses anyone who has, or who is on a record. */
+export async function removeUnusedUser(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  await requireRole(["admin"]);
+  const id = z.uuid().safeParse(formData.get("id"));
+  if (!id.success) return fail("Choose a user.");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("remove_unused_user", { p_user_id: id.data });
+  if (error) return fail(error);
+  revalidatePath("/settings/users");
+  redirect("/settings/users");
 }

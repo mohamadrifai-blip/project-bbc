@@ -2,24 +2,29 @@ import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuditHistory } from "@/components/audit-history";
+import { ConfirmAction } from "@/components/confirm-action";
 import { PageHeader } from "@/components/page-header";
+import { Section } from "@/components/section";
 import { Checkbox } from "@/components/ui/checkbox";
 import { requireRole } from "@/lib/auth/current-user";
 import { createClient } from "@/lib/supabase/server";
-import { updateUser } from "../actions";
+import { removeUnusedUser, resendInvitation, updateUser } from "../actions";
 import { UserFields } from "../user-fields";
 
 export default async function EditUserPage({ params }: PageProps<"/settings/users/[id]">) {
   const me = await requireRole(["admin"]);
   const { id } = await params;
   const supabase = await createClient();
-  const [{ data: user }, { data: departments }, { data: roles }] = await Promise.all([
+  const [{ data: user }, { data: departments }, { data: roles }, { data: states }] = await Promise.all([
     supabase.from("profiles").select("id, full_name, email, is_active, department_id, user_roles(role_code)").eq("id", id).maybeSingle(),
     supabase.from("departments").select("id, name").eq("is_active", true).order("name"),
     supabase.from("roles").select("code, name, description").order("sort_order"),
+    supabase.rpc("user_access_state"),
   ]);
   if (!user) notFound();
   const isSelf = user.id === me.id;
+  const access = states?.find((s) => s.user_id === user.id);
+  const neverSignedIn = access ? !access.signed_in : false;
 
   return (
     <>
@@ -46,7 +51,36 @@ export default async function EditUserPage({ params }: PageProps<"/settings/user
               )}
             </ActionForm>
           </div>
-        <AuditHistory tables={["profiles", "user_roles"]} recordId={user.id} />
+        <div className="grid min-w-0 content-start gap-10">
+          {neverSignedIn && !isSelf && (
+            <Section title="Invitation">
+              <p className="text-sm text-muted-foreground">
+                {access?.invite_pending
+                  ? "This person has not accepted the invitation yet."
+                  : "This person has never signed in."}{" "}
+                If the invitation went to the wrong place or expired, send it again. Someone who never signed in can also be deleted; once
+                they have signed in they can only be deactivated.
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                {access?.invite_pending && (
+                  <ActionForm action={resendInvitation} submitLabel="Resend invitation" submitVariant="outline" className="flex items-center gap-3">
+                    <input type="hidden" name="id" value={user.id} />
+                  </ActionForm>
+                )}
+                <ConfirmAction
+                  trigger="Delete user"
+                  title={`Delete ${user.full_name}?`}
+                  consequence="They have never signed in, so nothing is lost. Their account and roles are removed and cannot be restored; you would need to invite them again."
+                  confirmLabel="Delete user"
+                  action={removeUnusedUser}
+                >
+                  <input type="hidden" name="id" value={user.id} />
+                </ConfirmAction>
+              </div>
+            </Section>
+          )}
+          <AuditHistory tables={["profiles", "user_roles"]} recordId={user.id} />
+        </div>
       </div>
     </>
   );

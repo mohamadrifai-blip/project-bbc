@@ -49,7 +49,21 @@ test("the admin invites a user from the dialog", async ({ page }) => {
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   const { data } = await admin.from("profiles").select("id, user_roles(role_code)").eq("email", email).single();
   expect(data?.user_roles).toEqual([{ role_code: "warehouse" }]);
-  await admin.auth.admin.deleteUser(data!.id);
+
+  // Someone who has not signed in yet can be sent the invitation again, and can be deleted.
+  await page.keyboard.press("Escape");
+  const row = page.getByRole("row").filter({ hasText: email });
+  await expect(row.getByText("Not signed in yet")).toBeVisible();
+  await row.getByRole("link").click();
+  await page.getByRole("button", { name: "Resend invitation" }).click();
+  await expect(page.getByRole("status")).toContainText(`Invitation sent again to ${email}`);
+  await page.getByRole("button", { name: "Delete user" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete user" }).click();
+  await expect(page).toHaveURL(/\/settings\/users$/);
+  await expect(page.getByText(email)).toHaveCount(0);
+  const { count } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("email", email);
+  expect(count).toBe(0);
+  expect((await admin.auth.admin.getUserById(data!.id)).data.user).toBeNull();
 });
 
 test("a deactivated user cannot sign in until reactivated", async ({ page, browser }) => {
